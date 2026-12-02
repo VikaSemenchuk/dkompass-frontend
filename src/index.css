@@ -13,6 +13,7 @@
   --butter-yellow: #FEF08A;
   --amber-pill: #FCD34D;
   --amber-soft: #FDE68A;
+  --peach: #FDC068;
 
   --font-sans-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-display-family: "Archivo Black", system-ui, sans-serif;
@@ -39,6 +40,7 @@
   --color-butter: var(--butter-yellow);
   --color-amber-pill: var(--amber-pill);
   --color-amber-soft: var(--amber-soft);
+  --color-peach: var(--peach);
 
   --font-sans: var(--font-sans-family);
   --font-display: var(--font-display-family);
