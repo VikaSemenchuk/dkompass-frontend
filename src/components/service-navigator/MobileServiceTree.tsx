@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check } from 'lucide-react';
-import type { ServiceCategory } from './serviceData';
+import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
   getShortServiceTitle,
@@ -22,7 +22,7 @@ const MOBILE_COLUMN_WIDTH = 112;
 const MOBILE_BOTTOM_PADDING = 42;
 
 interface MobileServiceTreeProps {
-  category: ServiceCategory;
+  category: ServiceCategory | ServiceSubcategory;
   layout: ServiceTreeLayout;
   completedStepIds: ReadonlySet<string>;
   onSelectNode: (nodeId: string) => void;

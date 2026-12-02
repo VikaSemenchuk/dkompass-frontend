@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
-import type { ServiceCategory } from './serviceData';
+import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
   SERVICE_STATUS_STYLES,
@@ -12,13 +12,12 @@ import type { ServiceTreeLayout } from './treeLayout';
 import {
   getLeafCenter,
   TREE_CARD_HEIGHT,
-  TREE_COLUMN_WIDTH,
   TREE_LEVEL_GAP,
   TREE_TOP_PADDING,
 } from './treeLayout';
 
 interface DesktopServiceTreeProps {
-  category: ServiceCategory;
+  category: ServiceCategory | ServiceSubcategory;
   layout: ServiceTreeLayout;
   completedStepIds: ReadonlySet<string>;
   onSelectNode: (nodeId: string) => void;
@@ -31,6 +30,7 @@ export function DesktopServiceTree({
   onSelectNode,
 }: DesktopServiceTreeProps) {
   const prefersReducedMotion = useReducedMotion();
+  const isDenseTree = layout.leafCount > 6;
   const graphHeight =
     TREE_TOP_PADDING * 2 + layout.maxDepth * TREE_LEVEL_GAP + TREE_CARD_HEIGHT;
 
@@ -38,7 +38,7 @@ export function DesktopServiceTree({
     <div
       role="region"
       aria-label={`${category.title} service tree`}
-      className="relative overflow-x-auto bg-white"
+      className="relative w-full overflow-x-hidden bg-white"
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -48,9 +48,8 @@ export function DesktopServiceTree({
               ? undefined
               : { opacity: 0, transition: { duration: 0.15 } }
           }
-          className="relative"
+          className="relative w-full"
           style={{
-            width: `max(100%, ${layout.leafCount * TREE_COLUMN_WIDTH}px)`,
             height: graphHeight,
           }}
         >
@@ -78,32 +77,51 @@ export function DesktopServiceTree({
               <motion.div
                 key={node.id}
                 {...getTreeNodeMotionProps(depth, prefersReducedMotion)}
-                className="absolute z-10 h-[152px] w-[280px] -translate-x-1/2"
+                className="absolute z-10 h-[152px] -translate-x-1/2"
                 style={{
                   left: `${centerX}%`,
                   top: TREE_TOP_PADDING + depth * TREE_LEVEL_GAP,
+                  width: `min(280px, calc(${100 / layout.leafCount}% - 12px))`,
                 }}
               >
                 <button
                   type="button"
                   onClick={() => onSelectNode(node.id)}
                   aria-label={`View ${node.title}. Status: ${statusStyle.label}`}
-                  className="group flex h-full w-full items-start gap-3 rounded-lg border border-black bg-white p-3.5 text-left text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className={`group flex h-full w-full items-start rounded-lg border border-black bg-white text-left text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+                    isDenseTree ? 'gap-2 p-2.5' : 'gap-3 p-3.5'
+                  }`}
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black">
+                  <span
+                    className={`flex shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black ${
+                      isDenseTree ? 'hidden xl:flex h-8 w-8' : 'h-9 w-9'
+                    }`}
+                  >
                     <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col self-stretch">
-                    <span className="flex min-w-0 items-start justify-between gap-2">
-                      <span className="line-clamp-2 text-base font-semibold leading-5 text-black">
+                    <span className="flex min-w-0 items-start justify-between gap-1.5">
+                      <span
+                        className={`line-clamp-2 font-semibold text-black ${
+                          isDenseTree ? 'text-sm leading-4' : 'text-base leading-5'
+                        }`}
+                      >
                         {node.title}
                       </span>
                       <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-black transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
-                    <span className="mt-1 line-clamp-2 text-sm leading-relaxed text-black">
+                    <span
+                      className={`mt-1 line-clamp-2 leading-relaxed text-black ${
+                        isDenseTree ? 'text-xs' : 'text-sm'
+                      }`}
+                    >
                       {node.description}
                     </span>
-                    <span className={`mt-auto pt-2 text-sm font-medium ${statusStyle.text}`}>
+                    <span
+                      className={`mt-auto pt-2 font-medium ${statusStyle.text} ${
+                        isDenseTree ? 'text-xs' : 'text-sm'
+                      }`}
+                    >
                       {statusStyle.label}
                     </span>
                   </span>

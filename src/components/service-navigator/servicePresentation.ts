@@ -54,7 +54,11 @@ export function getServiceStatus(
   service: ServiceNode,
   completedStepIds: ReadonlySet<string>,
 ): ServiceStatus {
-  return completedStepIds.has(service.id) ? 'completed' : service.status;
+  if (completedStepIds.has(service.id)) return 'completed';
+  if (service.previousStepId && completedStepIds.has(service.previousStepId)) {
+    return 'in_progress';
+  }
+  return service.status;
 }
 
 export function getServiceEdgeStatus(
@@ -74,14 +78,7 @@ export function getServiceDocuments(
   service: ServiceNode,
   categoryDocuments?: readonly string[],
 ): readonly string[] {
-  return (
-    service.documents ??
-    categoryDocuments ?? [
-      'Passport or national ID',
-      'Proof of address or registration',
-      'Relevant forms for this service',
-    ]
-  );
+  return service.documents ?? categoryDocuments ?? [];
 }
 
 export function getShortServiceTitle(service: ServiceNode): string {

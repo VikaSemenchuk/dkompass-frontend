@@ -96,6 +96,7 @@ export function ServiceTreeEdges({
               d={pathD}
               stroke={edgeStyle.edge}
               strokeWidth={strokeWidth}
+              vectorEffect="non-scaling-stroke"
               className="transition-colors duration-300"
               strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
               strokeLinecap="round"
@@ -137,6 +138,7 @@ export function ServiceTreeEdges({
               mask={`url(#${maskId})`}
               stroke={edgeStyle.edge}
               strokeWidth={strokeWidth}
+              vectorEffect="non-scaling-stroke"
               className="transition-colors duration-300"
               strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
               strokeLinecap="round"

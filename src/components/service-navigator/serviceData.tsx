@@ -1,31 +1,65 @@
 import {
   Baby,
-  Banknote,
   BriefcaseBusiness,
-  Building2,
+  Car,
+  Compass,
   FileCheck2,
-  HeartPulse,
+  FolderKanban,
+  Home,
   House,
   Landmark,
-  MapPin,
-  Plane,
-  School,
+  Radio,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
+import l1SituationsJson from '../../../examples/json-ready-demo/l1_user_situations.json';
+import l2CategoriesJson from '../../../examples/json-ready-demo/l2_umzug_wohnen.json';
+import l3ServicesJson from '../../../examples/json-ready-demo/l3_umzug_wohnen_services.json';
 
-export type ServiceStatus = 'completed' | 'in_progress' | 'pending' | 'attention_required';
+export type ServiceStatus =
+  | 'completed'
+  | 'in_progress'
+  | 'pending'
+  | 'attention_required';
+
+export type ServiceNodeKind = 'situation' | 'category' | 'service';
+
+export interface ServiceOnlineLink {
+  title: string;
+  uri: string;
+}
+
+export interface ServiceExtraSection {
+  title: string;
+  content: string;
+}
 
 export interface ServiceNode {
   id: string;
+  kind: ServiceNodeKind;
   title: string;
   description: string;
   details: string;
   icon: LucideIcon;
   status: ServiceStatus;
   parentId?: string;
+  previousStepId?: string;
   shortTitle?: string;
   documents?: readonly string[];
+  intentExamples?: readonly string[];
+  onlineLinks?: readonly ServiceOnlineLink[];
+  extraSections?: readonly ServiceExtraSection[];
+}
+
+export interface ServiceSubcategory {
+  id: string;
+  parentId: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  intentExamples?: readonly string[];
+  serviceCount: number;
+  nodes: ServiceNode[];
 }
 
 export interface ServiceCategory {
@@ -36,373 +70,269 @@ export interface ServiceCategory {
   icon: LucideIcon;
   accent: string;
   documents: readonly string[];
-  nodes: ServiceNode[];
+  serviceCount: number;
+  subcategories: ServiceSubcategory[];
 }
 
-export const SERVICE_CATEGORIES: ServiceCategory[] = [
-  {
-    id: 'essentials',
-    title: 'Getting started',
-    subtitle: 'Your first steps',
-    description: 'The essentials to get settled and make your new address official.',
-    icon: Plane,
-    accent: 'blue',
-    documents: [
-      'Passport or national ID',
-      'Proof of address or registration',
-      'Landlord confirmation of residence',
-      'Proof of health insurance',
-    ],
-    nodes: [
-      {
-        id: 'arrival',
-        title: 'Your move to Hamburg',
-        description: 'A clear starting point for your arrival.',
-        details: 'Use this checklist to keep track of the essentials during your first weeks in Hamburg.',
-        icon: MapPin,
-        status: 'completed',
-        shortTitle: 'Arrival',
+interface RawSituation {
+  id: string;
+  name: string;
+  description: string;
+  intentExamples?: string[];
+}
+
+interface RawCategory {
+  id: string;
+  name: string;
+  description: string;
+  intentExamples?: string[];
+  parentId: string;
+}
+
+interface RawLink {
+  title?: string;
+  uri?: string;
+}
+
+interface RawAdditionalInfo {
+  textKey?: string;
+  textValue?: string;
+}
+
+interface RawServiceDetail {
+  code?: string;
+  title?: string;
+  text?: string;
+  filled?: boolean;
+  xZufiCategory?: string;
+  links?: RawLink[];
+  details?: RawServiceDetail[];
+  additionalInformation?: RawAdditionalInfo[];
+}
+
+interface RawService {
+  id: string;
+  name: string;
+  description?: string;
+  teaser?: string;
+  parentId: string;
+  previousStep: string | string[] | null;
+  details?: RawServiceDetail[];
+  onlineServiceLinks?: RawLink[];
+}
+
+const SITUATION_ICONS: Record<string, { icon: LucideIcon; accent: string }> = {
+  'situation.umzug-wohnen': { icon: House, accent: 'blue' },
+  'situation.aufenthalt': { icon: ShieldCheck, accent: 'emerald' },
+  'situation.arbeit': { icon: BriefcaseBusiness, accent: 'amber' },
+  'situation.familie': { icon: Baby, accent: 'rose' },
+  'situation.fahrzeug': { icon: Car, accent: 'violet' },
+};
+
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  'category.meldung-wohnsitz': FileCheck2,
+  'category.wohngeld': Landmark,
+  'category.rundfunkbeitrag': Radio,
+  'category.haushalt-weitere': Home,
+};
+
+function htmlToText(value?: string): string {
+  if (!value) return '';
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(value, 'text/html');
+    return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+  return value.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function shorten(value: string, limit = 160): string {
+  if (value.length <= limit) return value;
+  return `${value.slice(0, limit - 1).trimEnd()}…`;
+}
+
+function extractListItemsFromHtml(value?: string): string[] {
+  if (!value) return [];
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(value, 'text/html');
+    const items = Array.from(doc.querySelectorAll('li'))
+      .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    if (items.length > 0) return items;
+  }
+  const plain = htmlToText(value);
+  return plain ? [plain] : [];
+}
+
+function extractDetailText(detail: RawServiceDetail): string {
+  const parts: string[] = [];
+  const mainText = htmlToText(detail.text);
+  if (mainText) parts.push(mainText);
+
+  if (Array.isArray(detail.details)) {
+    for (const nested of detail.details) {
+      if (nested.filled === false) continue;
+      const nestedTitle = nested.title?.trim();
+      const nestedText = extractDetailText(nested);
+      if (nestedTitle && nestedText) {
+        parts.push(`${nestedTitle}: ${nestedText}`);
+      } else if (nestedTitle) {
+        parts.push(nestedTitle);
+      } else if (nestedText) {
+        parts.push(nestedText);
+      }
+    }
+  }
+
+  if (Array.isArray(detail.additionalInformation)) {
+    for (const info of detail.additionalInformation) {
+      if (info.textKey && info.textValue) {
+        parts.push(`${info.textKey}: ${info.textValue}`);
+      }
+    }
+  }
+
+  return parts.join(' · ');
+}
+
+function resolveFirstPreviousStep(
+  previousStep: string | string[] | null | undefined,
+  validServiceIds: ReadonlySet<string>,
+): string | undefined {
+  if (!previousStep) return undefined;
+  const candidates = Array.isArray(previousStep) ? previousStep : [previousStep];
+  return candidates.find((id) => Boolean(id) && validServiceIds.has(id));
+}
+
+function buildServiceNode(
+  service: RawService,
+  categoryServiceIds: ReadonlySet<string>,
+): ServiceNode {
+  const previousStepId = resolveFirstPreviousStep(
+    service.previousStep,
+    categoryServiceIds,
+  );
+  const visibleDetails = (service.details ?? []).filter(
+    (detail) => detail && detail.filled !== false,
+  );
+
+  const kurzinfo = visibleDetails.find((d) => d.code === '24');
+  const docsDetail = visibleDetails.find((d) => d.code === '08');
+  const documents = docsDetail ? extractListItemsFromHtml(docsDetail.text) : [];
+
+  const extraSections: ServiceExtraSection[] = [];
+  for (const code of ['09', '98', '97']) {
+    const detail = visibleDetails.find((d) => d.code === code);
+    if (!detail) continue;
+    const content = extractDetailText(detail);
+    if (content) {
+      extraSections.push({
+        title: detail.title || detail.xZufiCategory || 'Details',
+        content,
+      });
+    }
+  }
+
+  const onlineLinks: ServiceOnlineLink[] = (service.onlineServiceLinks ?? [])
+    .filter((link): link is { title?: string; uri: string } =>
+      Boolean(link?.uri && /^https?:\/\//i.test(link.uri)),
+    )
+    .map((link) => ({
+      title: link.title || 'Online-Dienst öffnen',
+      uri: link.uri,
+    }));
+
+  const plainTeaser = htmlToText(service.teaser);
+  const plainDescription = htmlToText(service.description);
+  const plainKurzinfo = htmlToText(kurzinfo?.text);
+
+  return {
+    id: service.id,
+    kind: 'service',
+    title: service.name,
+    description: shorten(plainTeaser || plainKurzinfo || plainDescription, 120),
+    details: plainDescription || plainKurzinfo || plainTeaser,
+    icon: CATEGORY_ICONS[service.parentId] ?? FileCheck2,
+    status: previousStepId ? 'pending' : 'in_progress',
+    parentId: previousStepId ?? service.parentId,
+    previousStepId,
+    documents,
+    onlineLinks,
+    extraSections,
+  };
+}
+
+function buildCategories(): ServiceCategory[] {
+  const situations = l1SituationsJson as RawSituation[];
+  const categories = l2CategoriesJson as RawCategory[];
+  const services = l3ServicesJson as RawService[];
+
+  return situations.map((situation) => {
+    const meta = SITUATION_ICONS[situation.id] ?? {
+      icon: Compass,
+      accent: 'blue',
+    };
+
+    const childCategories = categories.filter(
+      (category) => category.parentId === situation.id,
+    );
+
+    const subcategories: ServiceSubcategory[] = childCategories.map(
+      (category) => {
+        const categoryServices = services.filter(
+          (service) => service.parentId === category.id,
+        );
+        const categoryServiceIds = new Set(categoryServices.map((s) => s.id));
+        const icon = CATEGORY_ICONS[category.id] ?? FolderKanban;
+
+        const rootNode: ServiceNode = {
+          id: category.id,
+          kind: 'category',
+          title: category.name,
+          description: shorten(category.description, 120),
+          details: category.description,
+          icon,
+          status: 'in_progress',
+          shortTitle: category.name,
+          intentExamples: category.intentExamples,
+        };
+
+        const serviceNodes = categoryServices.map((service) =>
+          buildServiceNode(service, categoryServiceIds),
+        );
+
+        return {
+          id: category.id,
+          parentId: category.parentId,
+          title: category.name,
+          description: category.description,
+          icon,
+          intentExamples: category.intentExamples,
+          serviceCount: serviceNodes.length,
+          nodes: [rootNode, ...serviceNodes],
+        };
       },
-      {
-        id: 'housing',
-        title: 'Find a home',
-        description: 'Secure a place to live and get your rental documents.',
-        details: 'You will need a signed rental contract and a Wohnungsgeberbestätigung from your landlord.',
-        icon: House,
-        status: 'completed',
-        parentId: 'arrival',
-        shortTitle: 'Find home',
-      },
-      {
-        id: 'health_insurance',
-        title: 'Health insurance',
-        description: 'Choose a health plan and request proof of coverage.',
-        details: 'Health insurance is required in Germany. Your employer or university may ask for proof of coverage.',
-        icon: HeartPulse,
-        status: 'in_progress',
-        parentId: 'arrival',
-        shortTitle: 'Insurance',
-      },
-      {
-        id: 'anmeldung',
-        title: 'Register your address',
-        description: 'Book an appointment at your local Bürgeramt.',
-        details: 'Register your new address within 14 days of moving in. Bring your passport and landlord confirmation.',
-        icon: FileCheck2,
-        status: 'attention_required',
-        parentId: 'housing',
-        shortTitle: 'Address registration',
-      },
-      {
-        id: 'tax_id',
-        title: 'Tax identification number',
-        description: 'Your Steuer-ID arrives by post after registration.',
-        details: 'After Anmeldung, your tax ID is sent automatically to your registered address. Keep the letter safe.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'anmeldung',
-        shortTitle: 'Tax ID',
-      },
-      {
-        id: 'bank_account',
-        title: 'Open a bank account',
-        description: 'Set up a Girokonto for everyday payments.',
-        details: 'A German current account makes it easier to receive salary and pay recurring bills such as rent.',
-        icon: Landmark,
-        status: 'pending',
-        parentId: 'anmeldung',
-        shortTitle: 'Bank account',
-      },
-      {
-        id: 'broadcasting_fee',
-        title: 'Broadcasting contribution',
-        description: 'Register your household with the Beitragsservice.',
-        details: 'The Rundfunkbeitrag is charged per household. Check whether a flatmate already pays it at your address.',
-        icon: Building2,
-        status: 'pending',
-        parentId: 'anmeldung',
-        shortTitle: 'Broadcast fee',
-      },
-    ],
-  },
-  {
-    id: 'housing',
-    title: 'Housing',
-    subtitle: 'Make it feel like home',
-    description: 'A practical path from your first search to a signed rental contract.',
-    icon: House,
-    accent: 'violet',
-    documents: [
-      'Passport or national ID',
-      'Proof of income or employment',
-      'SCHUFA credit report, if requested',
-      'Rental application documents',
-    ],
-    nodes: [
-      {
-        id: 'housing-start',
-        title: 'Start your search',
-        description: 'Set your budget and the areas that work for you.',
-        details: 'Compare monthly rent, deposit, commute, and whether utilities are included before contacting a landlord.',
-        icon: House,
-        status: 'in_progress',
-        shortTitle: 'Search home',
-      },
-      {
-        id: 'housing-documents',
-        title: 'Prepare your documents',
-        description: 'Gather the paperwork landlords usually request.',
-        details: 'Prepare proof of income, a credit report (SCHUFA), ID, and a tenant self-disclosure form.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'housing-start',
-        shortTitle: 'Documents',
-      },
-      {
-        id: 'housing-areas',
-        title: 'Explore neighbourhoods',
-        description: 'Find a good fit for your daily routine.',
-        details: 'Consider public transport, nearby services, and travel time to work or school when comparing areas.',
-        icon: MapPin,
-        status: 'pending',
-        parentId: 'housing-start',
-        shortTitle: 'Neighbourhoods',
-      },
-      {
-        id: 'housing-viewings',
-        title: 'Visit properties',
-        description: 'Arrange viewings and ask key questions.',
-        details: 'Ask about the move-in date, additional costs, heating, and which documents are needed to apply.',
-        icon: Building2,
-        status: 'pending',
-        parentId: 'housing-documents',
-        shortTitle: 'Viewings',
-      },
-      {
-        id: 'housing-application',
-        title: 'Send your application',
-        description: 'Share a complete application with the landlord.',
-        details: 'Send the requested documents together and follow up politely if you have not heard back.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'housing-viewings',
-        shortTitle: 'Apply',
-      },
-      {
-        id: 'housing-contract',
-        title: 'Review and sign',
-        description: 'Check the rental agreement before moving in.',
-        details: 'Review the rent, deposit, notice period, and handover details. Keep a signed copy for your records.',
-        icon: ShieldCheck,
-        status: 'pending',
-        parentId: 'housing-viewings',
-        shortTitle: 'Sign lease',
-      },
-    ],
-  },
-  {
-    id: 'work',
-    title: 'Work & income',
-    subtitle: 'Plan your next move',
-    description: 'Find the right support and get ready for your next role.',
-    icon: BriefcaseBusiness,
-    accent: 'amber',
-    documents: [
-      'Passport or national ID',
-      'Residence permit, if applicable',
-      'CV and employment history',
-      'Proof of address',
-    ],
-    nodes: [
-      {
-        id: 'work-start',
-        title: 'Choose your next step',
-        description: 'Start with the support that matches your situation.',
-        details: 'Your route may depend on your employment status, residence permit, and previous work experience.',
-        icon: BriefcaseBusiness,
-        status: 'in_progress',
-        shortTitle: 'Work options',
-      },
-      {
-        id: 'employment-agency',
-        title: 'Register as job-seeking',
-        description: 'Contact the Agentur für Arbeit as early as possible.',
-        details: 'Register as a job-seeker promptly, especially if you know your employment is ending.',
-        icon: Building2,
-        status: 'attention_required',
-        parentId: 'work-start',
-        shortTitle: 'Job-seeker registration',
-      },
-      {
-        id: 'work-profile',
-        title: 'Prepare your profile',
-        description: 'Collect qualifications and update your CV.',
-        details: 'Gather certificates, references, and a current CV. Some documents may need certified translations.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'work-start',
-        shortTitle: 'CV & profile',
-      },
-      {
-        id: 'jobcenter',
-        title: 'Book an appointment',
-        description: 'Talk through your options with a local adviser.',
-        details: 'Bring identification, proof of address, and information about your current income and employment.',
-        icon: Building2,
-        status: 'pending',
-        parentId: 'employment-agency',
-        shortTitle: 'Adviser',
-      },
-      {
-        id: 'work-benefits',
-        title: 'Check available benefits',
-        description: 'Find out which financial support may apply.',
-        details: 'Eligibility depends on your individual situation. Ask the relevant office which documents to provide.',
-        icon: Banknote,
-        status: 'pending',
-        parentId: 'jobcenter',
-        shortTitle: 'Benefits',
-      },
-      {
-        id: 'work-training',
-        title: 'Explore training options',
-        description: 'Look into courses and recognition of qualifications.',
-        details: 'An adviser can help you explore language courses, vocational training, and recognition of overseas qualifications.',
-        icon: School,
-        status: 'pending',
-        parentId: 'jobcenter',
-        shortTitle: 'Training',
-      },
-    ],
-  },
-  {
-    id: 'health',
-    title: 'Health',
-    subtitle: 'Get covered and cared for',
-    description: 'Understand your insurance options and find local care.',
-    icon: HeartPulse,
-    accent: 'emerald',
-    documents: [
-      'Passport or national ID',
-      'Proof of address',
-      'Employment or study confirmation',
-      'Insurance membership details',
-    ],
-    nodes: [
-      {
-        id: 'health-start',
-        title: 'Understand your options',
-        description: 'Your work or study status can shape your choices.',
-        details: 'Compare statutory and private insurance options based on your employment, studies, and personal needs.',
-        icon: HeartPulse,
-        status: 'in_progress',
-        shortTitle: 'Coverage options',
-      },
-      {
-        id: 'health-public',
-        title: 'Compare public plans',
-        description: 'Review benefits and service from statutory funds.',
-        details: 'Statutory providers offer a standard core of benefits, with differences in additional services and support.',
-        icon: ShieldCheck,
-        status: 'pending',
-        parentId: 'health-start',
-        shortTitle: 'Public plans',
-      },
-      {
-        id: 'health-private',
-        title: 'Check private cover',
-        description: 'See whether private insurance fits your situation.',
-        details: 'Private insurance eligibility and costs depend on your circumstances. Review long-term costs before choosing.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'health-start',
-        shortTitle: 'Private cover',
-      },
-      {
-        id: 'health-proof',
-        title: 'Request proof of coverage',
-        description: 'Send confirmation to your employer or university.',
-        details: 'Ask your chosen provider for an insurance certificate to share with your employer, university, or relevant office.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'health-public',
-        shortTitle: 'Coverage proof',
-      },
-      {
-        id: 'health-doctor',
-        title: 'Find a local doctor',
-        description: 'Keep a nearby practice on hand for when you need care.',
-        details: 'Check whether a practice accepts your insurance and whether it is taking new patients.',
-        icon: Building2,
-        status: 'pending',
-        parentId: 'health-proof',
-        shortTitle: 'Find a doctor',
-      },
-    ],
-  },
-  {
-    id: 'family',
-    title: 'Family',
-    subtitle: 'Support for your household',
-    description: 'Explore childcare, school, and family support services.',
-    icon: Baby,
-    accent: 'rose',
-    documents: [
-      'Parent and child IDs',
-      'Birth certificate',
-      'Proof of address or registration',
-      'School or childcare application forms',
-    ],
-    nodes: [
-      {
-        id: 'family-start',
-        title: 'Plan for your family',
-        description: 'Start with the services your household needs.',
-        details: 'Local requirements can depend on your child’s age and your address. Contact the city for guidance.',
-        icon: Baby,
-        status: 'in_progress',
-        shortTitle: 'Family plan',
-      },
-      {
-        id: 'childcare',
-        title: 'Find childcare',
-        description: 'Look for a Kita place or after-school care.',
-        details: 'Apply early, since waiting lists are common. Check Hamburg’s childcare portal for current availability.',
-        icon: Baby,
-        status: 'pending',
-        parentId: 'family-start',
-        shortTitle: 'Childcare',
-      },
-      {
-        id: 'family-school',
-        title: 'Explore school options',
-        description: 'Find the right school for your child.',
-        details: 'Contact the local school authority to understand enrolment, language support, and documents required.',
-        icon: School,
-        status: 'pending',
-        parentId: 'family-start',
-        shortTitle: 'School',
-      },
-      {
-        id: 'kindergeld',
-        title: 'Check child benefit',
-        description: 'See whether you can apply for Kindergeld.',
-        details: 'Applications are handled by the Familienkasse. You will generally need tax IDs for yourself and your child.',
-        icon: Banknote,
-        status: 'pending',
-        parentId: 'childcare',
-        shortTitle: 'Child benefit',
-      },
-      {
-        id: 'family-documents',
-        title: 'Gather family documents',
-        description: 'Prepare the papers needed for applications.',
-        details: 'Keep identification, registration certificates, and relevant birth or school documents ready for appointments.',
-        icon: FileCheck2,
-        status: 'pending',
-        parentId: 'kindergeld',
-        shortTitle: 'Documents',
-      },
-    ],
-  },
-];
+    );
+
+    const totalServiceCount = subcategories.reduce(
+      (sum, sub) => sum + sub.serviceCount,
+      0,
+    );
+
+    return {
+      id: situation.id,
+      title: situation.name,
+      subtitle:
+        subcategories.length > 0
+          ? `${subcategories.length} Bereiche · ${totalServiceCount} Dienste`
+          : 'Lebenslage',
+      description: situation.description,
+      icon: meta.icon,
+      accent: meta.accent,
+      documents: [],
+      serviceCount: totalServiceCount,
+      subcategories,
+    };
+  });
+}
+
+export const SERVICE_CATEGORIES: ServiceCategory[] = buildCategories();
