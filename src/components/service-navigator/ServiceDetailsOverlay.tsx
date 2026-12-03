@@ -1,14 +1,25 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ExternalLink, FileText, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useReducedMotion,
+} from 'framer-motion';
+import { Check, ExternalLink, FileText, Maximize2, Minimize2, X } from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import type { ServiceNode, ServiceStatus } from './serviceData';
 import { getServiceDocuments, SERVICE_STATUS_STYLES } from './servicePresentation';
 
 interface ServiceDetailsOverlayProps {
   categoryTitle: string;
   categoryDocuments?: readonly string[];
+  contained?: boolean;
   isMobile: boolean;
   node: ServiceNode | null;
   status: ServiceStatus | null;
@@ -19,6 +30,7 @@ interface ServiceDetailsOverlayProps {
 export function ServiceDetailsOverlay({
   categoryTitle,
   categoryDocuments,
+  contained = false,
   isMobile,
   node,
   status,
@@ -26,53 +38,225 @@ export function ServiceDetailsOverlay({
   onToggleCompleted,
 }: ServiceDetailsOverlayProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const constraintsRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const dragControls = useDragControls();
   const prefersReducedMotion = useReducedMotion();
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
+  const [dragConstraints, setDragConstraints] = useState({
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  });
+
+  const updateDragConstraints = () => {
+    if (isMobile || !constraintsRef.current || !sectionRef.current) return;
+    const containerRect = constraintsRef.current.getBoundingClientRect();
+    const panelWidth = size?.width ?? sectionRef.current.offsetWidth;
+    const panelHeight = size?.height ?? sectionRef.current.offsetHeight;
+    const padding = 24;
+
+    const horizontalTravel = Math.max(
+      0,
+      (containerRect.width - panelWidth) / 2 - padding,
+    );
+    const restingTop = containerRect.top + padding;
+    const maxVisibleBottom = Math.min(containerRect.bottom, window.innerHeight);
+    const verticalTravel = Math.max(
+      0,
+      maxVisibleBottom - padding - panelHeight - restingTop,
+    );
+
+    setDragConstraints({
+      left: -horizontalTravel,
+      right: horizontalTravel,
+      top: 0,
+      bottom: verticalTravel,
+    });
+  };
+
+  useEffect(() => {
+    setSize(null);
+    setIsExpanded(false);
+    setIsResizing(false);
+  }, [node?.id]);
+
+  useEffect(() => {
+    if (!node || isMobile) return;
+    const frameId = requestAnimationFrame(updateDragConstraints);
+    window.addEventListener('resize', updateDragConstraints);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', updateDragConstraints);
+    };
+  }, [node?.id, size?.width, size?.height, isMobile]);
 
   useEffect(() => {
     if (node) closeButtonRef.current?.focus();
   }, [node, isMobile]);
 
+  const getSizeBounds = () => {
+    const viewportMaxW = Math.floor(window.innerWidth * 0.85);
+    const viewportMaxH = Math.floor(window.innerHeight * 0.9);
+    const containerW = constraintsRef.current
+      ? constraintsRef.current.clientWidth - 48
+      : viewportMaxW;
+    const containerH = constraintsRef.current
+      ? constraintsRef.current.clientHeight - 48
+      : viewportMaxH;
+    return {
+      minW: 380,
+      maxW: Math.max(380, Math.min(viewportMaxW, containerW)),
+      minH: 400,
+      maxH: Math.max(400, Math.min(viewportMaxH, containerH)),
+    };
+  };
+
+  const handleToggleExpand = () => {
+    if (isMobile) return;
+    if (isExpanded) {
+      setSize(null);
+      setIsExpanded(false);
+      return;
+    }
+    const { minW, maxW, minH, maxH } = getSizeBounds();
+    const targetW = Math.max(minW, Math.min(720, maxW));
+    const targetH = Math.max(
+      minH,
+      Math.min(Math.floor(window.innerHeight * 0.8), maxH),
+    );
+    setSize({ width: targetW, height: targetH });
+    setIsExpanded(true);
+  };
+
+  const handleResizePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isMobile || !sectionRef.current) return;
+    event.stopPropagation();
+    event.preventDefault();
+
+    const rect = sectionRef.current.getBoundingClientRect();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth = rect.width;
+    const startHeight = rect.height;
+    const { minW, maxW, minH, maxH } = getSizeBounds();
+
+    setIsResizing(true);
+    setIsExpanded(false);
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const nextWidth = Math.round(
+        Math.min(maxW, Math.max(minW, startWidth + (moveEvent.clientX - startX))),
+      );
+      const nextHeight = Math.round(
+        Math.min(maxH, Math.max(minH, startHeight + (moveEvent.clientY - startY))),
+      );
+      setSize({ width: nextWidth, height: nextHeight });
+    };
+
+    const onPointerUp = () => {
+      setIsResizing(false);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+  };
+
   return (
     <AnimatePresence>
       {node && status && (
         <motion.div
+          ref={constraintsRef}
           key={isMobile ? 'mobile-service-details' : 'desktop-service-details'}
-          className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:justify-end md:p-6"
+          className={
+            contained
+              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-hidden px-6 pt-6 pb-6'
+              : 'fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:items-start md:justify-center md:px-6 md:pt-10'
+          }
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+          transition={{
+            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.45,
+            ease: [0.16, 1, 0.3, 1],
+          }}
         >
-          <button
+          <motion.button
             type="button"
             aria-label="Close service details"
             onClick={onClose}
-            className="absolute inset-0 bg-black/20 backdrop-blur-[2px]"
+            initial={prefersReducedMotion || isMobile ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReducedMotion || isMobile ? undefined : { opacity: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.45,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            className="absolute inset-0 bg-black/20 backdrop-blur-[2px] md:rounded-xl md:bg-black/30"
           />
           <motion.section
+            ref={sectionRef}
+            key={isMobile ? 'mobile-panel' : `desktop-panel-${node.id}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="service-details-title"
+            drag={!isMobile}
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={dragConstraints}
+            dragElastic={0}
+            dragMomentum={false}
             initial={
               prefersReducedMotion
                 ? false
                 : isMobile
                   ? { y: '100%' }
-                  : { x: '100%' }
+                  : { x: '100%', opacity: 0 }
             }
-            animate={isMobile ? { y: 0 } : { x: 0 }}
+            animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
             exit={
               prefersReducedMotion
                 ? undefined
                 : isMobile
                   ? { y: '100%' }
-                  : { x: '100%' }
+                  : { x: '100%', opacity: 0 }
             }
-            transition={{ type: 'spring', stiffness: 340, damping: 34 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : isMobile
+                  ? { type: 'spring', stiffness: 340, damping: 34 }
+                  : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
+            }
+            style={{
+              backfaceVisibility: 'hidden',
+              WebkitFontSmoothing: 'antialiased',
+              ...(!isMobile && size
+                ? {
+                    width: size.width,
+                    height: size.height,
+                    maxWidth: '85vw',
+                    maxHeight: '90vh',
+                  }
+                : {}),
+            }}
             className={
               isMobile
                 ? 'relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-lg border border-black bg-white text-black'
-                : 'relative z-10 flex max-h-[min(82vh,720px)] w-full max-w-[360px] flex-col overflow-hidden rounded-lg border border-black bg-white text-black'
+                : `relative z-10 flex w-full flex-col overflow-hidden rounded-lg border border-black bg-white text-black shadow-xl ${
+                    size ? '' : 'max-h-[min(74vh,640px)] max-w-[360px]'
+                  } ${
+                    !isResizing && !prefersReducedMotion
+                      ? 'transition-[width,height] duration-300 ease-out'
+                      : ''
+                  }`
             }
           >
             {isMobile && (
@@ -81,7 +265,20 @@ export function ServiceDetailsOverlay({
               </div>
             )}
 
-            <header className="flex items-start justify-between gap-4 border-b border-black px-5 py-4 sm:px-6">
+            <header
+              onPointerDown={
+                !isMobile
+                  ? (event) => {
+                      updateDragConstraints();
+                      dragControls.start(event);
+                    }
+                  : undefined
+              }
+              style={!isMobile ? { touchAction: 'none' } : undefined}
+              className={`flex items-start justify-between gap-4 border-b border-black px-5 py-4 sm:px-6 ${
+                !isMobile ? 'cursor-grab select-none active:cursor-grabbing' : ''
+              }`}
+            >
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black">
                   <node.icon className="h-5 w-5" aria-hidden="true" />
@@ -93,15 +290,33 @@ export function ServiceDetailsOverlay({
                   <p className="mt-1 text-sm text-black">Service details</p>
                 </div>
               </div>
-              <button
-                ref={closeButtonRef}
-                type="button"
-                aria-label="Close service details"
-                onClick={onClose}
-                className="shrink-0 rounded-lg border border-black bg-white p-2 text-black transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {!isMobile && (
+                  <button
+                    type="button"
+                    aria-label={isExpanded ? 'Restore window size' : 'Expand window size'}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={handleToggleExpand}
+                    className="shrink-0 rounded-lg border border-black bg-white p-2 text-black transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  >
+                    {isExpanded ? (
+                      <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                )}
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  aria-label="Close service details"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={onClose}
+                  className="shrink-0 rounded-lg border border-black bg-white p-2 text-black transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
@@ -192,6 +407,30 @@ export function ServiceDetailsOverlay({
                   {status === 'completed' ? 'Mark as not completed' : 'Mark as completed'}
                 </button>
               </footer>
+            )}
+
+            {!isMobile && (
+              <div
+                role="separator"
+                aria-label="Resize service details window"
+                onPointerDown={handleResizePointerDown}
+                style={{ touchAction: 'none' }}
+                className="absolute bottom-0 right-0 z-20 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-1 text-neutral-400 transition-colors hover:text-black"
+              >
+                <svg
+                  viewBox="0 0 12 12"
+                  className="h-3 w-3"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M11 3L3 11M11 7L7 11"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
             )}
           </motion.section>
         </motion.div>

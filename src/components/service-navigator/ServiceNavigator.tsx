@@ -55,16 +55,20 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   useEffect(() => {
     if (!selectedNodeId) return;
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedNodeId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (isMobile) {
+        document.body.style.overflow = previousOverflow;
+      }
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [selectedNodeId]);
+  }, [selectedNodeId, isMobile]);
 
   const selectCategory = (categoryId: string) => {
     const nextCategory =
@@ -252,12 +256,26 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                   </div>
                 </div>
 
-                <DesktopServiceTree
-                  category={selectedSubcategory}
-                  layout={treeLayout}
-                  completedStepIds={completedStepIds}
-                  onSelectNode={setSelectedNodeId}
-                />
+                <div className="relative">
+                  <DesktopServiceTree
+                    category={selectedSubcategory}
+                    layout={treeLayout}
+                    completedStepIds={completedStepIds}
+                    onSelectNode={setSelectedNodeId}
+                  />
+                  {!isMobile && (
+                    <ServiceDetailsOverlay
+                      contained
+                      categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
+                      categoryDocuments={selectedCategory?.documents}
+                      isMobile={isMobile}
+                      node={selectedNode}
+                      status={selectedStatus}
+                      onClose={() => setSelectedNodeId(null)}
+                      onToggleCompleted={toggleCompleted}
+                    />
+                  )}
+                </div>
               </div>
             ) : selectedCategory ? (
               <div className="rounded-lg border border-neutral-300 bg-white p-6 text-sm text-black">
@@ -471,15 +489,17 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         </div>
       </div>
 
-      <ServiceDetailsOverlay
-        categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
-        categoryDocuments={selectedCategory?.documents}
-        isMobile={isMobile}
-        node={selectedNode}
-        status={selectedStatus}
-        onClose={() => setSelectedNodeId(null)}
-        onToggleCompleted={toggleCompleted}
-      />
+      {isMobile && (
+        <ServiceDetailsOverlay
+          categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
+          categoryDocuments={selectedCategory?.documents}
+          isMobile={isMobile}
+          node={selectedNode}
+          status={selectedStatus}
+          onClose={() => setSelectedNodeId(null)}
+          onToggleCompleted={toggleCompleted}
+        />
+      )}
     </main>
   );
 }

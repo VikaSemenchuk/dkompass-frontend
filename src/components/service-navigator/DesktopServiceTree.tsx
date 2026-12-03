@@ -1,7 +1,6 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronRight } from 'lucide-react';
 import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
@@ -127,10 +126,6 @@ export function DesktopServiceTree({
                       >
                         {node.title}
                       </span>
-                      <ChevronRight
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition-all duration-300 group-hover:translate-x-0.5 ${statusStyle.cardChevron}`}
-                        aria-hidden="true"
-                      />
                     </span>
                     <span
                       className={`mt-1 line-clamp-2 leading-relaxed transition-colors duration-300 ${statusStyle.cardDescription} ${
