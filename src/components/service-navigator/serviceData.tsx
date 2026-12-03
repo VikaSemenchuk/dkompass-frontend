@@ -5,11 +5,14 @@ import {
   Compass,
   FileCheck2,
   FolderKanban,
+  Globe,
   Home,
   House,
   Landmark,
   Radio,
   ShieldCheck,
+  Trash2,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import l1SituationsJson from '../../../examples/json-ready-demo/l1_user_situations.json';
@@ -22,7 +25,7 @@ export type ServiceStatus =
   | 'pending'
   | 'attention_required';
 
-export type ServiceNodeKind = 'situation' | 'category' | 'service';
+export type ServiceNodeKind = 'situation' | 'category' | 'group' | 'service';
 
 export interface ServiceOnlineLink {
   title: string;
@@ -135,6 +138,58 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'category.rundfunkbeitrag': Radio,
   'category.haushalt-weitere': Home,
 };
+
+interface ServiceGroupConfig {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  serviceIds: readonly string[];
+}
+
+const HAUSHALT_SERVICE_GROUPS: readonly ServiceGroupConfig[] = [
+  {
+    id: 'group.haushalt.finanzen',
+    title: 'Finanzen & Zuschüsse',
+    description: 'Einmalige Leistungen, Pflegezuschüsse und steuerliche Wohnförderung.',
+    icon: Wallet,
+    serviceIds: [
+      'B100019.LB.102713899',
+      'L100039.LB.288062960',
+      'B100019.LB.581678',
+      'B100019.LB.104579298',
+    ],
+  },
+  {
+    id: 'group.haushalt.immobilien',
+    title: 'Haushalt & Immobilien',
+    description: 'Haushaltshilfe auf Minijob-Basis, Grundsteuer und Grubenbild.',
+    icon: House,
+    serviceIds: [
+      'B100019.LB.644070',
+      'L100039.LB.229939678',
+      'L100039.LB.345968810',
+    ],
+  },
+  {
+    id: 'group.haushalt.abfall',
+    title: 'Abfall & Entsorgung',
+    description: 'Verpackungsabfälle abgeben und Abfallberatung anfragen.',
+    icon: Trash2,
+    serviceIds: ['L100039.LB.314196503', 'L100039.LB.8964020'],
+  },
+  {
+    id: 'group.haushalt.eu',
+    title: 'EU & Verbraucherrechte',
+    description: 'Umzug in EU-Staaten, Gleichbehandlungsstelle und Geoblocking.',
+    icon: Globe,
+    serviceIds: [
+      'B100019.LB.102837924',
+      'B100019.LB.103710701',
+      'B100019.LB.102998738',
+    ],
+  },
+];
 
 function htmlToText(value?: string): string {
   if (!value) return '';
@@ -300,6 +355,37 @@ function buildCategories(): ServiceCategory[] {
           buildServiceNode(service, categoryServiceIds),
         );
 
+        let nodes: ServiceNode[] = [rootNode, ...serviceNodes];
+
+        if (category.id === 'category.haushalt-weitere') {
+          const groupByServiceId = new Map<string, string>();
+          for (const group of HAUSHALT_SERVICE_GROUPS) {
+            for (const serviceId of group.serviceIds) {
+              groupByServiceId.set(serviceId, group.id);
+            }
+          }
+
+          const groupNodes: ServiceNode[] = HAUSHALT_SERVICE_GROUPS.map((group) => ({
+            id: group.id,
+            kind: 'group',
+            title: group.title,
+            description: group.description,
+            details: group.description,
+            icon: group.icon,
+            status: 'in_progress',
+            parentId: category.id,
+            shortTitle: group.title,
+          }));
+
+          const groupedServiceNodes = serviceNodes.map((serviceNode) => {
+            if (serviceNode.previousStepId) return serviceNode;
+            const groupId = groupByServiceId.get(serviceNode.id);
+            return groupId ? { ...serviceNode, parentId: groupId } : serviceNode;
+          });
+
+          nodes = [rootNode, ...groupNodes, ...groupedServiceNodes];
+        }
+
         return {
           id: category.id,
           parentId: category.parentId,
@@ -308,7 +394,7 @@ function buildCategories(): ServiceCategory[] {
           icon,
           intentExamples: category.intentExamples,
           serviceCount: serviceNodes.length,
-          nodes: [rootNode, ...serviceNodes],
+          nodes,
         };
       },
     );

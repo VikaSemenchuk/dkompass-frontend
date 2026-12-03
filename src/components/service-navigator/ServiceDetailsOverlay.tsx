@@ -9,6 +9,7 @@ import {
 import { Check, ExternalLink, FileText, Maximize2, Minimize2, X } from 'lucide-react';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -45,6 +46,7 @@ export function ServiceDetailsOverlay({
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
+  const [isAnimatingSize, setIsAnimatingSize] = useState(false);
   const [dragConstraints, setDragConstraints] = useState({
     left: 0,
     right: 0,
@@ -118,9 +120,10 @@ export function ServiceDetailsOverlay({
     };
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setIsExpanded(false);
     setIsResizing(false);
+    setIsAnimatingSize(false);
     if (!node || isMobile) {
       setSize(null);
       return;
@@ -144,6 +147,7 @@ export function ServiceDetailsOverlay({
 
   const handleToggleExpand = () => {
     if (isMobile) return;
+    setIsAnimatingSize(true);
     if (isExpanded) {
       setSize(getDefaultSize());
       setIsExpanded(false);
@@ -166,6 +170,7 @@ export function ServiceDetailsOverlay({
     const { minW, maxW, minH, maxH } = getSizeBounds();
 
     setIsResizing(true);
+    setIsAnimatingSize(false);
     setIsExpanded(false);
 
     const onPointerMove = (moveEvent: PointerEvent) => {
@@ -203,10 +208,17 @@ export function ServiceDetailsOverlay({
           }
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{
+            opacity: 0,
+            pointerEvents: 'none',
+            transition: {
+              duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.22,
+              ease: [0.22, 1, 0.36, 1],
+            },
+          }}
           transition={{
-            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.45,
-            ease: [0.16, 1, 0.3, 1],
+            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.6,
+            ease: [0.22, 1, 0.36, 1],
           }}
         >
           <motion.button
@@ -215,10 +227,18 @@ export function ServiceDetailsOverlay({
             onClick={onClose}
             initial={prefersReducedMotion || isMobile ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={prefersReducedMotion || isMobile ? undefined : { opacity: 0 }}
+            exit={
+              prefersReducedMotion || isMobile
+                ? undefined
+                : {
+                    opacity: 0,
+                    pointerEvents: 'none',
+                    transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                  }
+            }
             transition={{
-              duration: prefersReducedMotion ? 0 : 0.45,
-              ease: [0.16, 1, 0.3, 1],
+              duration: prefersReducedMotion ? 0 : 0.6,
+              ease: [0.22, 1, 0.36, 1],
             }}
             className="absolute inset-0 bg-black/20 backdrop-blur-[2px] md:rounded-xl md:bg-black/30"
           />
@@ -239,7 +259,7 @@ export function ServiceDetailsOverlay({
                 ? false
                 : isMobile
                   ? { y: '100%' }
-                  : { x: '100%', opacity: 0 }
+                  : { x: 120, opacity: 0 }
             }
             animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
             exit={
@@ -247,14 +267,19 @@ export function ServiceDetailsOverlay({
                 ? undefined
                 : isMobile
                   ? { y: '100%' }
-                  : { x: '100%', opacity: 0 }
+                  : {
+                      x: 80,
+                      opacity: 0,
+                      pointerEvents: 'none',
+                      transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+                    }
             }
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
                 : isMobile
                   ? { type: 'spring', stiffness: 340, damping: 34 }
-                  : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }
+                  : { duration: 0.8, ease: [0.22, 1, 0.36, 1] }
             }
             style={{
               backfaceVisibility: 'hidden',
@@ -272,9 +297,9 @@ export function ServiceDetailsOverlay({
               isMobile
                 ? 'relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-lg border border-black bg-white text-black'
                 : `relative z-10 flex w-full flex-col overflow-hidden rounded-lg border border-black bg-white text-black shadow-xl ${
-                    size ? '' : 'h-[min(80vh,760px)] max-w-[min(720px,85vw)]'
+                    size ? '' : 'h-[min(80vh,calc(100%-48px))] max-w-[min(720px,85vw)]'
                   } ${
-                    !isResizing && !prefersReducedMotion
+                    isAnimatingSize && !isResizing && !prefersReducedMotion
                       ? 'transition-[width,height] duration-300 ease-out'
                       : ''
                   }`

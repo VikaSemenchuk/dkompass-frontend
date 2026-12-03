@@ -30,6 +30,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     () => SERVICE_CATEGORIES[0]?.subcategories[0]?.id ?? null,
   );
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [completedStepIds, setCompletedStepIds] = useState<ReadonlySet<string>>(
     () => new Set(profile.completedSteps),
   );
@@ -39,13 +40,46 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     SERVICE_CATEGORIES.find((category) => category.id === selectedCategoryId) ?? null;
   const selectedSubcategory =
     selectedCategory?.subcategories.find((sub) => sub.id === selectedSubcategoryId) ?? null;
+  const visibleNodes = useMemo(() => {
+    if (!selectedSubcategory) return [];
+    const groupIds = new Set(
+      selectedSubcategory.nodes
+        .filter((node) => node.kind === 'group')
+        .map((node) => node.id),
+    );
+    if (groupIds.size === 0) return selectedSubcategory.nodes;
+    return selectedSubcategory.nodes.filter(
+      (node) =>
+        !node.parentId ||
+        !groupIds.has(node.parentId) ||
+        node.parentId === expandedGroupId,
+    );
+  }, [selectedSubcategory, expandedGroupId]);
   const treeLayout = useMemo(
     () =>
-      selectedSubcategory && selectedSubcategory.nodes.length > 0
-        ? createServiceTreeLayout(selectedSubcategory.nodes)
-        : null,
-    [selectedSubcategory],
+      visibleNodes.length > 0 ? createServiceTreeLayout(visibleNodes) : null,
+    [visibleNodes],
   );
+  const groupStats = useMemo(() => {
+    const stats = new Map<string, { total: number; completed: number }>();
+    if (!selectedSubcategory) return stats;
+
+    for (const node of selectedSubcategory.nodes) {
+      if (node.kind === 'group') {
+        stats.set(node.id, { total: 0, completed: 0 });
+      }
+    }
+    for (const node of selectedSubcategory.nodes) {
+      if (node.kind === 'service' && node.parentId && stats.has(node.parentId)) {
+        const entry = stats.get(node.parentId)!;
+        entry.total += 1;
+        if (getServiceStatus(node, completedStepIds) === 'completed') {
+          entry.completed += 1;
+        }
+      }
+    }
+    return stats;
+  }, [selectedSubcategory, completedStepIds]);
   const selectedNode =
     selectedSubcategory?.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const selectedStatus = selectedNode
@@ -75,12 +109,24 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       SERVICE_CATEGORIES.find((category) => category.id === categoryId) ?? null;
     setSelectedCategoryId(categoryId);
     setSelectedSubcategoryId(nextCategory?.subcategories[0]?.id ?? null);
+    setExpandedGroupId(null);
     setSelectedNodeId(null);
   };
 
   const selectSubcategory = (subcategoryId: string) => {
     setSelectedSubcategoryId(subcategoryId);
+    setExpandedGroupId(null);
     setSelectedNodeId(null);
+  };
+
+  const handleSelectNode = (nodeId: string) => {
+    const node = selectedSubcategory?.nodes.find((item) => item.id === nodeId);
+    if (node?.kind === 'group') {
+      setExpandedGroupId((current) => (current === nodeId ? null : nodeId));
+      setSelectedNodeId(null);
+      return;
+    }
+    setSelectedNodeId(nodeId);
   };
 
   const toggleCompleted = (node: ServiceNode) => {
@@ -261,7 +307,9 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     category={selectedSubcategory}
                     layout={treeLayout}
                     completedStepIds={completedStepIds}
-                    onSelectNode={setSelectedNodeId}
+                    expandedGroupId={expandedGroupId}
+                    groupStats={groupStats}
+                    onSelectNode={handleSelectNode}
                   />
                   {!isMobile && (
                     <ServiceDetailsOverlay
@@ -474,7 +522,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         category={selectedSubcategory}
                         layout={treeLayout}
                         completedStepIds={completedStepIds}
-                        onSelectNode={setSelectedNodeId}
+                        onSelectNode={handleSelectNode}
                       />
 
                       <p className="mt-3 text-sm text-black">

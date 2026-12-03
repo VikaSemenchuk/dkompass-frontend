@@ -56,10 +56,12 @@ export function ServiceTreeEdges({
 }: ServiceTreeEdgesProps) {
   const treeMaskPrefix = useId().replace(/:/g, '');
   const positionedById = new Map(nodes.map((item) => [item.node.id, item]));
+  const groupEdgeCountByParent = new Map<string, number>();
 
   return (
     <svg
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute left-0 top-0 w-full"
+      style={{ height: graphHeight }}
       viewBox={`0 0 1000 ${graphHeight}`}
       preserveAspectRatio="none"
       fill="none"
@@ -107,7 +109,12 @@ export function ServiceTreeEdges({
 
         const edgeKey = `${parentId}-${positionedNode.node.id}`;
         const maskId = `${treeMaskPrefix}-${edgeKey}`;
-        const edgeDelay = parent.depth * TREE_LEVEL_DELAY + TREE_EDGE_OFFSET;
+        let edgeDelay = parent.depth * TREE_LEVEL_DELAY + TREE_EDGE_OFFSET;
+        if (parent.node.kind === 'group') {
+          const siblingIndex = groupEdgeCountByParent.get(parentId) ?? 0;
+          groupEdgeCountByParent.set(parentId, siblingIndex + 1);
+          edgeDelay = 0.04 + siblingIndex * 0.09;
+        }
 
         return (
           <g key={`${parentId}->${positionedNode.node.id}`}>

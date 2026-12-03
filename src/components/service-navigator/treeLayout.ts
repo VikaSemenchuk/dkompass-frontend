@@ -46,6 +46,12 @@ export function createServiceTreeLayout(nodes: ServiceNode[]): ServiceTreeLayout
     throw new Error(`Service category must have exactly one root; found ${roots.length}.`);
   }
 
+  const root = roots[0];
+  const hasGroups = nodes.some((node) => node.kind === 'group');
+  if (hasGroups) {
+    return createGroupedTreeLayout(nodes, root, childrenById);
+  }
+
   const positionedById = new Map<string, PositionedServiceNode>();
   const visited = new Set<string>();
   let nextLeaf = 0;
@@ -89,6 +95,72 @@ export function createServiceTreeLayout(nodes: ServiceNode[]): ServiceTreeLayout
       return positioned;
     }),
     leafCount: nextLeaf,
+    maxDepth,
+  };
+}
+
+function createGroupedTreeLayout(
+  nodes: ServiceNode[],
+  root: ServiceNode,
+  childrenById: ReadonlyMap<string, ServiceNode[]>,
+): ServiceTreeLayout {
+  const groupNodes = childrenById.get(root.id) ?? [];
+  let maxChildrenInExpandedGroup = 0;
+
+  for (const group of groupNodes) {
+    const groupChildren = childrenById.get(group.id) ?? [];
+    maxChildrenInExpandedGroup = Math.max(
+      maxChildrenInExpandedGroup,
+      groupChildren.length,
+    );
+  }
+
+  const leafCount = Math.max(1, groupNodes.length, maxChildrenInExpandedGroup);
+  const positionedById = new Map<string, PositionedServiceNode>();
+  let maxDepth = groupNodes.length > 0 ? 1 : 0;
+
+  positionedById.set(root.id, {
+    node: root,
+    depth: 0,
+    leafStart: 0,
+    leafEnd: leafCount - 1,
+  });
+
+  groupNodes.forEach((group, groupIndex) => {
+    positionedById.set(group.id, {
+      node: group,
+      depth: 1,
+      leafStart: groupIndex,
+      leafEnd: groupIndex,
+    });
+
+    const groupChildren = childrenById.get(group.id) ?? [];
+    if (groupChildren.length > 0) {
+      maxDepth = Math.max(maxDepth, 2);
+      const offset = (leafCount - groupChildren.length) / 2;
+      groupChildren.forEach((child, childIndex) => {
+        const spanPos = offset + childIndex;
+        positionedById.set(child.id, {
+          node: child,
+          depth: 2,
+          leafStart: spanPos,
+          leafEnd: spanPos,
+        });
+      });
+    }
+  });
+
+  if (positionedById.size !== nodes.length) {
+    throw new Error('Grouped service tree contains disconnected or nested nodes.');
+  }
+
+  return {
+    nodes: nodes.map((node) => {
+      const positioned = positionedById.get(node.id);
+      if (!positioned) throw new Error(`Service "${node.id}" has no tree position.`);
+      return positioned;
+    }),
+    leafCount,
     maxDepth,
   };
 }
