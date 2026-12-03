@@ -107,7 +107,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 
   return (
     <main
-      className={`relative isolate min-h-screen overflow-x-hidden bg-white text-black ${className ?? ''}`}
+      className={`relative isolate min-h-screen overflow-x-hidden bg-background-soft text-black ${className ?? ''}`}
     >
       <div className="mx-auto flex min-h-screen w-full max-w-[98vw] flex-col px-4 pb-8 pt-5 sm:px-6 lg:px-8">
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-black pb-4">
@@ -238,11 +238,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     aria-label="Path status legend"
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-teal-ink" />
                       Complete
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-mint" />
                       In progress
                     </span>
                     <span className="inline-flex items-center gap-1.5">

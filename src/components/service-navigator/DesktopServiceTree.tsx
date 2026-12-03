@@ -38,7 +38,7 @@ export function DesktopServiceTree({
     <div
       role="region"
       aria-label={`${category.title} service tree`}
-      className="relative w-full overflow-x-hidden bg-white"
+      className="relative w-full overflow-x-hidden bg-background-soft"
     >
       <AnimatePresence mode="wait">
         <motion.div
@@ -88,12 +88,12 @@ export function DesktopServiceTree({
                   type="button"
                   onClick={() => onSelectNode(node.id)}
                   aria-label={`View ${node.title}. Status: ${statusStyle.label}`}
-                  className={`group flex h-full w-full items-start rounded-lg border border-black bg-white text-left text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+                  className={`group flex h-full w-full items-start rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${statusStyle.card} ${
                     isDenseTree ? 'gap-2 p-2.5' : 'gap-3 p-3.5'
                   }`}
                 >
                   <span
-                    className={`flex shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black ${
+                    className={`flex shrink-0 items-center justify-center rounded-lg border ${statusStyle.cardIcon} ${
                       isDenseTree ? 'hidden xl:flex h-8 w-8' : 'h-9 w-9'
                     }`}
                   >
@@ -102,27 +102,32 @@ export function DesktopServiceTree({
                   <span className="flex min-w-0 flex-1 flex-col self-stretch">
                     <span className="flex min-w-0 items-start justify-between gap-1.5">
                       <span
-                        className={`line-clamp-2 font-semibold text-black ${
+                        className={`line-clamp-2 font-semibold ${statusStyle.cardTitle} ${
                           isDenseTree ? 'text-sm leading-4' : 'text-base leading-5'
                         }`}
                       >
                         {node.title}
                       </span>
-                      <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-black transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      <ChevronRight
+                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${statusStyle.cardChevron}`}
+                        aria-hidden="true"
+                      />
                     </span>
                     <span
-                      className={`mt-1 line-clamp-2 leading-relaxed text-black ${
+                      className={`mt-1 line-clamp-2 leading-relaxed ${statusStyle.cardDescription} ${
                         isDenseTree ? 'text-xs' : 'text-sm'
                       }`}
                     >
                       {node.description}
                     </span>
                     <span
-                      className={`mt-auto pt-2 font-medium ${statusStyle.text} ${
+                      className={`mt-auto pt-2 ${
                         isDenseTree ? 'text-xs' : 'text-sm'
                       }`}
                     >
-                      {statusStyle.label}
+                      <span className={statusStyle.cardStatus}>
+                        {statusStyle.label}
+                      </span>
                     </span>
                   </span>
                 </button>

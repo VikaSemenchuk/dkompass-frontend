@@ -101,7 +101,7 @@ export function MobileServiceTree({
       ref={containerRef}
       role="region"
       aria-label={`${category.title} interactive service map`}
-      className="relative h-[62dvh] min-h-[380px] max-h-[560px] w-full touch-none overflow-hidden rounded-xl border border-black/15 bg-white"
+      className="relative h-[62dvh] min-h-[380px] max-h-[560px] w-full touch-none overflow-hidden rounded-xl border border-black/15 bg-background-soft"
       style={{ touchAction: 'none' }}
     >
       <TransformWrapper

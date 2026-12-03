@@ -7,6 +7,7 @@
   --emerald-ink: #022C22;
   --surface: #FFFFFF;
   --cream: #FAFAF9;
+  --background-soft: #F9F8F4;
 
   --sky-pill: #A5E8FF;
   --acid-yellow: #E8FF75;
@@ -34,6 +35,7 @@
   --color-emerald-ink: var(--emerald-ink);
   --color-surface: var(--surface);
   --color-cream: var(--cream);
+  --color-background-soft: var(--background-soft);
 
   --color-sky-pill: var(--sky-pill);
   --color-acid-yellow: var(--acid-yellow);

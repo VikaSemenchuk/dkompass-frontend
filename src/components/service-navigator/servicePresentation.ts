@@ -8,26 +8,46 @@ export const SERVICE_STATUS_STYLES: Record<
     badge: string;
     icon: string;
     button: string;
+    card: string;
+    cardIcon: string;
+    cardTitle: string;
+    cardChevron: string;
+    cardDescription: string;
+    cardStatus: string;
     edge: string;
     edgeDash: boolean;
   }
 > = {
   completed: {
     label: 'Completed',
-    text: 'text-emerald-700',
-    badge: 'border-emerald-600 bg-white text-emerald-700',
-    icon: 'bg-emerald-400 text-emerald-950',
-    button: 'border-black bg-white text-emerald-700 shadow-[0_6px_0_#10b981]',
-    edge: '#10b981',
+    text: 'text-teal-ink',
+    badge: 'border-teal-ink bg-white text-teal-ink',
+    icon: 'bg-teal-ink text-white',
+    button: 'border-teal-ink bg-teal-ink text-white shadow-[0_6px_0_var(--emerald-ink)]',
+    card: 'border border-teal-ink bg-teal-ink text-white hover:bg-emerald-ink',
+    cardIcon: 'border-white/30 bg-white/10 text-white',
+    cardTitle: 'text-white',
+    cardChevron: 'text-white',
+    cardDescription: 'text-white',
+    cardStatus:
+      'inline-flex items-center rounded-full border border-peach bg-peach px-4 py-0.5 font-semibold text-teal-ink',
+    edge: 'var(--teal-ink)',
     edgeDash: false,
   },
   in_progress: {
     label: 'In progress',
-    text: 'text-sky-700',
-    badge: 'border-sky-600 bg-white text-sky-700',
-    icon: 'bg-sky-400 text-sky-950',
-    button: 'border-black bg-white text-sky-700 shadow-[0_6px_0_#0ea5e9]',
-    edge: '#0ea5e9',
+    text: 'text-forest',
+    badge: 'border-mint bg-mint/25 text-emerald-ink',
+    icon: 'bg-mint text-emerald-ink',
+    button: 'border-mint bg-white text-black shadow-[0_6px_0_var(--background)]',
+    card: 'border-2 border-teal-ink bg-white text-black hover:bg-neutral-50',
+    cardIcon: 'border-mint bg-mint/20 text-black',
+    cardTitle: 'text-black',
+    cardChevron: 'text-black',
+    cardDescription: 'text-neutral-700',
+    cardStatus:
+      'inline-flex items-center rounded-full bg-teal-ink px-4 py-1 font-semibold text-background-soft',
+    edge: 'var(--background)',
     edgeDash: false,
   },
   attention_required: {
@@ -36,15 +56,27 @@ export const SERVICE_STATUS_STYLES: Record<
     badge: 'border-amber-600 bg-white text-amber-700',
     icon: 'bg-amber-400 text-amber-950',
     button: 'border-black bg-white text-amber-700 shadow-[0_6px_0_#d97706]',
-    edge: '#0ea5e9',
+    card: 'border border-amber-500 bg-white text-black hover:bg-neutral-50',
+    cardIcon: 'border-amber-500 bg-amber-50 text-amber-900',
+    cardTitle: 'text-black',
+    cardChevron: 'text-black',
+    cardDescription: 'text-neutral-700',
+    cardStatus: 'font-medium text-amber-700',
+    edge: 'var(--background)',
     edgeDash: false,
   },
   pending: {
     label: 'Up next',
-    text: 'text-black',
-    badge: 'border-black bg-white text-black',
-    icon: 'bg-black text-white',
-    button: 'border-black bg-white text-black shadow-[0_6px_0_#000000]',
+    text: 'text-neutral-500',
+    badge: 'border-neutral-300 bg-white text-neutral-600',
+    icon: 'bg-neutral-400 text-white',
+    button: 'border-neutral-300 bg-white text-neutral-500 shadow-[0_6px_0_#d4d4d4]',
+    card: 'border border-neutral-300 bg-white text-neutral-600 hover:border-neutral-400 hover:bg-neutral-50',
+    cardIcon: 'border-neutral-200 bg-neutral-50 text-neutral-500',
+    cardTitle: 'text-neutral-700',
+    cardChevron: 'text-neutral-400',
+    cardDescription: 'text-neutral-500',
+    cardStatus: 'font-medium text-neutral-500',
     edge: '#334155',
     edgeDash: true,
   },
