@@ -312,32 +312,32 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-wrap justify-between gap-3 sm:justify-start sm:gap-4">
               {SERVICE_CATEGORIES.map((category, index) => {
                 const Icon = category.icon;
                 const active = selectedCategoryId === category.id;
+                const hasServices = category.serviceCount > 0;
                 return (
                   <button
                     type="button"
                     key={category.id}
                     onClick={() => selectCategory(category.id)}
                     aria-pressed={active}
-                    className={`group flex min-h-[104px] min-w-0 flex-col items-start gap-2 rounded-lg border border-black bg-white p-3 text-left text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                      active ? 'ring-1 ring-black' : ''
+                    className={`group flex flex-col items-center gap-1.5 text-center transition-opacity focus-visible:outline-none ${
+                      hasServices ? '' : 'opacity-45'
                     }`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black">
-                      <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+                    <span
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-150 group-hover:scale-105 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-black ${
+                        active
+                          ? 'border-2 border-black bg-sky-50 text-black shadow-sm'
+                          : 'border border-neutral-300 bg-white text-black group-hover:border-black group-hover:bg-neutral-50'
+                      }`}
+                    >
+                      <Icon className="h-6 w-6" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block whitespace-normal break-words text-sm font-semibold leading-5 text-black">
-                        {category.title}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-black">
-                        {category.serviceCount > 0
-                          ? `${categoryCompleteCount(category.id)} / ${category.serviceCount} complete`
-                          : 'No services yet'}
-                      </span>
+                    <span className="max-w-[80px] text-center text-xs font-medium leading-tight text-black">
+                      {category.title}
                     </span>
                     <span className="sr-only">
                       Category {index + 1} of {SERVICE_CATEGORIES.length}
