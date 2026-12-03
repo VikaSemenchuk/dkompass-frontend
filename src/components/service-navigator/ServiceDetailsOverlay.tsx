@@ -78,26 +78,6 @@ export function ServiceDetailsOverlay({
     });
   };
 
-  useEffect(() => {
-    setSize(null);
-    setIsExpanded(false);
-    setIsResizing(false);
-  }, [node?.id]);
-
-  useEffect(() => {
-    if (!node || isMobile) return;
-    const frameId = requestAnimationFrame(updateDragConstraints);
-    window.addEventListener('resize', updateDragConstraints);
-    return () => {
-      cancelAnimationFrame(frameId);
-      window.removeEventListener('resize', updateDragConstraints);
-    };
-  }, [node?.id, size?.width, size?.height, isMobile]);
-
-  useEffect(() => {
-    if (node) closeButtonRef.current?.focus();
-  }, [node, isMobile]);
-
   const getSizeBounds = () => {
     const viewportMaxW = Math.floor(window.innerWidth * 0.85);
     const viewportMaxH = Math.floor(window.innerHeight * 0.9);
@@ -115,20 +95,61 @@ export function ServiceDetailsOverlay({
     };
   };
 
+  const getDefaultSize = () => {
+    const { minW, maxW, minH, maxH } = getSizeBounds();
+    return {
+      width: Math.max(minW, Math.min(720, maxW)),
+      height: Math.max(minH, Math.min(Math.floor(window.innerHeight * 0.8), maxH)),
+    };
+  };
+
+  const getFullContainerSize = () => {
+    const padding = 48;
+    const containerW = constraintsRef.current
+      ? constraintsRef.current.clientWidth - padding
+      : Math.floor(window.innerWidth * 0.85);
+    const containerH = constraintsRef.current
+      ? constraintsRef.current.clientHeight - padding
+      : Math.floor(window.innerHeight * 0.9);
+    const viewportMaxH = Math.floor(window.innerHeight * 0.86);
+    return {
+      width: Math.max(380, containerW),
+      height: Math.max(400, Math.min(containerH, viewportMaxH)),
+    };
+  };
+
+  useEffect(() => {
+    setIsExpanded(false);
+    setIsResizing(false);
+    if (!node || isMobile) {
+      setSize(null);
+      return;
+    }
+    setSize(getDefaultSize());
+  }, [node?.id, isMobile]);
+
+  useEffect(() => {
+    if (!node || isMobile) return;
+    const frameId = requestAnimationFrame(updateDragConstraints);
+    window.addEventListener('resize', updateDragConstraints);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', updateDragConstraints);
+    };
+  }, [node?.id, size?.width, size?.height, isMobile]);
+
+  useEffect(() => {
+    if (node) closeButtonRef.current?.focus();
+  }, [node, isMobile]);
+
   const handleToggleExpand = () => {
     if (isMobile) return;
     if (isExpanded) {
-      setSize(null);
+      setSize(getDefaultSize());
       setIsExpanded(false);
       return;
     }
-    const { minW, maxW, minH, maxH } = getSizeBounds();
-    const targetW = Math.max(minW, Math.min(720, maxW));
-    const targetH = Math.max(
-      minH,
-      Math.min(Math.floor(window.innerHeight * 0.8), maxH),
-    );
-    setSize({ width: targetW, height: targetH });
+    setSize(getFullContainerSize());
     setIsExpanded(true);
   };
 
@@ -242,8 +263,8 @@ export function ServiceDetailsOverlay({
                 ? {
                     width: size.width,
                     height: size.height,
-                    maxWidth: '85vw',
-                    maxHeight: '90vh',
+                    maxWidth: isExpanded ? '100%' : '85vw',
+                    maxHeight: isExpanded ? '100%' : '90vh',
                   }
                 : {}),
             }}
@@ -251,7 +272,7 @@ export function ServiceDetailsOverlay({
               isMobile
                 ? 'relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-lg border border-black bg-white text-black'
                 : `relative z-10 flex w-full flex-col overflow-hidden rounded-lg border border-black bg-white text-black shadow-xl ${
-                    size ? '' : 'max-h-[min(74vh,640px)] max-w-[360px]'
+                    size ? '' : 'h-[min(80vh,760px)] max-w-[min(720px,85vw)]'
                   } ${
                     !isResizing && !prefersReducedMotion
                       ? 'transition-[width,height] duration-300 ease-out'
