@@ -84,16 +84,35 @@ export function DesktopServiceTree({
                   width: `min(280px, calc(${100 / layout.leafCount}% - 12px))`,
                 }}
               >
-                <button
+                <motion.button
                   type="button"
+                  whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                  whileTap={prefersReducedMotion ? undefined : { y: 0 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                   onClick={() => onSelectNode(node.id)}
                   aria-label={`View ${node.title}. Status: ${statusStyle.label}`}
-                  className={`group flex h-full w-full items-start rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${statusStyle.card} ${
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitFontSmoothing: 'antialiased',
+                  }}
+                  className={`group relative flex h-full w-full items-start rounded-lg text-left transition-[background-color,border-color,box-shadow] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${statusStyle.card} ${
                     isDenseTree ? 'gap-2 p-2.5' : 'gap-3 p-3.5'
                   }`}
                 >
+                  {status === 'in_progress' && !prefersReducedMotion && (
+                    <motion.span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-[2px] rounded-lg border-2 border-mint"
+                      animate={{ opacity: [0.2, 0.75, 0.2] }}
+                      transition={{
+                        repeat: Infinity,
+                        duration: 2.2,
+                        ease: 'easeInOut',
+                      }}
+                    />
+                  )}
                   <span
-                    className={`flex shrink-0 items-center justify-center rounded-lg border ${statusStyle.cardIcon} ${
+                    className={`flex shrink-0 items-center justify-center rounded-lg border transition-colors duration-300 ${statusStyle.cardIcon} ${
                       isDenseTree ? 'hidden xl:flex h-8 w-8' : 'h-9 w-9'
                     }`}
                   >
@@ -102,19 +121,19 @@ export function DesktopServiceTree({
                   <span className="flex min-w-0 flex-1 flex-col self-stretch">
                     <span className="flex min-w-0 items-start justify-between gap-1.5">
                       <span
-                        className={`line-clamp-2 font-semibold ${statusStyle.cardTitle} ${
+                        className={`line-clamp-2 font-semibold transition-colors duration-300 ${statusStyle.cardTitle} ${
                           isDenseTree ? 'text-sm leading-4' : 'text-base leading-5'
                         }`}
                       >
                         {node.title}
                       </span>
                       <ChevronRight
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${statusStyle.cardChevron}`}
+                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 transition-all duration-300 group-hover:translate-x-0.5 ${statusStyle.cardChevron}`}
                         aria-hidden="true"
                       />
                     </span>
                     <span
-                      className={`mt-1 line-clamp-2 leading-relaxed ${statusStyle.cardDescription} ${
+                      className={`mt-1 line-clamp-2 leading-relaxed transition-colors duration-300 ${statusStyle.cardDescription} ${
                         isDenseTree ? 'text-xs' : 'text-sm'
                       }`}
                     >
@@ -125,12 +144,20 @@ export function DesktopServiceTree({
                         isDenseTree ? 'text-xs' : 'text-sm'
                       }`}
                     >
-                      <span className={statusStyle.cardStatus}>
+                      <span className={`transition-all duration-300 ${statusStyle.cardStatus}`}>
+                        {status === 'in_progress' && (
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full bg-mint ${
+                              prefersReducedMotion ? '' : 'animate-pulse'
+                            }`}
+                          />
+                        )}
                         {statusStyle.label}
                       </span>
                     </span>
                   </span>
-                </button>
+                </motion.button>
               </motion.div>
             );
           })}

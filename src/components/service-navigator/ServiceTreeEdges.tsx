@@ -51,7 +51,7 @@ export function ServiceTreeEdges({
   nodeBottomOffset,
   strokeWidth,
   dashPattern,
-  maxCurve,
+  maxCurve: _maxCurve,
   prefersReducedMotion,
 }: ServiceTreeEdgesProps) {
   const treeMaskPrefix = useId().replace(/:/g, '');
@@ -85,9 +85,9 @@ export function ServiceTreeEdges({
         const startY =
           TREE_TOP_PADDING + parent.depth * levelGap + nodeBottomOffset;
         const endY = TREE_TOP_PADDING + positionedNode.depth * levelGap;
-        const rawCurve = Math.max(20, (endY - startY) * 0.45);
-        const curve = maxCurve !== undefined ? Math.min(maxCurve, rawCurve) : rawCurve;
-        const pathD = `M ${startX} ${startY} C ${startX} ${startY + curve}, ${endX} ${endY - curve}, ${endX} ${endY}`;
+        const cy1 = startY + (endY - startY) * 0.5;
+        const cy2 = endY - (endY - startY) * 0.5;
+        const pathD = `M ${startX} ${startY} C ${startX} ${cy1}, ${endX} ${cy2}, ${endX} ${endY}`;
 
         if (prefersReducedMotion) {
           return (
@@ -100,11 +100,13 @@ export function ServiceTreeEdges({
               className="transition-colors duration-300"
               strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
           );
         }
 
-        const maskId = `${treeMaskPrefix}-${parentId}-${positionedNode.node.id}`;
+        const edgeKey = `${parentId}-${positionedNode.node.id}`;
+        const maskId = `${treeMaskPrefix}-${edgeKey}`;
         const edgeDelay = parent.depth * TREE_LEVEL_DELAY + TREE_EDGE_OFFSET;
 
         return (
