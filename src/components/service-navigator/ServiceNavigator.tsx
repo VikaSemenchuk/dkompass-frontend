@@ -3,16 +3,23 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Check,
+  ChevronDown,
   ChevronRight,
-  Compass,
   MapPin,
+  MousePointerClick,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { DesktopServiceTree } from './DesktopServiceTree';
+import { BrandMark, ProgressBar, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
-import { getServiceStatus, SERVICE_STATUS_STYLES } from './servicePresentation';
-import { SERVICE_CATEGORIES, type ServiceNode } from './serviceData';
+import {
+  getServiceStatus,
+  ICON_SIZE,
+  ICON_STROKE,
+} from './servicePresentation';
+import { SERVICE_CATEGORIES, type ServiceNode, type ServiceStatus } from './serviceData';
 import type { UserProfile } from './Types';
 import { createServiceTreeLayout } from './treeLayout';
 import { useIsMobile } from './useIsMobile';
@@ -21,6 +28,11 @@ export interface ServiceNavigatorProps {
   profile: UserProfile;
   className?: string;
 }
+
+const TOTAL_SERVICE_COUNT = SERVICE_CATEGORIES.reduce(
+  (sum, category) => sum + category.serviceCount,
+  0,
+);
 
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
@@ -85,6 +97,20 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const selectedStatus = selectedNode
     ? getServiceStatus(selectedNode, completedStepIds)
     : null;
+
+  // Presentation-only tally for the status legend of the open pathway.
+  const pathwayStatusCounts = useMemo(() => {
+    const counts: Record<ServiceStatus, number> = {
+      completed: 0,
+      in_progress: 0,
+      pending: 0,
+      attention_required: 0,
+    };
+    for (const node of selectedSubcategory?.nodes ?? []) {
+      if (node.kind === 'service') counts[getServiceStatus(node, completedStepIds)] += 1;
+    }
+    return counts;
+  }, [selectedSubcategory, completedStepIds]);
 
   useEffect(() => {
     if (!selectedNodeId) return;
@@ -155,386 +181,461 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     );
   };
 
+  const overallCompleted = SERVICE_CATEGORIES.reduce(
+    (sum, category) => sum + categoryCompleteCount(category.id),
+    0,
+  );
+
+  const sectionMotion = {
+    initial: prefersReducedMotion ? (false as const) : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    exit: prefersReducedMotion ? undefined : { opacity: 0, y: -8 },
+    transition: { duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' as const },
+  };
+
   return (
     <main
-      className={`relative isolate min-h-screen overflow-x-hidden bg-background-soft text-black ${className ?? ''}`}
+      className={`relative isolate min-h-screen overflow-x-clip bg-background-soft text-foreground ${className ?? ''}`}
     >
-      <div className="mx-auto flex min-h-screen w-full max-w-[98vw] flex-col px-4 pb-8 pt-5 sm:px-6 lg:px-8">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-black pb-4">
-          <div className="flex items-center gap-3" aria-label="dkompass">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-black bg-white text-black">
-              <Compass className="h-[17px] w-[17px]" aria-hidden="true" />
+      {/* ───────────── Top bar ───────────── */}
+      <header className="sticky top-0 z-40 border-b-2 border-teal-ink bg-background-soft">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link
+            to="/"
+            aria-label="dkompass home"
+            className="group flex min-h-11 items-center gap-3 rounded-full focus-ink"
+          >
+            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+            <span className="flex items-baseline gap-2">
+              <span className="font-display-brutal text-xl leading-none tracking-[-0.01em] text-teal-ink">
+                dkompass
+              </span>
+              <span className="font-script-brutal hidden -rotate-3 text-2xl leading-none text-teal-ink sm:inline">
+                service map
+              </span>
             </span>
-            <span className="text-sm font-semibold tracking-tight text-black">
-              dkompass<span>.</span>
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden min-h-9 items-center gap-2 rounded-full border-[1.5px] border-teal-ink bg-acid-yellow px-3.5 text-xs font-extrabold uppercase tracking-[0.06em] text-emerald-ink shadow-ink-sm lg:inline-flex">
+              <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+              <span className="tabular-nums">
+                {overallCompleted} / {TOTAL_SERVICE_COUNT}
+              </span>
+              steps done
             </span>
-            <span className="hidden h-4 w-px bg-black sm:block" />
-            <span className="hidden text-sm text-black sm:block">Service map</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 rounded-lg border border-black bg-white px-3 py-1.5 text-sm text-black sm:inline-flex">
-              <MapPin className="h-3.5 w-3.5 text-black" aria-hidden="true" />
+            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border-[1.5px] border-teal-ink bg-sky-pill px-3.5 text-xs font-extrabold uppercase tracking-[0.06em] text-emerald-ink shadow-ink-sm">
+              <MapPin size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
               {profile.city}
             </span>
             <span
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-black bg-white text-sm font-semibold text-black"
+              role="img"
               aria-label="Your profile"
+              className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-teal-ink bg-peach text-sm font-extrabold text-emerald-ink shadow-ink-sm"
             >
               JD
             </span>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Desktop split-screen layout */}
-        <div className="hidden md:flex md:flex-1 md:gap-6 md:pt-5">
-          <aside className="w-72 shrink-0 border-r border-neutral-200 pr-5 lg:w-80">
-            <p className="mb-3 text-xs font-medium uppercase tracking-wider text-neutral-500">
-              Navigation
+      {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
+      <div className="hidden w-full md:grid md:grid-cols-[288px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:px-8 2xl:grid-cols-[360px_minmax(0,1fr)]">
+        <aside className="flex flex-col self-start overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface shadow-ink md:sticky md:top-[88px] md:max-h-[calc(100dvh-112px)]">
+          <div className="border-b-2 border-teal-ink bg-background px-5 pb-4 pt-4">
+            <p className="font-script-brutal -rotate-2 text-xl leading-none text-teal-ink">
+              your roadmap
             </p>
-            <nav aria-label="Service categories">
+            <h2 className="mt-1.5 font-display-brutal text-2xl uppercase leading-none tracking-[-0.01em] text-teal-ink">
+              Lebenslagen
+            </h2>
+            <div className="mt-4 flex items-center gap-3">
+              <ProgressBar
+                value={overallCompleted}
+                total={TOTAL_SERVICE_COUNT}
+                label="Overall progress"
+                className="flex-1"
+              />
+              <span className="text-xs font-extrabold tabular-nums text-emerald-ink">
+                {overallCompleted}/{TOTAL_SERVICE_COUNT}
+              </span>
+            </div>
+          </div>
+
+          <nav aria-label="Service categories" className="scrollbar-ink flex-1 overflow-y-auto p-3">
+            <ul className="flex flex-col gap-1.5">
               {SERVICE_CATEGORIES.map((category, index) => {
                 const Icon = category.icon;
                 const active = selectedCategoryId === category.id;
+                const hasServices = category.serviceCount > 0;
+                const completed = categoryCompleteCount(category.id);
                 return (
-                  <div
-                    key={category.id}
-                    className="border-b border-neutral-200 py-3 first:pt-0 last:border-b-0"
-                  >
+                  <li key={category.id}>
                     <button
                       type="button"
                       onClick={() => selectCategory(category.id)}
                       aria-expanded={active}
-                      className="group flex w-full items-center gap-3 rounded-lg py-1 text-left text-black transition-colors hover:text-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                      className={`group flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 px-2.5 py-2 text-left transition-colors duration-150 focus-ink ${
+                        active
+                          ? 'border-teal-ink bg-background-soft'
+                          : 'border-transparent hover:border-teal-ink hover:bg-background-soft'
+                      }`}
                     >
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-white text-black ${
-                          active ? 'border-black' : 'border-neutral-300'
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 transition-colors duration-150 ${
+                          active
+                            ? 'border-teal-ink bg-teal-ink text-background'
+                            : hasServices
+                              ? 'border-teal-ink bg-surface text-teal-ink'
+                              : 'border-dashed border-teal-ink bg-surface text-teal-ink'
                         }`}
                       >
-                        <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+                        <Icon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-black">
+                        <span className="block truncate text-[15px] font-extrabold leading-tight text-emerald-ink">
                           {category.title}
                         </span>
-                        {category.serviceCount > 0 && (
-                          <span className="mt-0.5 block text-xs text-neutral-600">
-                            {categoryCompleteCount(category.id)} / {category.serviceCount} complete
-                          </span>
-                        )}
+                        <span className="mt-0.5 block text-xs font-semibold text-teal-ink">
+                          {hasServices
+                            ? `${completed} / ${category.serviceCount} complete`
+                            : 'Coming soon'}
+                        </span>
                       </span>
+                      {category.subcategories.length > 0 && (
+                        <ChevronDown
+                          size={ICON_SIZE.sm}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                          className={`shrink-0 text-teal-ink transition-transform duration-200 motion-reduce:transition-none ${
+                            active ? 'rotate-180' : ''
+                          }`}
+                        />
+                      )}
                       <span className="sr-only">
                         Category {index + 1} of {SERVICE_CATEGORIES.length}
                       </span>
                     </button>
 
                     {active && category.subcategories.length > 0 && (
-                      <div className="ml-4 mt-3 flex flex-col gap-2 border-l border-neutral-300 pl-4">
+                      <ul className="mb-2 ml-[29px] mt-2 flex flex-col gap-2 border-l-2 border-teal-ink pl-4">
                         {category.subcategories.map((subcategory) => {
                           const activeSub = selectedSubcategoryId === subcategory.id;
                           const completedCount = subcategoryCompleteCount(subcategory.nodes);
                           return (
-                            <button
-                              type="button"
-                              key={subcategory.id}
-                              onClick={() => selectSubcategory(subcategory.id)}
-                              aria-pressed={activeSub}
-                              className={`w-full rounded-lg bg-white px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                                activeSub
-                                  ? 'border-2 border-black'
-                                  : 'border border-neutral-300 hover:border-black'
-                              }`}
-                            >
-                              <span className="block text-sm font-semibold leading-5 text-black">
-                                {subcategory.title}
-                              </span>
-                              <span className="mt-0.5 block text-xs text-neutral-600">
-                                {completedCount} / {subcategory.serviceCount} complete
-                              </span>
-                            </button>
+                            <li key={subcategory.id} className="relative">
+                              <span
+                                aria-hidden="true"
+                                className="absolute -left-4 top-1/2 h-0.5 w-3 -translate-y-1/2 bg-teal-ink"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => selectSubcategory(subcategory.id)}
+                                aria-pressed={activeSub}
+                                className={`w-full cursor-pointer rounded-xl border-2 border-teal-ink px-3 py-2.5 text-left press-ink-sm focus-ink ${
+                                  activeSub ? 'bg-acid-yellow' : 'bg-surface hover:bg-background-soft'
+                                }`}
+                              >
+                                <span className="block text-sm font-extrabold leading-5 text-emerald-ink">
+                                  {subcategory.title}
+                                </span>
+                                <span className="mt-1.5 flex items-center gap-2">
+                                  <ProgressBar
+                                    value={completedCount}
+                                    total={subcategory.serviceCount}
+                                    label={`${subcategory.title} progress`}
+                                    className="h-2 flex-1"
+                                  />
+                                  <span className="text-[11px] font-extrabold tabular-nums text-teal-ink">
+                                    {completedCount}/{subcategory.serviceCount}
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
                           );
                         })}
-                      </div>
+                      </ul>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </nav>
-          </aside>
+            </ul>
+          </nav>
+        </aside>
 
-          <section className="min-w-0 flex-1" aria-labelledby="desktop-pathway-heading">
-            {selectedSubcategory && treeLayout ? (
-              <div className="flex flex-col">
-                <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h1
-                        id="desktop-pathway-heading"
-                        className="text-lg font-semibold tracking-tight text-black"
-                      >
-                        {selectedSubcategory.title}
-                      </h1>
-                      <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                      <span className="text-sm text-neutral-600">
-                        {selectedSubcategory.serviceCount} Dienste
-                      </span>
-                    </div>
-                    <p className="mt-1 line-clamp-1 text-sm text-neutral-700">
-                      {selectedSubcategory.description}
-                    </p>
-                  </div>
-                  <div
-                    className="flex items-center gap-3 text-xs text-black"
-                    aria-label="Path status legend"
+        <section className="min-w-0" aria-labelledby="desktop-pathway-heading">
+          {selectedSubcategory && treeLayout ? (
+            <div className="flex flex-col">
+              <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div className="min-w-0 max-w-3xl">
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.16em] text-teal-ink">
+                    {selectedCategory?.title}
+                    <ChevronRight size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                    <span className="tabular-nums">{selectedSubcategory.serviceCount} Dienste</span>
+                  </p>
+                  <h1
+                    id="desktop-pathway-heading"
+                    className="mt-2 font-display-brutal text-[clamp(1.75rem,2.4vw,2.6rem)] uppercase leading-[0.98] tracking-[-0.01em] text-teal-ink [text-wrap:balance]"
                   >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-teal-ink" />
-                      Complete
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-                      In progress
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-neutral-500" />
-                      Up next
-                    </span>
-                  </div>
+                    {selectedSubcategory.title}
+                  </h1>
+                  <p className="mt-3 line-clamp-2 max-w-[68ch] text-[15px] font-semibold leading-relaxed text-foreground">
+                    {selectedSubcategory.description}
+                  </p>
                 </div>
+                <StatusLegend counts={pathwayStatusCounts} className="xl:justify-end" />
+              </div>
 
-                <div className="relative">
-                  <DesktopServiceTree
-                    category={selectedSubcategory}
-                    layout={treeLayout}
-                    completedStepIds={completedStepIds}
-                    expandedGroupId={expandedGroupId}
-                    groupStats={groupStats}
-                    onSelectNode={handleSelectNode}
+              <div className="relative rounded-[var(--radius-card-lg)] border-2 border-teal-ink bg-background-soft px-3 lg:px-5">
+                <DesktopServiceTree
+                  category={selectedSubcategory}
+                  layout={treeLayout}
+                  completedStepIds={completedStepIds}
+                  expandedGroupId={expandedGroupId}
+                  groupStats={groupStats}
+                  onSelectNode={handleSelectNode}
+                />
+                {!isMobile && (
+                  <ServiceDetailsOverlay
+                    contained
+                    categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
+                    categoryDocuments={selectedCategory?.documents}
+                    isMobile={isMobile}
+                    node={selectedNode}
+                    status={selectedStatus}
+                    onClose={() => setSelectedNodeId(null)}
+                    onToggleCompleted={toggleCompleted}
                   />
-                  {!isMobile && (
-                    <ServiceDetailsOverlay
-                      contained
-                      categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
-                      categoryDocuments={selectedCategory?.documents}
-                      isMobile={isMobile}
-                      node={selectedNode}
-                      status={selectedStatus}
-                      onClose={() => setSelectedNodeId(null)}
-                      onToggleCompleted={toggleCompleted}
-                    />
-                  )}
-                </div>
+                )}
               </div>
-            ) : selectedCategory ? (
-              <div className="rounded-lg border border-neutral-300 bg-white p-6 text-sm text-black">
-                Für „{selectedCategory.title}“ sind in den Beispieldaten noch keine Dienste hinterlegt.
-              </div>
-            ) : null}
-          </section>
-        </div>
 
-        {/* Mobile layout */}
-        <div className="md:hidden">
-          <section className="flex flex-col justify-between gap-3 py-5">
-            <div>
-              <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-black">
-                <span className="h-px w-5 bg-black" />
-                Your personal roadmap
-              </p>
-              <h1 className="text-3xl font-semibold leading-tight tracking-[-0.04em] text-black">
-                A new start, made simpler.
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-black">
-                Your essential services in {profile.city}, organised one step at a time.
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-teal-ink">
+                <MousePointerClick size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                Select a step to see required documents and online services.
               </p>
             </div>
-            <div className="flex items-center gap-2 self-start rounded-lg border border-black bg-white px-3 py-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-emerald-600 bg-white text-emerald-700">
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-sm font-semibold text-black">
-                  {completedStepIds.size} steps completed
-                </span>
-                <span className="mt-0.5 block text-xs text-black">
-                  Keep your progress moving
-                </span>
-              </span>
-            </div>
-          </section>
+          ) : selectedCategory ? (
+            <EmptyCategory title={selectedCategory.title} />
+          ) : null}
+        </section>
+      </div>
 
-          <section aria-labelledby="categories-heading">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h2
-                  id="categories-heading"
-                  className="text-base font-semibold tracking-wide text-black"
-                >
-                  Explore by category
-                </h2>
-                <p className="mt-1 text-sm text-black">
-                  Choose a part of your journey to focus on
-                </p>
-              </div>
-            </div>
+      {/* ───────────── Mobile: stacked, thumb-first ───────────── */}
+      <div className="px-4 pb-12 md:hidden">
+        <section className="pt-6" aria-labelledby="mobile-hero-heading">
+          <p className="font-script-brutal -rotate-2 text-2xl leading-none text-teal-ink">
+            your personal roadmap
+          </p>
+          <h1
+            id="mobile-hero-heading"
+            className="mt-2 font-display-brutal text-[clamp(1.9rem,9vw,2.5rem)] uppercase leading-[0.95] tracking-[-0.01em] text-teal-ink"
+          >
+            A new start, made simpler.
+          </h1>
+          <p className="mt-3 text-[15px] font-semibold leading-relaxed text-foreground">
+            Your essential services in {profile.city}, organised one step at a time.
+          </p>
 
-            <div className="flex flex-wrap justify-between gap-3 sm:justify-start sm:gap-4">
-              {SERVICE_CATEGORIES.map((category, index) => {
-                const Icon = category.icon;
-                const active = selectedCategoryId === category.id;
-                const hasServices = category.serviceCount > 0;
-                return (
+          <div className="mt-5 flex items-center gap-3.5 rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface p-4 shadow-ink">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-teal-ink bg-background text-emerald-ink">
+              <Check size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-extrabold leading-tight text-emerald-ink">
+                {completedStepIds.size} steps completed
+              </span>
+              <span className="mt-0.5 block text-sm font-semibold text-teal-ink">
+                Keep your progress moving
+              </span>
+              <ProgressBar
+                value={overallCompleted}
+                total={TOTAL_SERVICE_COUNT}
+                label="Overall progress"
+                className="mt-2.5"
+              />
+            </span>
+          </div>
+        </section>
+
+        <section className="mt-9" aria-labelledby="categories-heading">
+          <h2
+            id="categories-heading"
+            className="text-lg font-extrabold leading-tight text-emerald-ink"
+          >
+            Explore by category
+          </h2>
+          <p className="mt-1 text-sm font-semibold text-teal-ink">
+            Choose a part of your journey to focus on
+          </p>
+
+          <ul className="mt-4 grid grid-cols-5 gap-2">
+            {SERVICE_CATEGORIES.map((category, index) => {
+              const Icon = category.icon;
+              const active = selectedCategoryId === category.id;
+              const hasServices = category.serviceCount > 0;
+              return (
+                <li key={category.id} className="min-w-0">
                   <button
                     type="button"
-                    key={category.id}
                     onClick={() => selectCategory(category.id)}
                     aria-pressed={active}
-                    className={`group flex flex-col items-center gap-1.5 text-center transition-opacity focus-visible:outline-none ${
-                      hasServices ? '' : 'opacity-45'
-                    }`}
+                    className="group flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl pb-1 text-center focus-ink"
                   >
                     <span
-                      className={`flex h-14 w-14 items-center justify-center rounded-2xl transition-all duration-150 group-hover:scale-105 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-black ${
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-teal-ink press-ink-sm ${
                         active
-                          ? 'border-2 border-black bg-sky-50 text-black shadow-sm'
-                          : 'border border-neutral-300 bg-white text-black group-hover:border-black group-hover:bg-neutral-50'
+                          ? 'bg-background text-emerald-ink'
+                          : hasServices
+                            ? 'bg-surface text-teal-ink'
+                            : 'border-dashed bg-background-soft text-teal-ink'
                       }`}
                     >
-                      <Icon className="h-6 w-6" aria-hidden="true" />
+                      <Icon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
                     </span>
-                    <span className="max-w-[80px] text-center text-xs font-medium leading-tight text-black">
+                    <span
+                      lang="de"
+                      className={`w-full hyphens-auto break-words text-xs leading-tight text-emerald-ink ${
+                        active ? 'font-extrabold underline decoration-2 underline-offset-4' : 'font-bold'
+                      }`}
+                    >
                       {category.title}
                     </span>
                     <span className="sr-only">
                       Category {index + 1} of {SERVICE_CATEGORIES.length}
+                      {hasServices ? '' : ', coming soon'}
                     </span>
                   </button>
-                );
-              })}
-            </div>
-          </section>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-          <AnimatePresence initial={false} mode="wait">
-            {selectedCategory && (
-              <motion.section
-                key={selectedCategory.id}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
-                className="mt-5 flex flex-col"
-                aria-labelledby="subcategory-heading"
+        <AnimatePresence initial={false} mode="wait">
+          {selectedCategory && (
+            <motion.section
+              key={selectedCategory.id}
+              {...sectionMotion}
+              className="mt-9 flex flex-col"
+              aria-labelledby="subcategory-heading"
+            >
+              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-teal-ink">
+                {selectedCategory.subtitle}
+              </p>
+              <h2
+                id="subcategory-heading"
+                className="mt-1.5 font-display-brutal text-2xl uppercase leading-none tracking-[-0.01em] text-teal-ink"
               >
-                <div className="mb-3">
-                  <div className="flex items-center gap-2">
-                    <h2
-                      id="subcategory-heading"
-                      className="text-lg font-semibold tracking-tight text-black"
-                    >
-                      {selectedCategory.title}
-                    </h2>
-                    <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                    <span className="text-sm text-black">
-                      {selectedCategory.subtitle}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-black">
-                    {selectedCategory.description}
-                  </p>
-                </div>
+                {selectedCategory.title}
+              </h2>
+              <p className="mt-2.5 text-[15px] font-semibold leading-relaxed text-foreground">
+                {selectedCategory.description}
+              </p>
 
-                {selectedCategory.subcategories.length > 0 ? (
-                  <div className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-6 py-2">
-                    {selectedCategory.subcategories.map((subcategory) => {
-                      const SubIcon = subcategory.icon;
-                      const activeSub = selectedSubcategoryId === subcategory.id;
-                      const completedCount = subcategoryCompleteCount(subcategory.nodes);
-                      const isCompleted =
-                        subcategory.serviceCount > 0 &&
-                        completedCount === subcategory.serviceCount;
-                      const buttonStyle = isCompleted
-                        ? SERVICE_STATUS_STYLES.completed.button
-                        : activeSub
-                          ? SERVICE_STATUS_STYLES.in_progress.button
-                          : SERVICE_STATUS_STYLES.pending.button;
+              {selectedCategory.subcategories.length > 0 ? (
+                <ul className="mt-5 flex flex-col gap-3">
+                  {selectedCategory.subcategories.map((subcategory) => {
+                    const SubIcon = subcategory.icon;
+                    const activeSub = selectedSubcategoryId === subcategory.id;
+                    const completedCount = subcategoryCompleteCount(subcategory.nodes);
+                    const isCompleted =
+                      subcategory.serviceCount > 0 &&
+                      completedCount === subcategory.serviceCount;
 
-                      return (
+                    return (
+                      <li key={subcategory.id}>
                         <button
                           type="button"
-                          key={subcategory.id}
                           onClick={() => selectSubcategory(subcategory.id)}
                           aria-pressed={activeSub}
-                          className="group flex w-[112px] flex-col items-center text-center focus-visible:outline-none"
+                          className={`flex min-h-[72px] w-full cursor-pointer items-center gap-3.5 rounded-2xl border-2 border-teal-ink p-3 text-left press-ink-sm focus-ink ${
+                            activeSub ? 'bg-acid-yellow' : 'bg-surface'
+                          }`}
                         >
                           <span
-                            className={`relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-[3px] transition-transform duration-100 group-active:translate-y-[4px] group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-black ${buttonStyle} ${
-                              activeSub ? 'ring-2 ring-sky-500 ring-offset-2' : ''
+                            className={`relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-teal-ink ${
+                              isCompleted
+                                ? 'bg-teal-ink text-background'
+                                : 'bg-background-soft text-teal-ink'
                             }`}
                           >
-                            <SubIcon className="h-7 w-7" aria-hidden="true" />
+                            <SubIcon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
                             {isCompleted && (
-                              <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-black bg-emerald-300 text-emerald-950">
-                                <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                              <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-teal-ink bg-background text-emerald-ink">
+                                <Check size={14} strokeWidth={3} absoluteStrokeWidth aria-hidden="true" />
                               </span>
                             )}
                           </span>
-                          <span className="mt-2.5 text-sm font-semibold leading-tight text-black">
-                            {subcategory.title}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[15px] font-extrabold leading-snug text-emerald-ink">
+                              {subcategory.title}
+                            </span>
+                            <span className="mt-1.5 flex items-center gap-2">
+                              <ProgressBar
+                                value={completedCount}
+                                total={subcategory.serviceCount}
+                                label={`${subcategory.title} progress`}
+                                className="h-2 flex-1"
+                              />
+                              <span className="text-xs font-extrabold tabular-nums text-teal-ink">
+                                {completedCount}/{subcategory.serviceCount}
+                              </span>
+                            </span>
                           </span>
+                          <ChevronRight
+                            size={ICON_SIZE.md}
+                            {...ICON_STROKE}
+                            aria-hidden="true"
+                            className="shrink-0 text-teal-ink"
+                          />
                         </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-black bg-white p-6 text-sm text-black">
-                    Für diese Lebenslage sind in den Beispieldaten noch keine Dienste hinterlegt.
-                  </div>
-                )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <EmptyCategory title={selectedCategory.title} className="mt-5" />
+              )}
 
-                <AnimatePresence initial={false} mode="wait">
-                  {selectedSubcategory && treeLayout && (
-                    <motion.div
-                      key={selectedSubcategory.id}
-                      initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-                      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
-                      className="mt-6 flex flex-col border-t border-black/15 pt-5"
-                      aria-labelledby="mobile-pathway-heading"
+              <AnimatePresence initial={false} mode="wait">
+                {selectedSubcategory && treeLayout && (
+                  <motion.div
+                    key={selectedSubcategory.id}
+                    {...sectionMotion}
+                    className="mt-9 flex flex-col border-t-2 border-teal-ink pt-6"
+                    aria-labelledby="mobile-pathway-heading"
+                  >
+                    <p className="font-script-brutal -rotate-2 text-xl leading-none text-teal-ink">
+                      your path
+                    </p>
+                    <h3
+                      id="mobile-pathway-heading"
+                      className="mt-1.5 text-xl font-extrabold leading-tight tracking-[-0.01em] text-emerald-ink"
                     >
-                      <div className="mb-3">
-                        <div className="flex items-center gap-2">
-                          <h3
-                            id="mobile-pathway-heading"
-                            className="text-lg font-semibold tracking-tight text-black"
-                          >
-                            {selectedSubcategory.title}
-                          </h3>
-                          <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                          <span className="text-sm text-black">Your path</span>
-                        </div>
-                        <p className="mt-1 text-sm leading-relaxed text-black">
-                          {selectedSubcategory.description}
-                        </p>
-                      </div>
+                      {selectedSubcategory.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm font-semibold leading-relaxed text-foreground">
+                      {selectedSubcategory.description}
+                    </p>
 
-                      <MobileServiceTree
-                        category={selectedSubcategory}
-                        layout={treeLayout}
-                        completedStepIds={completedStepIds}
-                        onSelectNode={handleSelectNode}
-                      />
+                    <StatusLegend counts={pathwayStatusCounts} className="mb-4 mt-4" />
 
-                      <p className="mt-3 text-sm text-black">
-                        Tap a step to see required documents and details
-                      </p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.section>
-            )}
-          </AnimatePresence>
-        </div>
+                    <MobileServiceTree
+                      category={selectedSubcategory}
+                      layout={treeLayout}
+                      completedStepIds={completedStepIds}
+                      onSelectNode={handleSelectNode}
+                    />
+
+                    <p className="mt-3 text-sm font-semibold text-teal-ink">
+                      Tap a step to see required documents and details.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.section>
+          )}
+        </AnimatePresence>
       </div>
 
       {isMobile && (
@@ -549,5 +650,20 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         />
       )}
     </main>
+  );
+}
+
+function EmptyCategory({ title, className = '' }: { title: string; className?: string }) {
+  return (
+    <div
+      className={`rounded-[var(--radius-card)] border-2 border-dashed border-teal-ink bg-surface p-6 ${className}`}
+    >
+      <p className="font-script-brutal -rotate-1 text-2xl leading-none text-teal-ink">
+        coming soon
+      </p>
+      <p className="mt-2 text-[15px] font-semibold leading-relaxed text-foreground">
+        Für „{title}“ sind in den Beispieldaten noch keine Dienste hinterlegt.
+      </p>
+    </div>
   );
 }

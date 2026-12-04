@@ -1,12 +1,23 @@
 'use client';
 
 import {
+  animate,
   AnimatePresence,
   motion,
   useDragControls,
+  useMotionValue,
   useReducedMotion,
 } from 'framer-motion';
-import { Check, ExternalLink, FileText, Maximize2, Minimize2, X } from 'lucide-react';
+import {
+  Check,
+  ExternalLink,
+  FileText,
+  GripHorizontal,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -15,7 +26,12 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { ServiceNode, ServiceStatus } from './serviceData';
-import { getServiceDocuments, SERVICE_STATUS_STYLES } from './servicePresentation';
+import {
+  getServiceDocuments,
+  ICON_SIZE,
+  ICON_STROKE,
+  SERVICE_STATUS_STYLES,
+} from './servicePresentation';
 
 interface ServiceDetailsOverlayProps {
   categoryTitle: string;
@@ -27,6 +43,8 @@ interface ServiceDetailsOverlayProps {
   onClose: () => void;
   onToggleCompleted: (node: ServiceNode) => void;
 }
+
+const OVERLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function ServiceDetailsOverlay({
   categoryTitle,
@@ -41,7 +59,10 @@ export function ServiceDetailsOverlay({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const constraintsRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
   const dragControls = useDragControls();
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
   const prefersReducedMotion = useReducedMotion();
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -89,12 +110,11 @@ export function ServiceDetailsOverlay({
     const containerH = constraintsRef.current
       ? constraintsRef.current.clientHeight - 48
       : viewportMaxH;
-    return {
-      minW: 380,
-      maxW: Math.max(380, Math.min(viewportMaxW, containerW)),
-      minH: 400,
-      maxH: Math.max(400, Math.min(viewportMaxH, containerH)),
-    };
+    const minW = Math.min(380, Math.max(280, containerW));
+    const maxW = Math.max(minW, Math.min(viewportMaxW, containerW));
+    const minH = Math.min(360, Math.max(240, containerH));
+    const maxH = Math.max(minH, Math.min(viewportMaxH, containerH));
+    return { minW, maxW, minH, maxH };
   };
 
   const getDefaultSize = () => {
@@ -107,6 +127,7 @@ export function ServiceDetailsOverlay({
 
   const getFullContainerSize = () => {
     const padding = 48;
+    const { minW, minH } = getSizeBounds();
     const containerW = constraintsRef.current
       ? constraintsRef.current.clientWidth - padding
       : Math.floor(window.innerWidth * 0.85);
@@ -115,21 +136,31 @@ export function ServiceDetailsOverlay({
       : Math.floor(window.innerHeight * 0.9);
     const viewportMaxH = Math.floor(window.innerHeight * 0.86);
     return {
-      width: Math.max(380, containerW),
-      height: Math.max(400, Math.min(containerH, viewportMaxH)),
+      width: Math.max(minW, containerW),
+      height: Math.max(minH, Math.min(containerH, viewportMaxH)),
     };
   };
 
   useLayoutEffect(() => {
+    resizeCleanupRef.current?.();
+    resizeCleanupRef.current = null;
     setIsExpanded(false);
     setIsResizing(false);
     setIsAnimatingSize(false);
+    dragY.set(0);
     if (!node || isMobile) {
       setSize(null);
       return;
     }
     setSize(getDefaultSize());
   }, [node?.id, isMobile]);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!node || isMobile) return;
@@ -148,6 +179,11 @@ export function ServiceDetailsOverlay({
   const handleToggleExpand = () => {
     if (isMobile) return;
     setIsAnimatingSize(true);
+
+    const resetDuration = prefersReducedMotion ? 0 : 0.25;
+    animate(dragX, 0, { duration: resetDuration, ease: OVERLAY_EASE });
+    animate(dragY, 0, { duration: resetDuration, ease: OVERLAY_EASE });
+
     if (isExpanded) {
       setSize(getDefaultSize());
       setIsExpanded(false);
@@ -162,13 +198,17 @@ export function ServiceDetailsOverlay({
     event.stopPropagation();
     event.preventDefault();
 
+    resizeCleanupRef.current?.();
+
     const rect = sectionRef.current.getBoundingClientRect();
     const startX = event.clientX;
     const startY = event.clientY;
     const startWidth = rect.width;
     const startHeight = rect.height;
     const { minW, maxW, minH, maxH } = getSizeBounds();
+    const previousUserSelect = document.body.style.userSelect;
 
+    document.body.style.userSelect = 'none';
     setIsResizing(true);
     setIsAnimatingSize(false);
     setIsExpanded(false);
@@ -183,27 +223,41 @@ export function ServiceDetailsOverlay({
       setSize({ width: nextWidth, height: nextHeight });
     };
 
-    const onPointerUp = () => {
+    const cleanup = () => {
+      document.body.style.userSelect = previousUserSelect;
       setIsResizing(false);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      if (resizeCleanupRef.current === cleanup) {
+        resizeCleanupRef.current = null;
+      }
     };
 
+    resizeCleanupRef.current = cleanup;
     window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
   };
+
+  const statusStyle = status ? SERVICE_STATUS_STYLES[status] : null;
+  const documents = node ? getServiceDocuments(node, categoryDocuments) : [];
+  const statusDotClass =
+    status === 'completed'
+      ? 'bg-teal-ink'
+      : status === 'in_progress'
+        ? 'bg-background'
+        : (statusStyle?.dot ?? 'bg-surface');
 
   return (
     <AnimatePresence>
-      {node && status && (
+      {node && status && statusStyle && (
         <motion.div
           ref={constraintsRef}
           key={isMobile ? 'mobile-service-details' : 'desktop-service-details'}
           className={
             contained
-              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-hidden px-6 pt-6 pb-6'
+              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-hidden rounded-[calc(var(--radius-card-lg)-2px)] px-6 py-6'
               : 'fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:items-start md:justify-center md:px-6 md:pt-10'
           }
           initial={{ opacity: 0 }}
@@ -213,12 +267,12 @@ export function ServiceDetailsOverlay({
             pointerEvents: 'none',
             transition: {
               duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.22,
-              ease: [0.22, 1, 0.36, 1],
+              ease: OVERLAY_EASE,
             },
           }}
           transition={{
-            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.6,
-            ease: [0.22, 1, 0.36, 1],
+            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.4,
+            ease: OVERLAY_EASE,
           }}
         >
           <motion.button
@@ -233,15 +287,18 @@ export function ServiceDetailsOverlay({
                 : {
                     opacity: 0,
                     pointerEvents: 'none',
-                    transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                    transition: { duration: 0.22, ease: OVERLAY_EASE },
                   }
             }
             transition={{
-              duration: prefersReducedMotion ? 0 : 0.6,
-              ease: [0.22, 1, 0.36, 1],
+              duration: prefersReducedMotion ? 0 : 0.4,
+              ease: OVERLAY_EASE,
             }}
-            className="absolute inset-0 bg-black/20 backdrop-blur-[2px] md:rounded-xl md:bg-black/30"
+            className={`absolute inset-0 cursor-pointer bg-emerald-ink/35 backdrop-blur-[2px] ${
+              contained ? 'rounded-[calc(var(--radius-card-lg)-2px)]' : ''
+            }`}
           />
+
           <motion.section
             ref={sectionRef}
             key={isMobile ? 'mobile-panel' : `desktop-panel-${node.id}`}
@@ -271,19 +328,20 @@ export function ServiceDetailsOverlay({
                       x: 80,
                       opacity: 0,
                       pointerEvents: 'none',
-                      transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+                      transition: { duration: 0.24, ease: OVERLAY_EASE },
                     }
             }
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
                 : isMobile
-                  ? { type: 'spring', stiffness: 340, damping: 34 }
-                  : { duration: 0.8, ease: [0.22, 1, 0.36, 1] }
+                  ? { type: 'spring', stiffness: 360, damping: 34 }
+                  : { duration: 0.55, ease: OVERLAY_EASE }
             }
             style={{
               backfaceVisibility: 'hidden',
               WebkitFontSmoothing: 'antialiased',
+              ...(!isMobile ? { x: dragX, y: dragY } : {}),
               ...(!isMobile && size
                 ? {
                     width: size.width,
@@ -295,8 +353,8 @@ export function ServiceDetailsOverlay({
             }}
             className={
               isMobile
-                ? 'relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-lg border border-black bg-white text-black'
-                : `relative z-10 flex w-full flex-col overflow-hidden rounded-lg border border-black bg-white text-black shadow-xl ${
+                ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[var(--radius-card-lg)] border-x-2 border-t-2 border-teal-ink bg-surface text-foreground shadow-[0_-6px_0_var(--teal-ink)]'
+                : `relative z-10 flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface text-foreground shadow-ink-lg ${
                     size ? '' : 'h-[min(80vh,calc(100%-48px))] max-w-[min(720px,85vw)]'
                   } ${
                     isAnimatingSize && !isResizing && !prefersReducedMotion
@@ -306,8 +364,8 @@ export function ServiceDetailsOverlay({
             }
           >
             {isMobile && (
-              <div className="flex justify-center pt-3" aria-hidden="true">
-                <span className="h-1 w-10 rounded-full bg-black" />
+              <div className="flex justify-center bg-background-soft pt-3" aria-hidden="true">
+                <span className="h-1.5 w-12 rounded-full bg-teal-ink" />
               </div>
             )}
 
@@ -321,34 +379,47 @@ export function ServiceDetailsOverlay({
                   : undefined
               }
               style={!isMobile ? { touchAction: 'none' } : undefined}
-              className={`flex items-start justify-between gap-4 border-b border-black px-5 py-4 sm:px-6 ${
+              className={`flex items-center justify-between gap-3 border-b-2 border-teal-ink bg-background-soft px-5 py-3.5 sm:px-6 ${
                 !isMobile ? 'cursor-grab select-none active:cursor-grabbing' : ''
               }`}
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-black bg-white text-black">
-                  <node.icon className="h-5 w-5" aria-hidden="true" />
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink shadow-ink-sm">
+                  <node.icon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold uppercase tracking-[0.16em] text-black">
+                  <p className="truncate text-xs font-extrabold uppercase tracking-[0.16em] text-teal-ink">
                     {categoryTitle}
                   </p>
-                  <p className="mt-1 text-sm text-black">Service details</p>
+                  <p className="font-script-brutal mt-0.5 text-xl leading-none text-emerald-ink">
+                    Service details
+                  </p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+
+              {!isMobile && (
+                <GripHorizontal
+                  size={ICON_SIZE.sm}
+                  {...ICON_STROKE}
+                  aria-hidden="true"
+                  className="hidden shrink-0 text-teal-ink/50 sm:block"
+                />
+              )}
+
+              <div className="flex shrink-0 items-center gap-2">
                 {!isMobile && (
                   <button
                     type="button"
                     aria-label={isExpanded ? 'Restore window size' : 'Expand window size'}
+                    aria-pressed={isExpanded}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={handleToggleExpand}
-                    className="shrink-0 rounded-lg border border-black bg-white p-2 text-black transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink press-ink-sm focus-ink hover:bg-acid-yellow hover:text-emerald-ink"
                   >
                     {isExpanded ? (
-                      <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                      <Minimize2 size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                     ) : (
-                      <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                      <Maximize2 size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                     )}
                   </button>
                 )}
@@ -358,98 +429,145 @@ export function ServiceDetailsOverlay({
                   aria-label="Close service details"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={onClose}
-                  className="shrink-0 rounded-lg border border-black bg-white p-2 text-black transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink press-ink-sm focus-ink hover:bg-peach hover:text-emerald-ink md:h-10 md:w-10"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                 </button>
               </div>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              {node.kind === 'service' && (
-                <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium ${SERVICE_STATUS_STYLES[status].badge}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full ${SERVICE_STATUS_STYLES[status].icon.split(' ')[0]}`} />
-                  {SERVICE_STATUS_STYLES[status].label}
-                </span>
-              )}
-              <h2 id="service-details-title" className={`${node.kind === 'service' ? 'mt-4' : ''} text-xl font-semibold leading-tight tracking-[-0.03em] text-black`}>
-                {node.title}
-              </h2>
-              {node.details && (
-                <p className="mt-3 text-base leading-relaxed text-black">{node.details}</p>
-              )}
+            <div className="min-h-0 flex-1 overflow-y-auto scrollbar-ink bg-surface px-5 py-5 sm:px-6 sm:py-6">
+              <div className="max-w-[66ch]">
+                {node.kind === 'service' && (
+                  <span
+                    className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em] ${statusStyle.chip}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full border border-teal-ink ${statusDotClass} ${
+                        status === 'in_progress' && !prefersReducedMotion ? 'animate-pulse' : ''
+                      }`}
+                    />
+                    {statusStyle.label}
+                  </span>
+                )}
 
-              {node.onlineLinks && node.onlineLinks.length > 0 && (
-                <div className="mt-5 space-y-2">
-                  {node.onlineLinks.map((link) => (
-                    <a
-                      key={link.uri}
-                      href={link.uri}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex w-full items-center justify-between gap-2 rounded-xl border border-black bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                    >
-                      <span className="truncate">{link.title}</span>
-                      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </a>
-                  ))}
-                </div>
-              )}
+                <h2
+                  id="service-details-title"
+                  className={`${
+                    node.kind === 'service' ? 'mt-4' : ''
+                  } font-display-brutal text-xl uppercase leading-[1.08] tracking-[-0.01em] text-teal-ink [text-wrap:balance] sm:text-2xl`}
+                >
+                  {node.title}
+                </h2>
 
-              {getServiceDocuments(node, categoryDocuments).length > 0 && (
-                <div className="mt-6">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-black">
-                    <FileText className="h-4 w-4 text-black" aria-hidden="true" />
-                    Erforderliche Unterlagen
-                  </h3>
-                  <ul className="space-y-2.5">
-                    {getServiceDocuments(node, categoryDocuments).map((document) => (
-                      <li key={document} className="flex items-start gap-2.5 text-sm leading-relaxed text-black">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-black" aria-hidden="true" />
-                        {document}
-                      </li>
+                {node.details && (
+                  <p className="mt-3.5 text-[15px] font-semibold leading-[1.65] text-foreground sm:text-base">
+                    {node.details}
+                  </p>
+                )}
+
+                {node.onlineLinks && node.onlineLinks.length > 0 && (
+                  <div className="mt-6 space-y-2.5">
+                    {node.onlineLinks.map((link) => (
+                      <a
+                        key={link.uri}
+                        href={link.uri}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border-2 border-teal-ink bg-sky-pill px-4 py-3 text-sm font-extrabold text-emerald-ink press-ink-sm focus-ink hover:bg-acid-yellow"
+                      >
+                        <span className="truncate">{link.title}</span>
+                        <ExternalLink
+                          size={ICON_SIZE.md}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                      </a>
                     ))}
-                  </ul>
-                </div>
-              )}
+                  </div>
+                )}
 
-              {node.extraSections && node.extraSections.length > 0 && (
-                <div className="mt-6 space-y-4 border-t border-neutral-200 pt-5">
-                  {node.extraSections.map((section) => (
-                    <div key={section.title}>
-                      <h3 className="text-sm font-semibold text-black">{section.title}</h3>
-                      <p className="mt-1 text-sm leading-relaxed text-neutral-800">{section.content}</p>
+                {documents.length > 0 && (
+                  <div className="mt-6 rounded-[var(--radius-drawer)] border-2 border-teal-ink bg-background-soft p-4 sm:p-5">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
+                        <FileText size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                        Erforderliche Unterlagen
+                      </h3>
+                      <span className="rounded-full border-[1.5px] border-teal-ink bg-surface px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-emerald-ink">
+                        {documents.length}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <ul className="space-y-2.5">
+                      {documents.map((document) => (
+                        <li
+                          key={document}
+                          className="flex items-start gap-2.5 text-sm font-semibold leading-relaxed text-foreground"
+                        >
+                          <span
+                            className="mt-2 h-2 w-2 shrink-0 rounded-full border-[1.5px] border-teal-ink bg-background"
+                            aria-hidden="true"
+                          />
+                          <span>{document}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-              {node.intentExamples && node.intentExamples.length > 0 && (
-                <div className="mt-6">
-                  <h3 className="mb-2.5 text-sm font-semibold text-black">Typische Fragen</h3>
-                  <ul className="space-y-2">
-                    {node.intentExamples.map((example) => (
-                      <li key={example} className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-black">
-                        „{example}“
-                      </li>
+                {node.extraSections && node.extraSections.length > 0 && (
+                  <div className="mt-6 space-y-4 border-t-2 border-teal-ink/20 pt-5">
+                    {node.extraSections.map((section) => (
+                      <div key={section.title}>
+                        <h3 className="text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
+                          {section.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm font-semibold leading-relaxed text-foreground">
+                          {section.content}
+                        </p>
+                      </div>
                     ))}
-                  </ul>
-                </div>
-              )}
+                  </div>
+                )}
+
+                {node.intentExamples && node.intentExamples.length > 0 && (
+                  <div className="mt-6 border-t-2 border-teal-ink/20 pt-5">
+                    <h3 className="mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
+                      Typische Fragen
+                    </h3>
+                    <ul className="space-y-2.5">
+                      {node.intentExamples.map((example) => (
+                        <li
+                          key={example}
+                          className="rounded-xl border-[1.5px] border-teal-ink border-l-4 bg-background-soft px-3.5 py-2.5 text-sm font-semibold leading-snug text-emerald-ink"
+                        >
+                          „{example}“
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </div>
 
             {node.kind === 'service' && (
-              <footer className="border-t border-black px-5 py-4 sm:px-6">
+              <footer className="shrink-0 border-t-2 border-teal-ink bg-background-soft px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
                 <button
                   type="button"
                   onClick={() => onToggleCompleted(node)}
-                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-teal-ink px-5 py-3 text-sm font-extrabold uppercase tracking-[0.06em] press-ink focus-ink ${
                     status === 'completed'
-                      ? 'border border-black bg-white text-emerald-700 hover:bg-emerald-50'
-                      : 'border border-black bg-white text-sky-700 hover:bg-sky-50'
+                      ? 'bg-surface text-teal-ink hover:bg-peach hover:text-emerald-ink'
+                      : 'bg-background text-emerald-ink hover:bg-acid-yellow'
                   }`}
                 >
-                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {status === 'completed' ? (
+                    <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                  ) : (
+                    <Check size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
+                  )}
                   {status === 'completed' ? 'Mark as not completed' : 'Mark as completed'}
                 </button>
               </footer>
@@ -461,18 +579,18 @@ export function ServiceDetailsOverlay({
                 aria-label="Resize service details window"
                 onPointerDown={handleResizePointerDown}
                 style={{ touchAction: 'none' }}
-                className="absolute bottom-0 right-0 z-20 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-1 text-neutral-400 transition-colors hover:text-black"
+                className="absolute bottom-0 right-0 z-20 flex h-7 w-7 cursor-nwse-resize items-end justify-end p-1.5 text-teal-ink/60 transition-colors hover:text-emerald-ink"
               >
                 <svg
                   viewBox="0 0 12 12"
-                  className="h-3 w-3"
+                  className="h-3.5 w-3.5"
                   fill="none"
                   aria-hidden="true"
                 >
                   <path
                     d="M11 3L3 11M11 7L7 11"
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth="2"
                     strokeLinecap="round"
                   />
                 </svg>

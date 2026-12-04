@@ -1,86 +1,104 @@
 import type { ServiceNode, ServiceStatus } from './serviceData';
 
-export const SERVICE_STATUS_STYLES: Record<
-  ServiceStatus,
-  {
-    label: string;
-    text: string;
-    badge: string;
-    icon: string;
-    button: string;
-    card: string;
-    cardIcon: string;
-    cardTitle: string;
-    cardChevron: string;
-    cardDescription: string;
-    cardStatus: string;
-    edge: string;
-    edgeDash: boolean;
-  }
-> = {
+/**
+ * Visual language per status — built exclusively on the tokens in index.css.
+ * Status is never conveyed by colour alone: every state also differs in
+ * surface treatment (filled / tinted / dashed outline) and carries a label.
+ *
+ *  completed   → solid teal-ink slab, mint accents, emerald-ink hard shadow
+ *  in_progress → mint (brand) slab with teal-ink outline — the focal state
+ *  attention   → amber slab with teal-ink outline
+ *  pending     → white card with a dashed teal-ink outline, faint shadow
+ */
+export interface ServiceStatusStyle {
+  label: string;
+  /** Status chip (cards, overlay, legend). */
+  chip: string;
+  /** Solid swatch colour for dots and legend markers. */
+  dot: string;
+  /** Desktop tree card surface (border, background, text, shadow colour). */
+  card: string;
+  cardIcon: string;
+  cardTitle: string;
+  cardDescription: string;
+  /** Progress bar track / fill used inside a card of this status. */
+  cardTrack: string;
+  cardFill: string;
+  /** Mobile round node button. */
+  node: string;
+  /** Edge stroke colour, dash flag and optional under-glow colour. */
+  edge: string;
+  edgeDash: boolean;
+  edgeHalo?: string;
+}
+
+const FAINT_INK_SHADOW =
+  '[--ink-shadow:color-mix(in_srgb,var(--teal-ink)_28%,transparent)]';
+
+export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = {
   completed: {
     label: 'Completed',
-    text: 'text-teal-ink',
-    badge: 'border-teal-ink bg-white text-teal-ink',
-    icon: 'bg-teal-ink text-white',
-    button: 'border-teal-ink bg-teal-ink text-white shadow-[0_6px_0_var(--emerald-ink)]',
-    card: 'border border-teal-ink bg-teal-ink text-white shadow-md hover:bg-emerald-ink hover:shadow-lg',
-    cardIcon: 'border-white/30 bg-white/10 text-white',
-    cardTitle: 'text-white',
-    cardChevron: 'text-white',
-    cardDescription: 'text-white',
-    cardStatus:
-      'inline-flex items-center rounded-full border border-peach bg-peach px-4 py-0.5 font-semibold text-teal-ink',
+    chip: 'border-background bg-background text-emerald-ink',
+    dot: 'bg-teal-ink',
+    card: 'border-teal-ink bg-teal-ink text-cream [--ink-shadow:var(--emerald-ink)]',
+    cardIcon: 'border-background bg-teal-ink text-background',
+    cardTitle: 'text-surface',
+    cardDescription: 'text-cream',
+    cardTrack: 'border-background bg-teal-ink',
+    cardFill: 'bg-background',
+    node: 'border-teal-ink bg-teal-ink text-background [--ink-shadow:var(--emerald-ink)]',
     edge: 'var(--teal-ink)',
     edgeDash: false,
   },
   in_progress: {
     label: 'In progress',
-    text: 'text-forest',
-    badge: 'border-mint bg-mint/25 text-emerald-ink',
-    icon: 'bg-mint text-emerald-ink',
-    button: 'border-mint bg-white text-black shadow-[0_6px_0_var(--background)]',
-    card: 'border-2 border-teal-ink bg-white text-black shadow-md shadow-teal-ink/10 hover:bg-neutral-50 hover:shadow-lg hover:shadow-teal-ink/15',
-    cardIcon: 'border-mint bg-mint/20 text-black',
-    cardTitle: 'text-black',
-    cardChevron: 'text-black',
-    cardDescription: 'text-neutral-700',
-    cardStatus:
-      'inline-flex items-center gap-1.5 rounded-full bg-teal-ink px-4 py-1 font-semibold text-background-soft',
-    edge: 'var(--background)',
+    chip: 'border-teal-ink bg-teal-ink text-background-soft',
+    dot: 'bg-background',
+    card: 'border-teal-ink bg-background text-emerald-ink',
+    cardIcon: 'border-teal-ink bg-surface text-teal-ink',
+    cardTitle: 'text-emerald-ink',
+    cardDescription: 'text-foreground',
+    cardTrack: 'border-teal-ink bg-surface',
+    cardFill: 'bg-teal-ink',
+    node: 'border-teal-ink bg-background text-emerald-ink',
+    edge: 'var(--teal-ink)',
     edgeDash: false,
+    edgeHalo: 'var(--background)',
   },
   attention_required: {
     label: 'Action needed',
-    text: 'text-amber-700',
-    badge: 'border-amber-600 bg-white text-amber-700',
-    icon: 'bg-amber-400 text-amber-950',
-    button: 'border-black bg-white text-amber-700 shadow-[0_6px_0_#d97706]',
-    card: 'border border-amber-500 bg-white text-black shadow-md hover:bg-neutral-50 hover:shadow-lg',
-    cardIcon: 'border-amber-500 bg-amber-50 text-amber-900',
-    cardTitle: 'text-black',
-    cardChevron: 'text-black',
-    cardDescription: 'text-neutral-700',
-    cardStatus: 'font-medium text-amber-700',
-    edge: 'var(--background)',
+    chip: 'border-teal-ink bg-amber-pill text-emerald-ink',
+    dot: 'bg-amber-pill',
+    card: 'border-teal-ink bg-amber-soft text-emerald-ink',
+    cardIcon: 'border-teal-ink bg-surface text-emerald-ink',
+    cardTitle: 'text-emerald-ink',
+    cardDescription: 'text-foreground',
+    cardTrack: 'border-teal-ink bg-surface',
+    cardFill: 'bg-teal-ink',
+    node: 'border-teal-ink bg-amber-pill text-emerald-ink',
+    edge: 'var(--teal-ink)',
     edgeDash: false,
+    edgeHalo: 'var(--amber-pill)',
   },
   pending: {
     label: 'Up next',
-    text: 'text-neutral-500',
-    badge: 'border-neutral-300 bg-white text-neutral-600',
-    icon: 'bg-neutral-400 text-white',
-    button: 'border-neutral-300 bg-white text-neutral-500 shadow-[0_6px_0_#d4d4d4]',
-    card: 'border border-neutral-300 bg-white text-neutral-600 shadow-sm hover:border-neutral-400 hover:bg-neutral-50 hover:shadow-md',
-    cardIcon: 'border-neutral-200 bg-neutral-50 text-neutral-500',
-    cardTitle: 'text-neutral-700',
-    cardChevron: 'text-neutral-400',
-    cardDescription: 'text-neutral-500',
-    cardStatus: 'font-medium text-neutral-500',
-    edge: '#334155',
+    chip: 'border-dashed border-teal-ink bg-surface text-teal-ink',
+    dot: 'bg-surface',
+    card: `border-dashed border-teal-ink bg-surface text-foreground ${FAINT_INK_SHADOW}`,
+    cardIcon: 'border-teal-ink bg-background-soft text-teal-ink',
+    cardTitle: 'text-emerald-ink',
+    cardDescription: 'text-teal-ink',
+    cardTrack: 'border-teal-ink bg-background-soft',
+    cardFill: 'bg-teal-ink',
+    node: `border-dashed border-teal-ink bg-surface text-teal-ink ${FAINT_INK_SHADOW}`,
+    edge: 'var(--teal-ink)',
     edgeDash: true,
   },
 };
+
+/** Shared icon contract: one family (lucide), one optical stroke, three sizes. */
+export const ICON_STROKE = { strokeWidth: 2, absoluteStrokeWidth: true } as const;
+export const ICON_SIZE = { sm: 16, md: 20, lg: 24 } as const;
 
 export function getServiceStatus(
   service: ServiceNode,
