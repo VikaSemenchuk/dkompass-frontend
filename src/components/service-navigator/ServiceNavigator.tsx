@@ -2,14 +2,21 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronRight,
   MapPin,
   MousePointerClick,
+  RotateCcw,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  fetchCatalogGraph,
+  fetchServiceDetails,
+  type ApiServiceDetails,
+} from '../../api/catalogApi';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { BrandMark, ProgressBar, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
@@ -19,7 +26,13 @@ import {
   ICON_SIZE,
   ICON_STROKE,
 } from './servicePresentation';
-import { SERVICE_CATEGORIES, type ServiceNode, type ServiceStatus } from './serviceData';
+import {
+  buildServiceCategoriesFromGraph,
+  mergeServiceDetails,
+  type ServiceCategory,
+  type ServiceNode,
+  type ServiceStatus,
+} from './serviceData';
 import type { UserProfile } from './Types';
 import { createServiceTreeLayout } from './treeLayout';
 import { useIsMobile } from './useIsMobile';
@@ -29,27 +42,80 @@ export interface ServiceNavigatorProps {
   className?: string;
 }
 
-const TOTAL_SERVICE_COUNT = SERVICE_CATEGORIES.reduce(
-  (sum, category) => sum + category.serviceCount,
-  0,
-);
-
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
-    () => SERVICE_CATEGORIES[0]?.id ?? null,
-  );
-  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(
-    () => SERVICE_CATEGORIES[0]?.subcategories[0]?.id ?? null,
-  );
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [isLoadingGraph, setIsLoadingGraph] = useState(true);
+  const [graphError, setGraphError] = useState<string | null>(null);
+  const [graphReloadKey, setGraphReloadKey] = useState(0);
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const [completedStepIds, setCompletedStepIds] = useState<ReadonlySet<string>>(
     () => new Set(profile.completedSteps),
   );
+
+  const [detailsByMongoId, setDetailsByMongoId] = useState<
+    Record<string, ApiServiceDetails>
+  >({});
+  const [detailsErrorState, setDetailsErrorState] = useState<{
+    mongoId: string;
+    message: string;
+  } | null>(null);
+  const [detailsRetryKey, setDetailsRetryKey] = useState(0);
+
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchCatalogGraph('de', controller.signal)
+      .then((graph) => {
+        const nextCategories = buildServiceCategoriesFromGraph(graph);
+        setCategories(nextCategories);
+        setSelectedCategoryId((currentCategoryId) => {
+          const matchedCategory =
+            nextCategories.find((item) => item.id === currentCategoryId) ??
+            nextCategories[0] ??
+            null;
+          setSelectedSubcategoryId((currentSubId) => {
+            if (
+              matchedCategory &&
+              currentSubId &&
+              matchedCategory.subcategories.some((sub) => sub.id === currentSubId)
+            ) {
+              return currentSubId;
+            }
+            return matchedCategory?.subcategories[0]?.id ?? null;
+          });
+          return matchedCategory?.id ?? null;
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Die Dienste konnten nicht geladen werden.';
+        setGraphError(message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingGraph(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [graphReloadKey]);
+
+  const totalServiceCount = useMemo(
+    () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
+    [categories],
+  );
   const selectedCategory =
-    SERVICE_CATEGORIES.find((category) => category.id === selectedCategoryId) ?? null;
+    categories.find((category) => category.id === selectedCategoryId) ?? null;
   const selectedSubcategory =
     selectedCategory?.subcategories.find((sub) => sub.id === selectedSubcategoryId) ?? null;
   const visibleNodes = useMemo(() => {
@@ -97,6 +163,56 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const selectedStatus = selectedNode
     ? getServiceStatus(selectedNode, completedStepIds)
     : null;
+  const selectedServiceMongoId =
+    selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
+
+  useEffect(() => {
+    if (!selectedServiceMongoId || detailsByMongoId[selectedServiceMongoId]) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchServiceDetails(selectedServiceMongoId, 'de', controller.signal)
+      .then((details) => {
+        setDetailsErrorState((current) =>
+          current?.mongoId === selectedServiceMongoId ? null : current,
+        );
+        setDetailsByMongoId((current) => ({
+          ...current,
+          [selectedServiceMongoId]: details,
+        }));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Details konnten nicht geladen werden.';
+        setDetailsErrorState({ mongoId: selectedServiceMongoId, message });
+      });
+
+    return () => controller.abort();
+  }, [selectedServiceMongoId, detailsByMongoId, detailsRetryKey]);
+
+  const detailsError =
+    selectedServiceMongoId && detailsErrorState?.mongoId === selectedServiceMongoId
+      ? detailsErrorState.message
+      : null;
+  const isLoadingDetails = Boolean(
+    selectedServiceMongoId &&
+      !detailsByMongoId[selectedServiceMongoId] &&
+      !detailsError,
+  );
+
+  const resolvedSelectedNode = useMemo(() => {
+    if (!selectedNode) return null;
+    if (selectedNode.kind !== 'service' || !selectedNode.mongoId) {
+      return selectedNode;
+    }
+    const cached = detailsByMongoId[selectedNode.mongoId];
+    return cached ? mergeServiceDetails(selectedNode, cached) : selectedNode;
+  }, [selectedNode, detailsByMongoId]);
 
   // Presentation-only tally for the status legend of the open pathway.
   const pathwayStatusCounts = useMemo(() => {
@@ -132,7 +248,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 
   const selectCategory = (categoryId: string) => {
     const nextCategory =
-      SERVICE_CATEGORIES.find((category) => category.id === categoryId) ?? null;
+      categories.find((category) => category.id === categoryId) ?? null;
     setSelectedCategoryId(categoryId);
     setSelectedSubcategoryId(nextCategory?.subcategories[0]?.id ?? null);
     setExpandedGroupId(null);
@@ -172,7 +288,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     ).length;
 
   const categoryCompleteCount = (categoryId: string) => {
-    const category = SERVICE_CATEGORIES.find((item) => item.id === categoryId);
+    const category = categories.find((item) => item.id === categoryId);
     return (
       category?.subcategories.reduce(
         (sum, sub) => sum + subcategoryCompleteCount(sub.nodes),
@@ -181,7 +297,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     );
   };
 
-  const overallCompleted = SERVICE_CATEGORIES.reduce(
+  const overallCompleted = categories.reduce(
     (sum, category) => sum + categoryCompleteCount(category.id),
     0,
   );
@@ -220,7 +336,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             <span className="hidden min-h-9 items-center gap-2 rounded-full border-[1.5px] border-teal-ink bg-acid-yellow px-3.5 text-xs font-extrabold uppercase tracking-[0.06em] text-emerald-ink shadow-ink-sm lg:inline-flex">
               <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
               <span className="tabular-nums">
-                {overallCompleted} / {TOTAL_SERVICE_COUNT}
+                {overallCompleted} / {totalServiceCount}
               </span>
               steps done
             </span>
@@ -239,32 +355,90 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         </div>
       </header>
 
-      {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
-      <div className="hidden w-full md:grid md:grid-cols-[288px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:px-8 2xl:grid-cols-[360px_minmax(0,1fr)]">
-        <aside className="flex flex-col self-start overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface shadow-ink md:sticky md:top-[88px] md:max-h-[calc(100dvh-112px)]">
-          <div className="border-b-2 border-teal-ink bg-background px-5 pb-4 pt-4">
-            <p className="font-script-brutal -rotate-2 text-xl leading-none text-teal-ink">
-              your roadmap
+      {isLoadingGraph ? (
+        <section
+          aria-live="polite"
+          aria-busy="true"
+          className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-[var(--radius-card-lg)] border-2 border-teal-ink bg-surface p-6 shadow-ink sm:p-8">
+            <p className="font-script-brutal -rotate-1 text-2xl leading-none text-teal-ink">
+              loading roadmap
             </p>
-            <h2 className="mt-1.5 font-display-brutal text-2xl uppercase leading-none tracking-[-0.01em] text-teal-ink">
-              Lebenslagen
-            </h2>
-            <div className="mt-4 flex items-center gap-3">
-              <ProgressBar
-                value={overallCompleted}
-                total={TOTAL_SERVICE_COUNT}
-                label="Overall progress"
-                className="flex-1"
-              />
-              <span className="text-xs font-extrabold tabular-nums text-emerald-ink">
-                {overallCompleted}/{TOTAL_SERVICE_COUNT}
-              </span>
+            <h1 className="mt-2 font-display-brutal text-2xl uppercase leading-none tracking-[-0.01em] text-teal-ink sm:text-3xl">
+              Dienste werden geladen…
+            </h1>
+            <p className="mt-2 text-sm font-semibold text-foreground">
+              Wir holen die aktuellen Lebenslagen und Behördenschritte aus der Datenbank.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-28 animate-pulse rounded-[var(--radius-drawer)] border-2 border-dashed border-teal-ink/40 bg-background-soft"
+                />
+              ))}
             </div>
           </div>
+        </section>
+      ) : graphError ? (
+        <section
+          role="alert"
+          className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-[var(--radius-card-lg)] border-2 border-teal-ink bg-surface p-6 shadow-ink sm:p-8">
+            <span className="inline-flex items-center gap-2 rounded-full border-2 border-teal-ink bg-amber-pill px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em] text-emerald-ink">
+              <AlertTriangle size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+              Verbindungsfehler
+            </span>
+            <h1 className="mt-4 font-display-brutal text-2xl uppercase leading-tight tracking-[-0.01em] text-teal-ink">
+              Dienstekarte konnte nicht geladen werden
+            </h1>
+            <p className="mt-2 text-sm font-semibold leading-relaxed text-foreground">
+              {graphError}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setGraphError(null);
+                setIsLoadingGraph(true);
+                setGraphReloadKey((key) => key + 1);
+              }}
+              className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-teal-ink bg-acid-yellow px-5 py-2.5 text-sm font-extrabold uppercase tracking-[0.06em] text-emerald-ink press-ink focus-ink hover:bg-background"
+            >
+              <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+              Erneut versuchen
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
+          <div className="hidden w-full md:grid md:grid-cols-[288px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-8 lg:px-8 2xl:grid-cols-[360px_minmax(0,1fr)]">
+            <aside className="flex flex-col self-start overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface shadow-ink md:sticky md:top-[88px] md:max-h-[calc(100dvh-112px)]">
+              <div className="border-b-2 border-teal-ink bg-background px-5 pb-4 pt-4">
+                <p className="font-script-brutal -rotate-2 text-xl leading-none text-teal-ink">
+                  your roadmap
+                </p>
+                <h2 className="mt-1.5 font-display-brutal text-2xl uppercase leading-none tracking-[-0.01em] text-teal-ink">
+                  Lebenslagen
+                </h2>
+                <div className="mt-4 flex items-center gap-3">
+                  <ProgressBar
+                    value={overallCompleted}
+                    total={totalServiceCount}
+                    label="Overall progress"
+                    className="flex-1"
+                  />
+                  <span className="text-xs font-extrabold tabular-nums text-emerald-ink">
+                    {overallCompleted}/{totalServiceCount}
+                  </span>
+                </div>
+              </div>
 
-          <nav aria-label="Service categories" className="scrollbar-ink flex-1 overflow-y-auto p-3">
-            <ul className="flex flex-col gap-1.5">
-              {SERVICE_CATEGORIES.map((category, index) => {
+              <nav aria-label="Service categories" className="scrollbar-ink flex-1 overflow-y-auto p-3">
+                <ul className="flex flex-col gap-1.5">
+                  {categories.map((category, index) => {
                 const Icon = category.icon;
                 const active = selectedCategoryId === category.id;
                 const hasServices = category.serviceCount > 0;
@@ -313,7 +487,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         />
                       )}
                       <span className="sr-only">
-                        Category {index + 1} of {SERVICE_CATEGORIES.length}
+                        Category {index + 1} of {categories.length}
                       </span>
                     </button>
 
@@ -401,8 +575,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
                     categoryDocuments={selectedCategory?.documents}
                     isMobile={isMobile}
-                    node={selectedNode}
+                    node={resolvedSelectedNode}
                     status={selectedStatus}
+                    isLoadingDetails={isLoadingDetails}
+                    detailsError={detailsError}
+                    onRetryDetails={() => {
+                      setDetailsErrorState(null);
+                      setDetailsRetryKey((key) => key + 1);
+                    }}
                     onClose={() => setSelectedNodeId(null)}
                     onToggleCompleted={toggleCompleted}
                   />
@@ -449,7 +629,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               </span>
               <ProgressBar
                 value={overallCompleted}
-                total={TOTAL_SERVICE_COUNT}
+                total={totalServiceCount}
                 label="Overall progress"
                 className="mt-2.5"
               />
@@ -469,7 +649,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           </p>
 
           <ul className="mt-4 grid grid-cols-5 gap-2">
-            {SERVICE_CATEGORIES.map((category, index) => {
+            {categories.map((category, index) => {
               const Icon = category.icon;
               const active = selectedCategoryId === category.id;
               const hasServices = category.serviceCount > 0;
@@ -501,7 +681,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                       {category.title}
                     </span>
                     <span className="sr-only">
-                      Category {index + 1} of {SERVICE_CATEGORIES.length}
+                      Category {index + 1} of {categories.length}
                       {hasServices ? '' : ', coming soon'}
                     </span>
                   </button>
@@ -643,11 +823,19 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
           categoryDocuments={selectedCategory?.documents}
           isMobile={isMobile}
-          node={selectedNode}
+          node={resolvedSelectedNode}
           status={selectedStatus}
+          isLoadingDetails={isLoadingDetails}
+          detailsError={detailsError}
+          onRetryDetails={() => {
+            setDetailsErrorState(null);
+            setDetailsRetryKey((key) => key + 1);
+          }}
           onClose={() => setSelectedNodeId(null)}
           onToggleCompleted={toggleCompleted}
         />
+      )}
+        </>
       )}
     </main>
   );
@@ -662,7 +850,7 @@ function EmptyCategory({ title, className = '' }: { title: string; className?: s
         coming soon
       </p>
       <p className="mt-2 text-[15px] font-semibold leading-relaxed text-foreground">
-        Für „{title}“ sind in den Beispieldaten noch keine Dienste hinterlegt.
+        Für „{title}“ sind derzeit noch keine Dienste hinterlegt.
       </p>
     </div>
   );

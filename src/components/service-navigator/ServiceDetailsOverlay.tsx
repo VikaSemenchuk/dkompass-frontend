@@ -40,8 +40,18 @@ interface ServiceDetailsOverlayProps {
   isMobile: boolean;
   node: ServiceNode | null;
   status: ServiceStatus | null;
+  isLoadingDetails?: boolean;
+  detailsError?: string | null;
+  onRetryDetails?: () => void;
   onClose: () => void;
   onToggleCompleted: (node: ServiceNode) => void;
+}
+
+function formatFetchedAt(value?: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(date);
 }
 
 const OVERLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -53,6 +63,9 @@ export function ServiceDetailsOverlay({
   isMobile,
   node,
   status,
+  isLoadingDetails = false,
+  detailsError = null,
+  onRetryDetails,
   onClose,
   onToggleCompleted,
 }: ServiceDetailsOverlayProps) {
@@ -242,6 +255,8 @@ export function ServiceDetailsOverlay({
 
   const statusStyle = status ? SERVICE_STATUS_STYLES[status] : null;
   const documents = node ? getServiceDocuments(node, categoryDocuments) : [];
+  const fetchedAtLabel =
+    node?.kind === 'service' ? formatFetchedAt(node.fetchedAt) : null;
   const statusDotClass =
     status === 'completed'
       ? 'bg-teal-ink'
@@ -467,6 +482,44 @@ export function ServiceDetailsOverlay({
                   </p>
                 )}
 
+                {node.kind === 'service' && isLoadingDetails && (
+                  <div
+                    aria-live="polite"
+                    aria-busy="true"
+                    className="mt-6 space-y-3 rounded-[var(--radius-drawer)] border-2 border-dashed border-teal-ink/50 bg-background-soft p-4"
+                  >
+                    <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-teal-ink">
+                      Details & Unterlagen werden geladen…
+                    </p>
+                    <div className="h-4 w-3/4 animate-pulse rounded-full bg-teal-ink/15" />
+                    <div className="h-4 w-1/2 animate-pulse rounded-full bg-teal-ink/15" />
+                  </div>
+                )}
+
+                {node.kind === 'service' && detailsError && !isLoadingDetails && (
+                  <div
+                    role="alert"
+                    className="mt-6 rounded-[var(--radius-drawer)] border-2 border-teal-ink bg-amber-soft p-4"
+                  >
+                    <p className="text-sm font-extrabold text-emerald-ink">
+                      Vollständige Details konnten nicht geladen werden.
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-foreground">
+                      {detailsError}
+                    </p>
+                    {onRetryDetails && (
+                      <button
+                        type="button"
+                        onClick={onRetryDetails}
+                        className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border-2 border-teal-ink bg-surface px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-emerald-ink press-ink-sm focus-ink hover:bg-acid-yellow"
+                      >
+                        <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                        Erneut laden
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {node.onlineLinks && node.onlineLinks.length > 0 && (
                   <div className="mt-6 space-y-2.5">
                     {node.onlineLinks.map((link) => (
@@ -548,6 +601,12 @@ export function ServiceDetailsOverlay({
                       ))}
                     </ul>
                   </div>
+                )}
+
+                {fetchedAtLabel && (
+                  <p className="mt-6 border-t-2 border-teal-ink/15 pt-4 text-xs font-semibold text-teal-ink">
+                    Datenstand: {fetchedAtLabel}
+                  </p>
                 )}
               </div>
             </div>

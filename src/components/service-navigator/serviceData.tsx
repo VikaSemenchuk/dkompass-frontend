@@ -15,9 +15,12 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import l1SituationsJson from '../../../examples/json-ready-demo/l1_user_situations.json';
-import l2CategoriesJson from '../../../examples/json-ready-demo/l2_umzug_wohnen.json';
-import l3ServicesJson from '../../../examples/json-ready-demo/l3_umzug_wohnen_services.json';
+import type {
+  ApiGraphResponse,
+  ApiGraphService,
+  ApiServiceDetail,
+  ApiServiceDetails,
+} from '../../api/catalogApi';
 
 export type ServiceStatus =
   | 'completed'
@@ -39,6 +42,7 @@ export interface ServiceExtraSection {
 
 export interface ServiceNode {
   id: string;
+  mongoId?: string;
   kind: ServiceNodeKind;
   title: string;
   description: string;
@@ -52,6 +56,8 @@ export interface ServiceNode {
   intentExamples?: readonly string[];
   onlineLinks?: readonly ServiceOnlineLink[];
   extraSections?: readonly ServiceExtraSection[];
+  fetchedAt?: string;
+  detailsLoaded?: boolean;
 }
 
 export interface ServiceSubcategory {
@@ -75,53 +81,6 @@ export interface ServiceCategory {
   documents: readonly string[];
   serviceCount: number;
   subcategories: ServiceSubcategory[];
-}
-
-interface RawSituation {
-  id: string;
-  name: string;
-  description: string;
-  intentExamples?: string[];
-}
-
-interface RawCategory {
-  id: string;
-  name: string;
-  description: string;
-  intentExamples?: string[];
-  parentId: string;
-}
-
-interface RawLink {
-  title?: string;
-  uri?: string;
-}
-
-interface RawAdditionalInfo {
-  textKey?: string;
-  textValue?: string;
-}
-
-interface RawServiceDetail {
-  code?: string;
-  title?: string;
-  text?: string;
-  filled?: boolean;
-  xZufiCategory?: string;
-  links?: RawLink[];
-  details?: RawServiceDetail[];
-  additionalInformation?: RawAdditionalInfo[];
-}
-
-interface RawService {
-  id: string;
-  name: string;
-  description?: string;
-  teaser?: string;
-  parentId: string;
-  previousStep: string | string[] | null;
-  details?: RawServiceDetail[];
-  onlineServiceLinks?: RawLink[];
 }
 
 const SITUATION_ICONS: Record<string, { icon: LucideIcon; accent: string }> = {
@@ -218,7 +177,7 @@ function extractListItemsFromHtml(value?: string): string[] {
   return plain ? [plain] : [];
 }
 
-function extractDetailText(detail: RawServiceDetail): string {
+function extractDetailText(detail: ApiServiceDetail): string {
   const parts: string[] = [];
   const mainText = htmlToText(detail.text);
   if (mainText) parts.push(mainText);
@@ -252,21 +211,48 @@ function extractDetailText(detail: RawServiceDetail): string {
 function resolveFirstPreviousStep(
   previousStep: string | string[] | null | undefined,
   validServiceIds: ReadonlySet<string>,
+  currentServiceId: string,
 ): string | undefined {
   if (!previousStep) return undefined;
   const candidates = Array.isArray(previousStep) ? previousStep : [previousStep];
-  return candidates.find((id) => Boolean(id) && validServiceIds.has(id));
+  return candidates.find(
+    (id) => Boolean(id) && id !== currentServiceId && validServiceIds.has(id),
+  );
 }
 
-function buildServiceNode(
-  service: RawService,
+function buildGraphServiceNode(
+  service: ApiGraphService,
+  categoryKey: string,
   categoryServiceIds: ReadonlySet<string>,
 ): ServiceNode {
   const previousStepId = resolveFirstPreviousStep(
     service.previousStep,
     categoryServiceIds,
+    service.pvogId,
   );
-  const visibleDetails = (service.details ?? []).filter(
+  const plainTeaser = htmlToText(service.teaser);
+
+  return {
+    id: service.pvogId,
+    mongoId: service._id,
+    kind: 'service',
+    title: service.name,
+    description: shorten(plainTeaser, 120),
+    details: plainTeaser,
+    icon: CATEGORY_ICONS[categoryKey] ?? FileCheck2,
+    status: previousStepId ? 'pending' : 'in_progress',
+    parentId: previousStepId ?? categoryKey,
+    previousStepId,
+    fetchedAt: service.fetchedAt,
+    detailsLoaded: false,
+  };
+}
+
+export function mergeServiceDetails(
+  node: ServiceNode,
+  details: ApiServiceDetails,
+): ServiceNode {
+  const visibleDetails = (details.details ?? []).filter(
     (detail) => detail && detail.filled !== false,
   );
 
@@ -287,7 +273,7 @@ function buildServiceNode(
     }
   }
 
-  const onlineLinks: ServiceOnlineLink[] = (service.onlineServiceLinks ?? [])
+  const onlineLinks: ServiceOnlineLink[] = (details.onlineServiceLinks ?? [])
     .filter((link): link is { title?: string; uri: string } =>
       Boolean(link?.uri && /^https?:\/\//i.test(link.uri)),
     )
@@ -296,55 +282,57 @@ function buildServiceNode(
       uri: link.uri,
     }));
 
-  const plainTeaser = htmlToText(service.teaser);
-  const plainDescription = htmlToText(service.description);
+  const plainTeaser = htmlToText(details.teaser);
+  const plainDescription = htmlToText(details.description);
   const plainKurzinfo = htmlToText(kurzinfo?.text);
 
   return {
-    id: service.id,
-    kind: 'service',
-    title: service.name,
-    description: shorten(plainTeaser || plainKurzinfo || plainDescription, 120),
-    details: plainDescription || plainKurzinfo || plainTeaser,
-    icon: CATEGORY_ICONS[service.parentId] ?? FileCheck2,
-    status: previousStepId ? 'pending' : 'in_progress',
-    parentId: previousStepId ?? service.parentId,
-    previousStepId,
+    ...node,
+    title: details.name || node.title,
+    description:
+      shorten(plainTeaser || plainKurzinfo || plainDescription, 120) ||
+      node.description,
+    details: plainDescription || plainKurzinfo || plainTeaser || node.details,
     documents,
     onlineLinks,
     extraSections,
+    fetchedAt: details.fetchedAt ?? node.fetchedAt,
+    detailsLoaded: true,
   };
 }
 
-function buildCategories(): ServiceCategory[] {
-  const situations = l1SituationsJson as RawSituation[];
-  const categories = l2CategoriesJson as RawCategory[];
-  const services = l3ServicesJson as RawService[];
+export function buildServiceCategoriesFromGraph(
+  graph: ApiGraphResponse,
+): ServiceCategory[] {
+  const { situations, categories, services } = graph;
 
   return situations.map((situation) => {
-    const meta = SITUATION_ICONS[situation.id] ?? {
+    const meta = SITUATION_ICONS[situation.key] ?? {
       icon: Compass,
       accent: 'blue',
     };
 
     const childCategories = categories.filter(
-      (category) => category.parentId === situation.id,
+      (category) => String(category.situationId) === String(situation._id),
     );
 
     const subcategories: ServiceSubcategory[] = childCategories.map(
       (category) => {
         const categoryServices = services.filter(
-          (service) => service.parentId === category.id,
+          (service) => String(service.categoryId) === String(category._id),
         );
-        const categoryServiceIds = new Set(categoryServices.map((s) => s.id));
-        const icon = CATEGORY_ICONS[category.id] ?? FolderKanban;
+        const categoryServiceIds = new Set(
+          categoryServices.map((s) => s.pvogId),
+        );
+        const icon = CATEGORY_ICONS[category.key] ?? FolderKanban;
+        const categoryDescription = category.description ?? '';
 
         const rootNode: ServiceNode = {
-          id: category.id,
+          id: category.key,
           kind: 'category',
           title: category.name,
-          description: shorten(category.description, 120),
-          details: category.description,
+          description: shorten(categoryDescription, 120),
+          details: categoryDescription,
           icon,
           status: 'in_progress',
           shortTitle: category.name,
@@ -352,12 +340,12 @@ function buildCategories(): ServiceCategory[] {
         };
 
         const serviceNodes = categoryServices.map((service) =>
-          buildServiceNode(service, categoryServiceIds),
+          buildGraphServiceNode(service, category.key, categoryServiceIds),
         );
 
         let nodes: ServiceNode[] = [rootNode, ...serviceNodes];
 
-        if (category.id === 'category.haushalt-weitere') {
+        if (category.key === 'category.haushalt-weitere') {
           const groupByServiceId = new Map<string, string>();
           for (const group of HAUSHALT_SERVICE_GROUPS) {
             for (const serviceId of group.serviceIds) {
@@ -365,17 +353,19 @@ function buildCategories(): ServiceCategory[] {
             }
           }
 
-          const groupNodes: ServiceNode[] = HAUSHALT_SERVICE_GROUPS.map((group) => ({
-            id: group.id,
-            kind: 'group',
-            title: group.title,
-            description: group.description,
-            details: group.description,
-            icon: group.icon,
-            status: 'in_progress',
-            parentId: category.id,
-            shortTitle: group.title,
-          }));
+          const groupNodes: ServiceNode[] = HAUSHALT_SERVICE_GROUPS.map(
+            (group) => ({
+              id: group.id,
+              kind: 'group',
+              title: group.title,
+              description: group.description,
+              details: group.description,
+              icon: group.icon,
+              status: 'in_progress',
+              parentId: category.key,
+              shortTitle: group.title,
+            }),
+          );
 
           const groupedServiceNodes = serviceNodes.map((serviceNode) => {
             if (serviceNode.previousStepId) return serviceNode;
@@ -387,10 +377,10 @@ function buildCategories(): ServiceCategory[] {
         }
 
         return {
-          id: category.id,
-          parentId: category.parentId,
+          id: category.key,
+          parentId: situation.key,
           title: category.name,
-          description: category.description,
+          description: categoryDescription,
           icon,
           intentExamples: category.intentExamples,
           serviceCount: serviceNodes.length,
@@ -405,13 +395,13 @@ function buildCategories(): ServiceCategory[] {
     );
 
     return {
-      id: situation.id,
+      id: situation.key,
       title: situation.name,
       subtitle:
         subcategories.length > 0
           ? `${subcategories.length} Bereiche · ${totalServiceCount} Dienste`
           : 'Lebenslage',
-      description: situation.description,
+      description: situation.description ?? '',
       icon: meta.icon,
       accent: meta.accent,
       documents: [],
@@ -420,5 +410,3 @@ function buildCategories(): ServiceCategory[] {
     };
   });
 }
-
-export const SERVICE_CATEGORIES: ServiceCategory[] = buildCategories();
