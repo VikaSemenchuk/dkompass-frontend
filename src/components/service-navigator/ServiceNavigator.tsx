@@ -9,6 +9,7 @@ import {
   MapPin,
   MousePointerClick,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -17,6 +18,11 @@ import {
   fetchServiceDetails,
   type ApiServiceDetails,
 } from '../../api/catalogApi';
+import {
+  fetchUserProgress,
+  saveNavigationSelection,
+  setStepCompleted,
+} from '../../api/progressApi';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { BrandMark, ProgressBar, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
@@ -64,6 +70,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     message: string;
   } | null>(null);
   const [detailsRetryKey, setDetailsRetryKey] = useState(0);
+  const [progressSaveError, setProgressSaveError] = useState<string | null>(null);
 
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
@@ -71,25 +78,44 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   useEffect(() => {
     const controller = new AbortController();
 
-    fetchCatalogGraph('de', controller.signal)
-      .then((graph) => {
+    const progressPromise = fetchUserProgress(controller.signal).catch(
+      (error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw error;
+        }
+        return null;
+      },
+    );
+
+    Promise.all([fetchCatalogGraph('de', controller.signal), progressPromise])
+      .then(([graph, progress]) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
         setCategories(nextCategories);
+
+        if (progress) {
+          setCompletedStepIds(new Set(progress.completedSteps));
+        }
+
         setSelectedCategoryId((currentCategoryId) => {
+          const preferredSituationId =
+            progress?.lastSituationKey ?? currentCategoryId;
           const matchedCategory =
-            nextCategories.find((item) => item.id === currentCategoryId) ??
+            nextCategories.find((item) => item.id === preferredSituationId) ??
             nextCategories[0] ??
             null;
+
           setSelectedSubcategoryId((currentSubId) => {
+            const preferredSubId = progress?.lastCategoryKey ?? currentSubId;
             if (
               matchedCategory &&
-              currentSubId &&
-              matchedCategory.subcategories.some((sub) => sub.id === currentSubId)
+              preferredSubId &&
+              matchedCategory.subcategories.some((sub) => sub.id === preferredSubId)
             ) {
-              return currentSubId;
+              return preferredSubId;
             }
             return matchedCategory?.subcategories[0]?.id ?? null;
           });
+
           return matchedCategory?.id ?? null;
         });
       })
@@ -249,16 +275,21 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const selectCategory = (categoryId: string) => {
     const nextCategory =
       categories.find((category) => category.id === categoryId) ?? null;
+    const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
     setSelectedCategoryId(categoryId);
-    setSelectedSubcategoryId(nextCategory?.subcategories[0]?.id ?? null);
+    setSelectedSubcategoryId(nextSubcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
+    void saveNavigationSelection(categoryId, nextSubcategoryId).catch(() => {});
   };
 
   const selectSubcategory = (subcategoryId: string) => {
     setSelectedSubcategoryId(subcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
+    void saveNavigationSelection(selectedCategoryId, subcategoryId).catch(
+      () => {},
+    );
   };
 
   const handleSelectNode = (nodeId: string) => {
@@ -272,11 +303,25 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const toggleCompleted = (node: ServiceNode) => {
+    const nextCompleted = !completedStepIds.has(node.id);
+    setProgressSaveError(null);
     setCompletedStepIds((current) => {
       const next = new Set(current);
-      if (next.has(node.id)) next.delete(node.id);
-      else next.add(node.id);
+      if (nextCompleted) next.add(node.id);
+      else next.delete(node.id);
       return next;
+    });
+
+    void setStepCompleted(node.id, nextCompleted).catch(() => {
+      setCompletedStepIds((current) => {
+        const next = new Set(current);
+        if (nextCompleted) next.delete(node.id);
+        else next.add(node.id);
+        return next;
+      });
+      setProgressSaveError(
+        'Fortschritt konnte nicht gespeichert werden. Bitte erneut versuchen.',
+      );
     });
   };
 
@@ -354,6 +399,28 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           </div>
         </div>
       </header>
+
+      {progressSaveError && (
+        <div
+          role="alert"
+          className="border-b-2 border-teal-ink bg-amber-soft px-4 py-2.5 sm:px-6 lg:px-8"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-xs font-extrabold text-emerald-ink sm:text-sm">
+              <AlertTriangle size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" className="shrink-0" />
+              <span>{progressSaveError}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setProgressSaveError(null)}
+              aria-label="Fehlermeldung schließen"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-2 border-teal-ink bg-surface text-teal-ink press-ink-sm focus-ink hover:bg-acid-yellow hover:text-emerald-ink"
+            >
+              <X size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {isLoadingGraph ? (
         <section
