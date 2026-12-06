@@ -12,6 +12,12 @@ export const TREE_EDGE_DURATION = 0.3;
 export const TREE_LEVEL_DELAY = 0.25;
 export const TREE_EDGE_OFFSET = 0.15;
 
+const EDGE_DRAW_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const ACTIVE_EDGE_COLOR = 'color-mix(in srgb, var(--peach) 82%, var(--emerald-ink))';
+const ACTIVE_EDGE_HALO = 'color-mix(in srgb, var(--peach) 28%, transparent)';
+const BASE_EDGE_COLOR = 'color-mix(in srgb, var(--teal-ink) 18%, transparent)';
+const DEFAULT_CORNER_RADIUS = 14;
+
 export function getTreeNodeMotionProps(
   depth: number,
   prefersReducedMotion: boolean | null,
@@ -33,40 +39,55 @@ export function getTreeNodeMotionProps(
 const q = (value: number) => Math.round(value * 4) / 4;
 
 /**
- * Builds a vertical S-curve between a parent's bottom port and a child's top port.
- *
- * Geometry:
- *  - Short straight stubs leave the parent and enter the child vertically,
- *    so every sibling edge shares the same "trunk" direction at the port.
- *  - The cubic's control points sit directly below/above the stub ends,
- *    giving vertical tangents at both joins (G1-continuous, no kinks).
- *  - Control distance scales with the vertical run and is capped by
- *    `maxCurve`, so wide fans stay taut instead of bulging sideways.
+ * Builds an orthogonal branch with rounded corners (BranchedMenu-style)
+ * between a parent's bottom port and a child's top port.
  */
 export function buildEdgePath(
   startX: number,
   startY: number,
   endX: number,
   endY: number,
-  maxCurve = Number.POSITIVE_INFINITY,
+  cornerRadius = DEFAULT_CORNER_RADIUS,
 ): string {
+  const dx = endX - startX;
   const dy = endY - startY;
-  if (Math.abs(endX - startX) < 0.5 || dy <= 0) {
+  if (Math.abs(dx) < 0.5 || dy <= 0) {
     return `M ${q(startX)} ${q(startY)} L ${q(endX)} ${q(endY)}`;
   }
 
-  const stub = Math.min(14, dy * 0.14);
-  const y1 = startY + stub;
-  const y2 = endY - stub;
-  const run = y2 - y1;
-  const k = Math.min(run * 0.56, maxCurve);
+  const midY = startY + dy / 2;
+  const r = Math.max(0, Math.min(cornerRadius, dy / 2 - 2, Math.abs(dx) / 2));
+  if (r < 0.5) {
+    return `M ${q(startX)} ${q(startY)} V ${q(midY)} H ${q(endX)} V ${q(endY)}`;
+  }
+
+  const dir = dx > 0 ? 1 : -1;
+  const sweep1 = dir > 0 ? 0 : 1;
+  const sweep2 = dir > 0 ? 1 : 0;
 
   return [
     `M ${q(startX)} ${q(startY)}`,
-    `L ${q(startX)} ${q(y1)}`,
-    `C ${q(startX)} ${q(y1 + k)} ${q(endX)} ${q(y2 - k)} ${q(endX)} ${q(y2)}`,
-    `L ${q(endX)} ${q(endY)}`,
+    `V ${q(midY - r)}`,
+    `A ${q(r)} ${q(r)} 0 0 ${sweep1} ${q(startX + dir * r)} ${q(midY)}`,
+    `H ${q(endX - dir * r)}`,
+    `A ${q(r)} ${q(r)} 0 0 ${sweep2} ${q(endX)} ${q(midY + r)}`,
+    `V ${q(endY)}`,
   ].join(' ');
+}
+
+function getEdgePathLength(
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+  cornerRadius = DEFAULT_CORNER_RADIUS,
+): number {
+  const dx = Math.abs(endX - startX);
+  const dy = Math.max(0, endY - startY);
+  if (dx < 0.5 || dy <= 0) return dy;
+  const r = Math.max(0, Math.min(cornerRadius, dy / 2 - 2, dx / 2));
+  if (r < 0.5) return dy + dx;
+  return dy + dx + (Math.PI - 4) * r;
 }
 
 interface ServiceTreeEdgesProps {
@@ -76,11 +97,12 @@ interface ServiceTreeEdgesProps {
   /** Fixed pixel width; when omitted the parent element is measured. */
   width?: number;
   completedStepIds: ReadonlySet<string>;
+  activeNodeId?: string | null;
   levelGap: number;
   nodeBottomOffset: number;
   strokeWidth: number;
   dashPattern: string;
-  maxCurve?: number;
+  cornerRadius?: number;
   /** Small rivets on the connection points; ties edges to the cards. */
   showPorts?: boolean;
   className?: string;
@@ -93,11 +115,12 @@ export function ServiceTreeEdges({
   graphHeight,
   width: fixedWidth,
   completedStepIds,
+  activeNodeId = null,
   levelGap,
   nodeBottomOffset,
   strokeWidth,
   dashPattern,
-  maxCurve,
+  cornerRadius = DEFAULT_CORNER_RADIUS,
   showPorts = true,
   className = '',
   prefersReducedMotion,
@@ -129,9 +152,30 @@ export function ServiceTreeEdges({
   const useDrawMask = !prefersReducedMotion && drawnKey !== structureKey;
   const positionedById = new Map(nodes.map((item) => [item.node.id, item]));
   const groupEdgeCountByParent = new Map<string, number>();
+
+  const activeEdgeOrder = new Map<string, number>();
+  if (activeNodeId && positionedById.has(activeNodeId)) {
+    const chainKeys: string[] = [];
+    let cursorId: string | undefined = activeNodeId;
+    const seen = new Set<string>();
+    while (cursorId && !seen.has(cursorId)) {
+      seen.add(cursorId);
+      const current = positionedById.get(cursorId);
+      const parentId = current?.node.parentId;
+      if (!parentId || !positionedById.has(parentId)) break;
+      chainKeys.push(`${parentId}->${cursorId}`);
+      cursorId = parentId;
+    }
+    chainKeys.reverse();
+    chainKeys.forEach((edgeKey, idx) => {
+      activeEdgeOrder.set(edgeKey, idx);
+    });
+  }
+  const activeChainCount = activeEdgeOrder.size;
+
   const parentPorts = new Map<
     string,
-    { x: number; y: number; delay: number; hasCompleted: boolean }
+    { x: number; y: number; delay: number; hasCompleted: boolean; hasActive: boolean }
   >();
   const haloWidth = strokeWidth + 6;
   const maskStroke = haloWidth + 8;
@@ -149,6 +193,7 @@ export function ServiceTreeEdges({
             throw new Error(`Tree layout is missing parent "${parentId}".`);
           }
 
+          const edgeKey = `${parentId}->${positionedNode.node.id}`;
           const edgeStatus = getServiceEdgeStatus(
             parent.node,
             positionedNode.node,
@@ -160,7 +205,16 @@ export function ServiceTreeEdges({
           const startY =
             TREE_TOP_PADDING + parent.depth * levelGap + nodeBottomOffset;
           const endY = TREE_TOP_PADDING + positionedNode.depth * levelGap;
-          const pathD = buildEdgePath(startX, startY, endX, endY, maxCurve);
+          const pathD = buildEdgePath(startX, startY, endX, endY, cornerRadius);
+          const pathLength = getEdgePathLength(
+            startX,
+            startY,
+            endX,
+            endY,
+            cornerRadius,
+          );
+          const activeOrder = activeEdgeOrder.get(edgeKey) ?? -1;
+          const isActiveEdge = activeOrder >= 0;
 
           let edgeDelay = parent.depth * TREE_LEVEL_DELAY + TREE_EDGE_OFFSET;
           if (parent.node.kind === 'group') {
@@ -176,16 +230,25 @@ export function ServiceTreeEdges({
               y: startY,
               delay: edgeDelay,
               hasCompleted: isCompletedEdge,
+              hasActive: isActiveEdge,
             });
-          } else if (isCompletedEdge && !existingPort.hasCompleted) {
-            existingPort.hasCompleted = true;
+          } else {
+            if (isCompletedEdge && !existingPort.hasCompleted) {
+              existingPort.hasCompleted = true;
+            }
+            if (isActiveEdge && !existingPort.hasActive) {
+              existingPort.hasActive = true;
+            }
           }
 
           return [
             {
-              key: `${parentId}->${positionedNode.node.id}`,
+              key: edgeKey,
               pathD,
-              edgeStatus,
+              pathLength,
+              activeOrder,
+              isActiveEdge,
+              isCompletedEdge,
               edgeStyle,
               edgeDelay,
               endX,
@@ -247,59 +310,123 @@ export function ServiceTreeEdges({
         </defs>
       )}
 
-      {/* Pass 1 — under-glow for active branches. */}
+      {/* Pass 1 — base skeleton branches. */}
       <g>
-        {edges.map(({ key, pathD, edgeStyle }) =>
-          edgeStyle.edgeHalo ? (
-            <path
-              key={key}
-              d={pathD}
-              mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
-              stroke={edgeStyle.edgeHalo}
-              strokeWidth={haloWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-[stroke] duration-300"
-            />
-          ) : null,
-        )}
+        {edges.map(({ key, pathD, edgeStyle }) => (
+          <path
+            key={`base-${key}`}
+            d={pathD}
+            mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
+            stroke={BASE_EDGE_COLOR}
+            strokeWidth={strokeWidth}
+            strokeOpacity={edgeStyle.edgeDash ? 0.85 : 1}
+            strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
       </g>
 
-      {/* Pass 2 — ink lines; drawn after every halo so shared trunks stay crisp. */}
+      {/* Pass 2 — completed branches (animated teal-ink draw/retract). */}
       <g>
-        {edges.map(({ key, pathD, edgeStatus, edgeStyle }) => {
-          const isCompletedEdge = edgeStatus === 'completed';
+        {edges.map(({ key, pathD, pathLength, isCompletedEdge }) => (
+          <path
+            key={`completed-${key}`}
+            d={pathD}
+            mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
+            stroke="var(--teal-ink)"
+            strokeWidth={strokeWidth + 0.65}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{
+              strokeDasharray: `${pathLength} ${pathLength + 4}`,
+              strokeDashoffset: isCompletedEdge ? 0 : pathLength + 2,
+              transition: prefersReducedMotion
+                ? 'none'
+                : `stroke-dashoffset 400ms ${EDGE_DRAW_EASE}`,
+            }}
+          />
+        ))}
+      </g>
+
+      {/* Pass 3 — active hover/selected route beam from root to target node. */}
+      <g>
+        {edges.map(({ key, pathD, pathLength, activeOrder, isActiveEdge }) => {
+          const drawDuration = activeChainCount > 1 ? 280 : 400;
+          const drawDelay = isActiveEdge ? activeOrder * 130 : 0;
+          const beamTransition = prefersReducedMotion
+            ? 'none'
+            : `stroke-dashoffset ${isActiveEdge ? drawDuration : 260}ms ${EDGE_DRAW_EASE} ${drawDelay}ms`;
+          const beamStyle = {
+            strokeDasharray: `${pathLength} ${pathLength + 4}`,
+            strokeDashoffset: isActiveEdge ? 0 : pathLength + 2,
+            transition: beamTransition,
+          };
+
           return (
-            <path
-              key={key}
-              d={pathD}
+            <g
+              key={`active-${key}`}
               mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
-              stroke={edgeStyle.edge}
-              strokeWidth={isCompletedEdge ? strokeWidth + 0.75 : strokeWidth}
-              strokeOpacity={isCompletedEdge ? 1 : edgeStyle.edgeDash ? 0.22 : 0.32}
-              strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-[stroke,stroke-opacity,stroke-width] duration-300"
-            />
+            >
+              <path
+                d={pathD}
+                stroke={ACTIVE_EDGE_HALO}
+                strokeWidth={strokeWidth + 4.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={beamStyle}
+              />
+              <path
+                d={pathD}
+                stroke={ACTIVE_EDGE_COLOR}
+                strokeWidth={strokeWidth + 0.85}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={beamStyle}
+              />
+            </g>
           );
         })}
       </g>
 
       {showPorts &&
-        edges.map(({ key, endX, endY, edgeStatus, edgeStyle, edgeDelay }) => {
-          const isCompletedEdge = edgeStatus === 'completed';
-          return (
+        edges.map(
+          ({
+            key,
+            endX,
+            endY,
+            isActiveEdge,
+            isCompletedEdge,
+            edgeStyle,
+            edgeDelay,
+          }) => (
             <motion.circle
               key={`port-in-${key}`}
               cx={q(endX)}
               cy={q(endY)}
-              r={isCompletedEdge ? strokeWidth + 1.25 : strokeWidth + 0.75}
-              fill={edgeStyle.edgeDash ? 'var(--surface)' : 'var(--teal-ink)'}
-              fillOpacity={isCompletedEdge ? 1 : edgeStyle.edgeDash ? 1 : 0.55}
-              stroke="var(--teal-ink)"
-              strokeOpacity={isCompletedEdge ? 1 : 0.35}
+              r={
+                isActiveEdge
+                  ? strokeWidth + 1.4
+                  : isCompletedEdge
+                    ? strokeWidth + 1.25
+                    : strokeWidth + 0.75
+              }
+              fill={
+                isActiveEdge
+                  ? ACTIVE_EDGE_COLOR
+                  : isCompletedEdge
+                    ? 'var(--teal-ink)'
+                    : edgeStyle.edgeDash
+                      ? 'var(--surface)'
+                      : 'var(--teal-ink)'
+              }
+              fillOpacity={
+                isActiveEdge || isCompletedEdge || edgeStyle.edgeDash ? 1 : 0.55
+              }
+              stroke={isActiveEdge ? ACTIVE_EDGE_COLOR : 'var(--teal-ink)'}
+              strokeOpacity={isActiveEdge || isCompletedEdge ? 1 : 0.35}
               strokeWidth={1}
+              className="transition-[fill,stroke,fill-opacity,stroke-opacity] duration-300"
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{
@@ -307,8 +434,8 @@ export function ServiceTreeEdges({
                 delay: prefersReducedMotion ? 0 : edgeDelay + TREE_EDGE_DURATION * 0.8,
               }}
             />
-          );
-        })}
+          ),
+        )}
 
       {showPorts &&
         Array.from(parentPorts.entries()).map(([parentId, port]) => (
@@ -318,9 +445,10 @@ export function ServiceTreeEdges({
             cy={q(port.y)}
             r={strokeWidth + 1.25}
             fill="var(--surface)"
-            stroke="var(--teal-ink)"
-            strokeOpacity={port.hasCompleted ? 0.9 : 0.35}
-            strokeWidth={port.hasCompleted ? 1.5 : 1.25}
+            stroke={port.hasActive ? ACTIVE_EDGE_COLOR : 'var(--teal-ink)'}
+            strokeOpacity={port.hasActive ? 1 : port.hasCompleted ? 0.9 : 0.35}
+            strokeWidth={port.hasActive ? 1.75 : port.hasCompleted ? 1.5 : 1.25}
+            className="transition-[stroke,stroke-opacity,stroke-width] duration-300"
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{

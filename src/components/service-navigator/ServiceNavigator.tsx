@@ -485,7 +485,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       ) : (
         <>
           {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
-          <div className="hidden w-full md:flex md:items-stretch md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
+          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
             <DesktopSidebar
               categories={categories}
               selectedCategoryId={selectedCategoryId}
@@ -530,6 +530,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                   category={selectedSubcategory}
                   layout={treeLayout}
                   completedStepIds={completedStepIds}
+                  selectedNodeId={selectedNodeId}
                   expandedGroupId={expandedGroupId}
                   groupStats={groupStats}
                   onSelectNode={handleSelectNode}

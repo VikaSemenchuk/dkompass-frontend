@@ -357,7 +357,7 @@ export function DesktopSidebar({
       initial={false}
       animate={{ width: isExpanded ? expandedWidth : COLLAPSED_WIDTH }}
       transition={sidebarTransition}
-      className="sticky top-[230px] z-[35] shrink-0 self-start"
+      className="sticky top-[88px] z-[35] shrink-0 self-start"
     >
       {/* Protruding circular toggle button */}
       <button

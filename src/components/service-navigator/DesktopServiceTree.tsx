@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
@@ -22,6 +23,7 @@ interface DesktopServiceTreeProps {
   category: ServiceCategory | ServiceSubcategory;
   layout: ServiceTreeLayout;
   completedStepIds: ReadonlySet<string>;
+  selectedNodeId?: string | null;
   expandedGroupId?: string | null;
   groupStats?: ReadonlyMap<string, { total: number; completed: number }>;
   onSelectNode: (nodeId: string) => void;
@@ -31,11 +33,14 @@ export function DesktopServiceTree({
   category,
   layout,
   completedStepIds,
+  selectedNodeId,
   expandedGroupId,
   groupStats,
   onSelectNode,
 }: DesktopServiceTreeProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const activeNodeId = hoveredNodeId ?? selectedNodeId ?? expandedGroupId ?? null;
   const isDenseTree = layout.leafCount > 6;
   const hasGroups = layout.nodes.some((item) => item.node.kind === 'group');
   const depthTwoOrder = new Map(
@@ -71,11 +76,12 @@ export function DesktopServiceTree({
             leafCount={layout.leafCount}
             graphHeight={graphHeight}
             completedStepIds={completedStepIds}
+            activeNodeId={activeNodeId}
             levelGap={TREE_LEVEL_GAP}
             nodeBottomOffset={TREE_CARD_HEIGHT}
             strokeWidth={1.5}
             dashPattern="4 6"
-            maxCurve={42}
+            cornerRadius={14}
             className="z-20"
             prefersReducedMotion={prefersReducedMotion}
           />
@@ -130,6 +136,18 @@ export function DesktopServiceTree({
                   <button
                     type="button"
                     onClick={() => onSelectNode(node.id)}
+                    onMouseEnter={() => setHoveredNodeId(node.id)}
+                    onMouseLeave={() =>
+                      setHoveredNodeId((current) =>
+                        current === node.id ? null : current,
+                      )
+                    }
+                    onFocus={() => setHoveredNodeId(node.id)}
+                    onBlur={() =>
+                      setHoveredNodeId((current) =>
+                        current === node.id ? null : current,
+                      )
+                    }
                     aria-expanded={isGroup ? isGroupExpanded : undefined}
                     aria-label={
                       isGroup
