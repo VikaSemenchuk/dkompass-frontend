@@ -55,6 +55,8 @@ function formatFetchedAt(value?: string): string | null {
 }
 
 const OVERLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const SLIDE_ENTER_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
+const SLIDE_EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
 export function ServiceDetailsOverlay({
   categoryTitle,
@@ -70,6 +72,7 @@ export function ServiceDetailsOverlay({
   onToggleCompleted,
 }: ServiceDetailsOverlayProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
   const constraintsRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const resizeCleanupRef = useRef<(() => void) | null>(null);
@@ -77,6 +80,8 @@ export function ServiceDetailsOverlay({
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
   const prefersReducedMotion = useReducedMotion();
+  const [hostWidth, setHostWidth] = useState(0);
+  const [lastDragX, setLastDragX] = useState(0);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
@@ -118,12 +123,13 @@ export function ServiceDetailsOverlay({
     const padding = 20;
     const viewportCapH = Math.floor(window.innerHeight - 96);
     const viewportMaxW = Math.floor(window.innerWidth * 0.85);
-    const containerRect = constraintsRef.current?.getBoundingClientRect();
-    const containerW = constraintsRef.current
-      ? constraintsRef.current.clientWidth - padding * 2
+    const hostEl = constraintsRef.current ?? measureRef.current;
+    const containerRect = hostEl?.getBoundingClientRect();
+    const containerW = hostEl
+      ? hostEl.clientWidth - padding * 2
       : viewportMaxW;
-    const containerH = constraintsRef.current
-      ? constraintsRef.current.clientHeight - padding * 2
+    const containerH = hostEl
+      ? hostEl.clientHeight - padding * 2
       : viewportCapH;
 
     const restingTop = containerRect
@@ -153,11 +159,12 @@ export function ServiceDetailsOverlay({
   const getFullContainerSize = () => {
     const padding = 20;
     const { minW, minH, maxH } = getSizeBounds();
-    const containerW = constraintsRef.current
-      ? constraintsRef.current.clientWidth - padding * 2
+    const hostEl = constraintsRef.current ?? measureRef.current;
+    const containerW = hostEl
+      ? hostEl.clientWidth - padding * 2
       : Math.floor(window.innerWidth * 0.85);
-    const containerH = constraintsRef.current
-      ? constraintsRef.current.clientHeight - padding * 2
+    const containerH = hostEl
+      ? hostEl.clientHeight - padding * 2
       : Math.floor(window.innerHeight * 0.9);
     return {
       width: Math.max(minW, Math.round(containerW * 0.7)),
@@ -165,17 +172,49 @@ export function ServiceDetailsOverlay({
     };
   };
 
+  useEffect(() => {
+    if (isMobile) return;
+    const el = measureRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      setHostWidth(el.clientWidth);
+    };
+
+    const frameId = requestAnimationFrame(updateWidth);
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => {
+        cancelAnimationFrame(frameId);
+        observer.disconnect();
+      };
+    }
+
+    window.addEventListener('resize', updateWidth);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, [isMobile, contained]);
+
   useLayoutEffect(() => {
     resizeCleanupRef.current?.();
     resizeCleanupRef.current = null;
-    setIsExpanded(false);
-    setIsResizing(false);
-    setIsAnimatingSize(false);
-    dragY.set(0);
-    if (!node || isMobile) {
+    if (isMobile) {
+      setIsExpanded(false);
+      setIsResizing(false);
+      setIsAnimatingSize(false);
       setSize(null);
       return;
     }
+    if (!node) return;
+    setIsExpanded(false);
+    setIsResizing(false);
+    setIsAnimatingSize(false);
+    setLastDragX(0);
+    dragX.set(0);
+    dragY.set(0);
     setSize(getDefaultSize());
   }, [node?.id, isMobile]);
 
@@ -197,12 +236,13 @@ export function ServiceDetailsOverlay({
   }, [node?.id, size?.width, size?.height, isMobile]);
 
   useEffect(() => {
-    if (node) closeButtonRef.current?.focus();
+    if (node) closeButtonRef.current?.focus({ preventScroll: true });
   }, [node, isMobile]);
 
   const handleToggleExpand = () => {
     if (isMobile) return;
     setIsAnimatingSize(true);
+    setLastDragX(0);
 
     const resetDuration = prefersReducedMotion ? 0 : 0.25;
     animate(dragX, 0, { duration: resetDuration, ease: OVERLAY_EASE });
@@ -269,120 +309,176 @@ export function ServiceDetailsOverlay({
   const fetchedAtLabel =
     node?.kind === 'service' ? formatFetchedAt(node.fetchedAt) : null;
 
+  const fallbackViewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const containerW = hostWidth > 0 ? hostWidth : fallbackViewportW;
+  const panelW = size?.width ?? Math.min(720, Math.max(380, containerW - 40));
+  const enterOffsetX = Math.ceil((containerW + panelW) / 2) + 32;
+  const exitOffsetX = Math.max(
+    240,
+    enterOffsetX + (lastDragX < 0 ? Math.ceil(-lastDragX) : -Math.floor(lastDragX)),
+  );
+
   return (
-    <AnimatePresence>
-      {node && status && statusStyle && (
-        <motion.div
-          ref={constraintsRef}
-          key={isMobile ? 'mobile-service-details' : 'desktop-service-details'}
+    <>
+      {!isMobile && (
+        <div
+          ref={measureRef}
+          aria-hidden="true"
           className={
             contained
-              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-clip rounded-3xl px-5 py-5'
-              : 'fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:items-start md:justify-center md:px-6 md:pt-10'
+              ? 'pointer-events-none absolute inset-0'
+              : 'pointer-events-none fixed inset-0'
           }
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{
-            opacity: 0,
-            pointerEvents: 'none',
-            transition: {
-              duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.22,
-              ease: OVERLAY_EASE,
-            },
-          }}
-          transition={{
-            duration: prefersReducedMotion ? 0 : isMobile ? 0.18 : 0.4,
-            ease: OVERLAY_EASE,
-          }}
-        >
-          <motion.button
-            type="button"
-            aria-label="Close service details"
-            onClick={onClose}
-            initial={prefersReducedMotion || isMobile ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
+        />
+      )}
+      <AnimatePresence>
+        {node && status && statusStyle && (
+          <motion.div
+            ref={constraintsRef}
+            key={isMobile ? 'mobile-service-details' : 'desktop-service-details'}
+            className={
+              contained
+                ? 'absolute inset-0 z-30 flex items-start justify-center overflow-clip rounded-3xl px-5 py-5'
+                : 'fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:items-start md:justify-center md:px-6 md:pt-10'
+            }
+            initial={isMobile ? { opacity: 0 } : false}
+            animate={isMobile ? { opacity: 1 } : undefined}
             exit={
-              prefersReducedMotion || isMobile
-                ? undefined
-                : {
+              isMobile
+                ? {
                     opacity: 0,
                     pointerEvents: 'none',
-                    transition: { duration: 0.22, ease: OVERLAY_EASE },
+                    transition: {
+                      duration: prefersReducedMotion ? 0 : 0.18,
+                      ease: OVERLAY_EASE,
+                    },
                   }
-            }
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.4,
-              ease: OVERLAY_EASE,
-            }}
-            className={`absolute inset-0 cursor-pointer bg-emerald-ink/20 backdrop-blur-[3px] ${
-              contained ? 'rounded-3xl' : ''
-            }`}
-          />
-
-          <motion.section
-            ref={sectionRef}
-            key={isMobile ? 'mobile-panel' : `desktop-panel-${node.id}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="service-details-title"
-            drag={!isMobile}
-            dragControls={dragControls}
-            dragListener={false}
-            dragConstraints={dragConstraints}
-            dragElastic={0}
-            dragMomentum={false}
-            initial={
-              prefersReducedMotion
-                ? false
-                : isMobile
-                  ? { y: '100%' }
-                  : { x: 120, opacity: 0 }
-            }
-            animate={isMobile ? { y: 0 } : { x: 0, opacity: 1 }}
-            exit={
-              prefersReducedMotion
-                ? undefined
-                : isMobile
-                  ? { y: '100%' }
-                  : {
-                      x: 80,
-                      opacity: 0,
-                      pointerEvents: 'none',
-                      transition: { duration: 0.24, ease: OVERLAY_EASE },
-                    }
+                : {
+                    pointerEvents: 'none',
+                    transition: {
+                      duration: prefersReducedMotion ? 0 : 0.5,
+                      ease: SLIDE_EXIT_EASE,
+                    },
+                  }
             }
             transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : isMobile
-                  ? { type: 'spring', stiffness: 360, damping: 34 }
-                  : { duration: 0.55, ease: OVERLAY_EASE }
-            }
-            style={{
-              backfaceVisibility: 'hidden',
-              WebkitFontSmoothing: 'antialiased',
-              ...(!isMobile ? { x: dragX, y: dragY } : {}),
-              ...(!isMobile && size
-                ? {
-                    width: size.width,
-                    height: size.height,
-                    maxWidth: isExpanded ? '100%' : '85vw',
-                    maxHeight: isExpanded ? 'calc(100dvh - 96px)' : 'calc(100dvh - 110px)',
-                  }
-                : {}),
-            }}
-            className={
               isMobile
-                ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-x border-t border-teal-ink/15 bg-surface text-foreground shadow-[0_-8px_32px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent)]'
-                : `${contained ? 'sticky top-[80px]' : 'relative'} z-10 flex w-full flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface text-foreground shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent),0_24px_60px_-16px_color-mix(in_srgb,var(--emerald-ink)_18%,transparent)] ${
-                    size ? '' : 'h-[min(72dvh,calc(100%-40px))] max-h-[calc(100dvh-110px)] max-w-[min(720px,85vw)]'
-                  } ${
-                    isAnimatingSize && !isResizing && !prefersReducedMotion
-                      ? 'transition-[width,height] duration-300 ease-out'
-                      : ''
-                  }`
+                ? {
+                    duration: prefersReducedMotion ? 0 : 0.18,
+                    ease: OVERLAY_EASE,
+                  }
+                : undefined
             }
           >
+            <motion.button
+              type="button"
+              aria-label="Close service details"
+              onClick={onClose}
+              initial={prefersReducedMotion || isMobile ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={
+                prefersReducedMotion || isMobile
+                  ? undefined
+                  : {
+                      opacity: 0,
+                      pointerEvents: 'none',
+                      transition: { duration: 0.42, delay: 0.04, ease: SLIDE_EXIT_EASE },
+                    }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.32,
+                ease: OVERLAY_EASE,
+              }}
+              className={`absolute inset-0 cursor-pointer bg-emerald-ink/20 backdrop-blur-[3px] ${
+                contained ? 'rounded-3xl' : ''
+              }`}
+            />
+
+            <motion.div
+              key={isMobile ? 'mobile-slide-wrapper' : `desktop-slide-${node.id}`}
+              initial={
+                isMobile || prefersReducedMotion ? false : { x: enterOffsetX }
+              }
+              animate={isMobile ? undefined : { x: 0 }}
+              exit={
+                isMobile || prefersReducedMotion
+                  ? undefined
+                  : {
+                      x: exitOffsetX,
+                      pointerEvents: 'none',
+                      transition: { duration: 0.5, ease: SLIDE_EXIT_EASE },
+                    }
+              }
+              transition={
+                isMobile
+                  ? undefined
+                  : prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.85, delay: 0.06, ease: SLIDE_ENTER_EASE }
+              }
+              style={!isMobile ? { willChange: 'transform' } : undefined}
+              className={
+                isMobile
+                  ? 'relative z-10 flex w-full justify-center'
+                  : `${contained ? 'sticky top-[80px]' : 'relative'} z-10 max-w-full`
+              }
+            >
+              <motion.section
+                ref={sectionRef}
+                key={isMobile ? 'mobile-panel' : `desktop-panel-${node.id}`}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="service-details-title"
+                drag={!isMobile}
+                dragControls={dragControls}
+                dragListener={false}
+                dragConstraints={dragConstraints}
+                dragElastic={0}
+                dragMomentum={false}
+                onDragEnd={!isMobile ? () => setLastDragX(dragX.get()) : undefined}
+                initial={
+                  isMobile && !prefersReducedMotion
+                    ? { y: '100%' }
+                    : false
+                }
+                animate={isMobile ? { y: 0 } : undefined}
+                exit={
+                  isMobile && !prefersReducedMotion
+                    ? { y: '100%' }
+                    : undefined
+                }
+                transition={
+                  isMobile
+                    ? prefersReducedMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 360, damping: 34 }
+                    : undefined
+                }
+                style={{
+                  backfaceVisibility: 'hidden',
+                  WebkitFontSmoothing: 'antialiased',
+                  ...(!isMobile ? { x: dragX, y: dragY } : {}),
+                  ...(!isMobile && size
+                    ? {
+                        width: size.width,
+                        height: size.height,
+                        maxWidth: isExpanded ? '100%' : '85vw',
+                        maxHeight: isExpanded ? 'calc(100dvh - 96px)' : 'calc(100dvh - 110px)',
+                      }
+                    : {}),
+                }}
+                className={
+                  isMobile
+                    ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-x border-t border-teal-ink/15 bg-surface text-foreground shadow-[0_-8px_32px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent)]'
+                    : `relative z-10 flex w-full flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface text-foreground shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent),0_24px_60px_-16px_color-mix(in_srgb,var(--emerald-ink)_18%,transparent)] ${
+                        size ? '' : 'h-[min(72dvh,calc(100%-40px))] w-[min(720px,85vw)] max-h-[calc(100dvh-110px)]'
+                      } ${
+                        isAnimatingSize && !isResizing && !prefersReducedMotion
+                          ? 'transition-[width,height] duration-300 ease-out'
+                          : ''
+                      }`
+                }
+              >
             {isMobile && (
               <div className="flex justify-center bg-surface pt-3" aria-hidden="true">
                 <span className="h-1 w-10 rounded-full bg-teal-ink/20" />
@@ -672,10 +768,12 @@ export function ServiceDetailsOverlay({
                   />
                 </svg>
               </div>
-            )}
-          </motion.section>
-        </motion.div>
-      )}
-    </AnimatePresence>
+              )}
+              </motion.section>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
