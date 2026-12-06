@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Compass,
 } from 'lucide-react';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ServiceCategory, ServiceNode } from './serviceData';
 
 const COLLAPSED_WIDTH = 72;
@@ -63,6 +63,230 @@ export interface DesktopSidebarProps {
 
 const RING_RADIUS = 16.5;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+const TREE_PAD = 4;
+const TREE_ROW_HEIGHT = 36;
+const TREE_ROW_GAP = 2;
+const TREE_INDENT = 38;
+const TREE_TRUNK_X = 22;
+const TREE_END_X = 34;
+const TREE_RADIUS = 9;
+const TREE_DRAW_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+interface SubcategoryBranchedTreeProps {
+  subcategories: ServiceCategory['subcategories'];
+  selectedSubcategoryId: string | null;
+  expandedWidth: number;
+  prefersReducedMotion: boolean;
+  onSelectSubcategory: (subcategoryId: string) => void;
+  getSubcategoryCompleteCount: (nodes: readonly ServiceNode[]) => number;
+}
+
+function SubcategoryBranchedTree({
+  subcategories,
+  selectedSubcategoryId,
+  expandedWidth,
+  prefersReducedMotion,
+  onSelectSubcategory,
+  getSubcategoryCompleteCount,
+}: SubcategoryBranchedTreeProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [measured, setMeasured] = useState<{
+    height: number;
+    centers: number[];
+  } | null>(null);
+
+  useEffect(() => {
+    const containerEl = containerRef.current;
+    const listEl = listRef.current;
+    if (!containerEl || !listEl) return;
+
+    const measure = () => {
+      const nextCenters = Array.from(listEl.children).map((el) => {
+        const li = el as HTMLElement;
+        return li.offsetTop + li.offsetHeight / 2;
+      });
+      const nextHeight = containerEl.offsetHeight;
+      setMeasured((prev) => {
+        if (
+          prev &&
+          prev.height === nextHeight &&
+          prev.centers.length === nextCenters.length &&
+          prev.centers.every((val, idx) => val === nextCenters[idx])
+        ) {
+          return prev;
+        }
+        return { height: nextHeight, centers: nextCenters };
+      });
+    };
+
+    const frameId = requestAnimationFrame(measure);
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(listEl);
+      return () => {
+        cancelAnimationFrame(frameId);
+        observer.disconnect();
+      };
+    }
+
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', measure);
+    };
+  }, [subcategories, expandedWidth]);
+
+  const hasExactMeasure =
+    measured !== null && measured.centers.length === subcategories.length;
+
+  const centers = hasExactMeasure
+    ? measured.centers
+    : subcategories.map(
+        (_, k) =>
+          TREE_PAD + k * (TREE_ROW_HEIGHT + TREE_ROW_GAP) + TREE_ROW_HEIGHT / 2,
+      );
+
+  const bodyHeight = hasExactMeasure
+    ? measured.height
+    : TREE_PAD * 2 +
+      subcategories.length * TREE_ROW_HEIGHT +
+      Math.max(0, subcategories.length - 1) * TREE_ROW_GAP;
+
+  const lastIndex = subcategories.length - 1;
+  const lastY = centers[lastIndex] ?? 0;
+  const lastR = Math.min(TREE_RADIUS, Math.max(4, lastY - 2));
+  const trunkPath =
+    subcategories.length > 0
+      ? `M ${TREE_TRUNK_X} 0 V ${Math.max(0, lastY - lastR)}`
+      : '';
+
+  const branchPath = (k: number) => {
+    const y = centers[k];
+    const r = Math.min(TREE_RADIUS, Math.max(4, y - 2));
+    return `M ${TREE_TRUNK_X} ${y - r} A ${r} ${r} 0 0 0 ${TREE_TRUNK_X + r} ${y} H ${TREE_END_X}`;
+  };
+
+  const reachPath = (k: number) => {
+    const y = centers[k];
+    const r = Math.min(TREE_RADIUS, Math.max(4, y - 2));
+    return `M ${TREE_TRUNK_X} 0 V ${y - r} A ${r} ${r} 0 0 0 ${TREE_TRUNK_X + r} ${y} H ${TREE_END_X}`;
+  };
+
+  const reachLength = (k: number) => {
+    const y = centers[k];
+    const r = Math.min(TREE_RADIUS, Math.max(4, y - 2));
+    return y - r + (Math.PI * r) / 2 + (TREE_END_X - TREE_TRUNK_X - r);
+  };
+
+  return (
+    <div style={{ width: expandedWidth - 26 }} className="overflow-hidden">
+      <div ref={containerRef} className="relative mb-1.5 mt-1 pl-[38px]">
+        <svg
+          className="pointer-events-none absolute left-0 top-0"
+          width={TREE_INDENT}
+          height={bodyHeight}
+          viewBox={`0 0 ${TREE_INDENT} ${bodyHeight}`}
+          aria-hidden="true"
+        >
+          {trunkPath && (
+            <path
+              d={trunkPath}
+              fill="none"
+              stroke="color-mix(in srgb, var(--teal-ink) 18%, transparent)"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          {subcategories.map((subcategory, k) => (
+            <path
+              key={`base-${subcategory.id}`}
+              d={branchPath(k)}
+              fill="none"
+              stroke="color-mix(in srgb, var(--teal-ink) 18%, transparent)"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
+          {subcategories.map((subcategory, k) => {
+            const isActive = selectedSubcategoryId === subcategory.id;
+            const len = reachLength(k);
+            return (
+              <path
+                key={`reach-${subcategory.id}`}
+                d={reachPath(k)}
+                fill="none"
+                stroke="var(--teal-ink)"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{
+                  strokeDasharray: `${len} ${len + 4}`,
+                  strokeDashoffset: isActive ? 0 : len + 2,
+                  transition: prefersReducedMotion
+                    ? 'none'
+                    : `stroke-dashoffset 400ms ${TREE_DRAW_EASE}`,
+                }}
+              />
+            );
+          })}
+        </svg>
+
+        <ul ref={listRef} className="flex flex-col gap-0.5 py-1">
+          {subcategories.map((subcategory) => {
+            const activeSub = selectedSubcategoryId === subcategory.id;
+            const completedCount = getSubcategoryCompleteCount(
+              subcategory.nodes,
+            );
+            const isSubDone =
+              subcategory.serviceCount > 0 &&
+              completedCount === subcategory.serviceCount;
+            const dotClass = isSubDone
+              ? 'bg-teal-ink'
+              : completedCount > 0 || activeSub
+                ? 'bg-peach'
+                : 'bg-teal-ink/25';
+
+            return (
+              <li key={subcategory.id} className="relative">
+                <button
+                  type="button"
+                  onClick={() => onSelectSubcategory(subcategory.id)}
+                  aria-pressed={activeSub}
+                  className={`flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                    activeSub
+                      ? 'bg-background/25 font-semibold text-emerald-ink'
+                      : 'font-medium text-foreground/75 hover:bg-background-soft hover:text-emerald-ink'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`}
+                  />
+                  <span className="min-w-0 flex-1 text-[13px] leading-snug">
+                    {subcategory.title}
+                  </span>
+                  <span
+                    className={`shrink-0 whitespace-nowrap text-[11px] font-medium tabular-nums ${
+                      activeSub || isSubDone
+                        ? 'text-teal-ink'
+                        : 'text-foreground/50'
+                    }`}
+                  >
+                    {completedCount}/{subcategory.serviceCount}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function DesktopSidebar({
   categories,
@@ -363,63 +587,16 @@ export function DesktopSidebar({
                         }
                         className="overflow-hidden"
                       >
-                        <div style={{ width: expandedWidth - 26 }}>
-                          <ul className="mb-1.5 ml-[22px] mt-1 flex flex-col gap-0.5 border-l border-teal-ink/15 pl-3.5">
-                            {category.subcategories.map((subcategory) => {
-                              const activeSub =
-                                selectedSubcategoryId === subcategory.id;
-                              const completedCount = getSubcategoryCompleteCount(
-                                subcategory.nodes,
-                              );
-                              const isSubDone =
-                                subcategory.serviceCount > 0 &&
-                                completedCount === subcategory.serviceCount;
-                              const dotClass = isSubDone
-                                ? 'bg-teal-ink'
-                                : completedCount > 0 || activeSub
-                                  ? 'bg-peach'
-                                  : 'bg-teal-ink/25';
-
-                              return (
-                                <li key={subcategory.id} className="relative">
-                                  <span
-                                    aria-hidden="true"
-                                    className="absolute -left-3.5 top-0 h-[18px] w-3 rounded-bl-md border-b border-l border-teal-ink/20"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onSelectSubcategory(subcategory.id)
-                                    }
-                                    aria-pressed={activeSub}
-                                    className={`flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                                      activeSub
-                                        ? 'bg-background/25 font-semibold text-emerald-ink'
-                                        : 'font-medium text-foreground/75 hover:bg-background-soft hover:text-emerald-ink'
-                                    }`}
-                                  >
-                                    <span
-                                      aria-hidden="true"
-                                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`}
-                                    />
-                                    <span className="min-w-0 flex-1 text-[13px] leading-snug">
-                                      {subcategory.title}
-                                    </span>
-                                    <span
-                                      className={`shrink-0 whitespace-nowrap text-[11px] font-medium tabular-nums ${
-                                        activeSub || isSubDone
-                                          ? 'text-teal-ink'
-                                          : 'text-foreground/50'
-                                      }`}
-                                    >
-                                      {completedCount}/{subcategory.serviceCount}
-                                    </span>
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
+                        <SubcategoryBranchedTree
+                          subcategories={category.subcategories}
+                          selectedSubcategoryId={selectedSubcategoryId}
+                          expandedWidth={expandedWidth}
+                          prefersReducedMotion={Boolean(prefersReducedMotion)}
+                          onSelectSubcategory={onSelectSubcategory}
+                          getSubcategoryCompleteCount={
+                            getSubcategoryCompleteCount
+                          }
+                        />
                       </motion.div>
                     )}
                   </AnimatePresence>
