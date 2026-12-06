@@ -135,9 +135,9 @@ export function ServiceDetailsOverlay({
     const visibleH = Math.floor(visibleBottom - restingTop);
 
     const maxAllowedH = Math.min(viewportCapH, containerH, visibleH);
-    const minW = Math.min(340, Math.max(280, containerW));
+    const minW = Math.min(380, Math.max(280, containerW));
     const maxW = Math.max(minW, Math.min(viewportMaxW, containerW));
-    const minH = Math.min(300, Math.max(240, maxAllowedH));
+    const minH = Math.min(320, Math.max(240, maxAllowedH));
     const maxH = Math.max(minH, maxAllowedH);
     return { minW, maxW, minH, maxH };
   };
@@ -145,8 +145,8 @@ export function ServiceDetailsOverlay({
   const getDefaultSize = () => {
     const { minW, maxW, minH, maxH } = getSizeBounds();
     return {
-      width: Math.max(minW, Math.min(504, maxW)),
-      height: Math.max(minH, Math.min(440, Math.floor(window.innerHeight * 0.52), maxH)),
+      width: Math.max(minW, Math.min(720, maxW)),
+      height: Math.max(minH, Math.min(620, Math.floor(window.innerHeight * 0.72), maxH)),
     };
   };
 
@@ -156,9 +156,12 @@ export function ServiceDetailsOverlay({
     const containerW = constraintsRef.current
       ? constraintsRef.current.clientWidth - padding * 2
       : Math.floor(window.innerWidth * 0.85);
+    const containerH = constraintsRef.current
+      ? constraintsRef.current.clientHeight - padding * 2
+      : Math.floor(window.innerHeight * 0.9);
     return {
-      width: Math.max(minW, containerW),
-      height: Math.max(minH, maxH),
+      width: Math.max(minW, Math.round(containerW * 0.7)),
+      height: Math.max(minH, Math.min(maxH, Math.round(Math.min(containerH, window.innerHeight - 96) * 0.7))),
     };
   };
 
@@ -372,7 +375,7 @@ export function ServiceDetailsOverlay({
               isMobile
                 ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-x border-t border-teal-ink/15 bg-surface text-foreground shadow-[0_-8px_32px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent)]'
                 : `${contained ? 'sticky top-[80px]' : 'relative'} z-10 flex w-full flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface text-foreground shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent),0_24px_60px_-16px_color-mix(in_srgb,var(--emerald-ink)_18%,transparent)] ${
-                    size ? '' : 'h-[min(52dvh,440px,calc(100%-40px))] max-h-[calc(100dvh-110px)] max-w-[min(504px,85vw)]'
+                    size ? '' : 'h-[min(72dvh,calc(100%-40px))] max-h-[calc(100dvh-110px)] max-w-[min(720px,85vw)]'
                   } ${
                     isAnimatingSize && !isResizing && !prefersReducedMotion
                       ? 'transition-[width,height] duration-300 ease-out'
