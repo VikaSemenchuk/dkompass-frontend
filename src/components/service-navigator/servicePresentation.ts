@@ -1,22 +1,16 @@
 import type { ServiceNode, ServiceStatus } from './serviceData';
 
 /**
- * Visual language per status — built exclusively on the tokens in index.css.
- * Status is never conveyed by colour alone: every state also differs in
- * surface treatment (filled / tinted / dashed outline) and carries a label.
- *
- *  completed   → solid teal-ink slab, mint accents, emerald-ink hard shadow
- *  in_progress → mint (brand) slab with teal-ink outline — the focal state
- *  attention   → amber slab with teal-ink outline
- *  pending     → white card with a dashed teal-ink outline, faint shadow
+ * Calm, airy visual language per status — built exclusively on index.css tokens.
+ * Status is communicated via surface tint, icon badge, and label (never color alone).
  */
 export interface ServiceStatusStyle {
   label: string;
-  /** Status chip (cards, overlay, legend). */
+  /** Status chip (cards, overlay). */
   chip: string;
   /** Solid swatch colour for dots and legend markers. */
   dot: string;
-  /** Desktop tree card surface (border, background, text, shadow colour). */
+  /** Desktop tree card surface (border, background, text, soft shadow). */
   card: string;
   cardIcon: string;
   cardTitle: string;
@@ -32,72 +26,67 @@ export interface ServiceStatusStyle {
   edgeHalo?: string;
 }
 
-const FAINT_INK_SHADOW =
-  '[--ink-shadow:color-mix(in_srgb,var(--teal-ink)_28%,transparent)]';
-
 export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = {
   completed: {
     label: 'Completed',
     chip: 'border-background bg-background text-emerald-ink',
     dot: 'bg-teal-ink',
-    card: 'border-teal-ink bg-teal-ink text-cream [--ink-shadow:var(--emerald-ink)]',
-    cardIcon: 'border-background bg-teal-ink text-background',
+    card: 'border-teal-ink bg-teal-ink text-surface shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent),0_12px_28px_-12px_color-mix(in_srgb,var(--emerald-ink)_28%,transparent)] hover:-translate-y-0.5 hover:bg-foreground hover:shadow-[0_6px_16px_color-mix(in_srgb,var(--emerald-ink)_16%,transparent),0_16px_34px_-14px_color-mix(in_srgb,var(--emerald-ink)_32%,transparent)]',
+    cardIcon: 'border-surface/20 bg-surface/10 text-surface',
     cardTitle: 'text-surface',
-    cardDescription: 'text-cream',
-    cardTrack: 'border-background bg-teal-ink',
+    cardDescription: 'text-surface/75',
+    cardTrack: 'bg-surface/20',
     cardFill: 'bg-background',
-    node: 'border-teal-ink bg-teal-ink text-background [--ink-shadow:var(--emerald-ink)]',
+    node: 'border-teal-ink bg-teal-ink text-surface shadow-[0_4px_16px_-4px_color-mix(in_srgb,var(--teal-ink)_30%,transparent)]',
     edge: 'var(--teal-ink)',
     edgeDash: false,
   },
   in_progress: {
     label: 'In progress',
-    chip: 'border-teal-ink bg-teal-ink text-background-soft',
+    chip: 'border-teal-ink/15 bg-background/35 text-emerald-ink',
     dot: 'bg-background',
-    card: 'border-teal-ink bg-background text-emerald-ink',
-    cardIcon: 'border-teal-ink bg-surface text-teal-ink',
+    card: 'border-teal-ink/20 bg-background/20 text-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_10px_28px_-12px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/35 hover:bg-background/25',
+    cardIcon: 'border-teal-ink/15 bg-surface text-teal-ink',
     cardTitle: 'text-emerald-ink',
-    cardDescription: 'text-foreground',
-    cardTrack: 'border-teal-ink bg-surface',
+    cardDescription: 'text-foreground/75',
+    cardTrack: 'bg-teal-ink/12',
     cardFill: 'bg-teal-ink',
-    node: 'border-teal-ink bg-background text-emerald-ink',
+    node: 'border-teal-ink/25 bg-background/30 text-emerald-ink shadow-[0_4px_16px_-4px_color-mix(in_srgb,var(--teal-ink)_20%,transparent)]',
     edge: 'var(--teal-ink)',
     edgeDash: false,
-    edgeHalo: 'var(--background)',
   },
   attention_required: {
     label: 'Action needed',
-    chip: 'border-teal-ink bg-amber-pill text-emerald-ink',
-    dot: 'bg-amber-pill',
-    card: 'border-teal-ink bg-amber-soft text-emerald-ink',
-    cardIcon: 'border-teal-ink bg-surface text-emerald-ink',
+    chip: 'border-teal-ink/15 bg-amber-soft/60 text-emerald-ink',
+    dot: 'bg-peach',
+    card: 'border-teal-ink/15 bg-amber-soft/30 text-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/30',
+    cardIcon: 'border-teal-ink/10 bg-surface text-teal-ink',
     cardTitle: 'text-emerald-ink',
-    cardDescription: 'text-foreground',
-    cardTrack: 'border-teal-ink bg-surface',
+    cardDescription: 'text-foreground/75',
+    cardTrack: 'bg-teal-ink/10',
     cardFill: 'bg-teal-ink',
-    node: 'border-teal-ink bg-amber-pill text-emerald-ink',
+    node: 'border-teal-ink/20 bg-amber-soft/50 text-emerald-ink shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]',
     edge: 'var(--teal-ink)',
     edgeDash: false,
-    edgeHalo: 'var(--amber-pill)',
   },
   pending: {
     label: 'Up next',
-    chip: 'border-dashed border-teal-ink bg-surface text-teal-ink',
-    dot: 'bg-surface',
-    card: `border-dashed border-teal-ink bg-surface text-foreground ${FAINT_INK_SHADOW}`,
-    cardIcon: 'border-teal-ink bg-background-soft text-teal-ink',
-    cardTitle: 'text-emerald-ink',
-    cardDescription: 'text-teal-ink',
-    cardTrack: 'border-teal-ink bg-background-soft',
-    cardFill: 'bg-teal-ink',
-    node: `border-dashed border-teal-ink bg-surface text-teal-ink ${FAINT_INK_SHADOW}`,
+    chip: 'border-teal-ink/10 bg-background-soft text-foreground/60',
+    dot: 'bg-teal-ink/25',
+    card: 'border-teal-ink/10 bg-surface/80 text-foreground/65 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_3%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/25 hover:bg-surface',
+    cardIcon: 'border-teal-ink/10 bg-background-soft text-foreground/50',
+    cardTitle: 'text-foreground/80',
+    cardDescription: 'text-foreground/55',
+    cardTrack: 'bg-teal-ink/10',
+    cardFill: 'bg-teal-ink/60',
+    node: 'border-teal-ink/15 bg-surface/90 text-foreground/55 shadow-[0_2px_10px_-4px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]',
     edge: 'var(--teal-ink)',
     edgeDash: true,
   },
 };
 
-/** Shared icon contract: one family (lucide), one optical stroke, three sizes. */
-export const ICON_STROKE = { strokeWidth: 2, absoluteStrokeWidth: true } as const;
+/** Shared icon contract: one family (lucide), thin consistent optical stroke, three sizes. */
+export const ICON_STROKE = { strokeWidth: 1.75, absoluteStrokeWidth: true } as const;
 export const ICON_SIZE = { sm: 16, md: 20, lg: 24 } as const;
 
 export function getServiceStatus(

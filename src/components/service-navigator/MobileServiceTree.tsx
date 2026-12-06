@@ -20,7 +20,7 @@ import { getTreeNodeMotionProps, ServiceTreeEdges } from './ServiceTreeEdges';
 import type { ServiceTreeLayout } from './treeLayout';
 import { getLeafCenter, TREE_TOP_PADDING } from './treeLayout';
 
-/** Round node button (stays ≥ 44px on screen at the minimum fitted scale). */
+/** Round node button (stays >= 44px on screen at the minimum fitted scale). */
 const MOBILE_BUTTON_SIZE = 64;
 /** Button + gap + two label lines — edges start below the label, never through it. */
 const MOBILE_NODE_BLOCK = MOBILE_BUTTON_SIZE + 8 + 34;
@@ -38,7 +38,7 @@ interface MobileServiceTreeProps {
 }
 
 const controlButton =
-  'flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-emerald-ink transition-colors duration-150 hover:bg-background active:bg-acid-yellow focus-ink';
+  'flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-emerald-ink transition-colors duration-150 hover:bg-background-soft active:bg-background/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
 
 export function MobileServiceTree({
   category,
@@ -111,7 +111,7 @@ export function MobileServiceTree({
       ref={containerRef}
       role="region"
       aria-label={`${category.title} interactive service map`}
-      className="relative h-[64dvh] min-h-[420px] max-h-[620px] w-full touch-none overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-background-soft"
+      className="relative h-[64dvh] min-h-[420px] max-h-[620px] w-full touch-none overflow-hidden rounded-[var(--radius-card)] border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]"
       style={{ touchAction: 'none' }}
     >
       <TransformWrapper
@@ -146,8 +146,8 @@ export function MobileServiceTree({
                   completedStepIds={completedStepIds}
                   levelGap={MOBILE_LEVEL_GAP}
                   nodeBottomOffset={MOBILE_NODE_BLOCK}
-                  strokeWidth={3}
-                  dashPattern="6 9"
+                  strokeWidth={1.75}
+                  dashPattern="4 6"
                   className="z-20"
                   prefersReducedMotion={prefersReducedMotion}
                 />
@@ -175,27 +175,27 @@ export function MobileServiceTree({
                         onClick={() => onSelectNode(node.id)}
                         aria-label={`${node.title}. ${statusStyle.label}`}
                         aria-current={isNext ? 'step' : undefined}
-                        className={`relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border-[2.5px] press-ink-sm focus-ink ${statusStyle.node}`}
+                        className={`relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.node}`}
                       >
                         <Icon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
                         {status === 'completed' && (
-                          <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-teal-ink bg-background text-emerald-ink">
-                            <Check size={14} strokeWidth={3} absoluteStrokeWidth aria-hidden="true" />
+                          <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink bg-surface text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                            <Check size={13} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
                           </span>
                         )}
                         {status === 'attention_required' && (
-                          <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-teal-ink bg-surface text-emerald-ink">
-                            <AlertTriangle size={14} {...ICON_STROKE} aria-hidden="true" />
+                          <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink/15 bg-amber-soft text-emerald-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                            <AlertTriangle size={13} {...ICON_STROKE} aria-hidden="true" />
                           </span>
                         )}
                         {isNext && (
-                          <span className="absolute -right-7 -top-2.5 whitespace-nowrap rounded-full border-2 border-teal-ink bg-acid-yellow px-2 py-px text-[10px] font-extrabold uppercase tracking-[0.1em] text-emerald-ink">
+                          <span className="absolute -right-6 -top-2 whitespace-nowrap rounded-full border border-teal-ink/15 bg-surface px-2 py-0.5 text-[10px] font-semibold text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
                             Next
                           </span>
                         )}
                       </button>
 
-                      <span className="mt-2 line-clamp-2 max-w-full px-1 text-xs font-extrabold leading-[1.35] text-emerald-ink">
+                      <span className="mt-2 line-clamp-2 max-w-full px-1 text-xs font-semibold leading-snug text-emerald-ink">
                         {getShortServiceTitle(node)}
                       </span>
                     </motion.div>
@@ -205,13 +205,13 @@ export function MobileServiceTree({
             </TransformComponent>
 
             <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
-              <span className="pointer-events-none hidden rounded-full border-2 border-teal-ink bg-surface px-3 py-1.5 text-xs font-bold text-teal-ink min-[380px]:inline-flex">
+              <span className="pointer-events-none hidden rounded-full border border-teal-ink/15 bg-surface/95 px-3 py-1.5 text-xs font-medium text-foreground/70 shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-sm min-[380px]:inline-flex">
                 Pinch · drag to explore
               </span>
               <div
                 role="group"
                 aria-label="Map zoom controls"
-                className="ml-auto flex items-center rounded-full border-2 border-teal-ink bg-surface p-0.5 shadow-ink-sm"
+                className="ml-auto flex items-center rounded-full border border-teal-ink/15 bg-surface/95 p-0.5 shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-sm"
               >
                 <button
                   type="button"
@@ -229,12 +229,12 @@ export function MobileServiceTree({
                 >
                   <Plus size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                 </button>
-                <span className="mx-0.5 h-6 w-0.5 rounded-full bg-teal-ink/25" aria-hidden="true" />
+                <span className="mx-0.5 h-5 w-px bg-teal-ink/15" aria-hidden="true" />
                 <button
                   type="button"
                   onClick={handleReset}
                   aria-label="Reset zoom"
-                  className={`${controlButton} text-xs font-extrabold uppercase tracking-[0.06em]`}
+                  className={`${controlButton} text-xs font-semibold`}
                 >
                   <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                   Fit

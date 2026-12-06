@@ -104,6 +104,7 @@ export function ServiceTreeEdges({
 }: ServiceTreeEdgesProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState(0);
+  const [drawnKey, setDrawnKey] = useState<string | null>(null);
   const treeMaskPrefix = `edge${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   useLayoutEffect(() => {
@@ -114,16 +115,24 @@ export function ServiceTreeEdges({
     if (typeof ResizeObserver === 'undefined') return;
     // contentRect reports layout size, unaffected by ancestor CSS transforms.
     const observer = new ResizeObserver(([entry]) => {
-      setMeasuredWidth(entry.contentRect.width);
+      const nextWidth = entry.contentRect.width;
+      setMeasuredWidth((current) =>
+        Math.abs(current - nextWidth) < 0.25 ? current : nextWidth,
+      );
     });
     observer.observe(parent);
     return () => observer.disconnect();
   }, [fixedWidth]);
 
   const width = fixedWidth ?? measuredWidth;
+  const structureKey = nodes.map((item) => item.node.id).join('|');
+  const useDrawMask = !prefersReducedMotion && drawnKey !== structureKey;
   const positionedById = new Map(nodes.map((item) => [item.node.id, item]));
   const groupEdgeCountByParent = new Map<string, number>();
-  const parentPorts = new Map<string, { x: number; y: number; delay: number }>();
+  const parentPorts = new Map<
+    string,
+    { x: number; y: number; delay: number; hasCompleted: boolean }
+  >();
   const haloWidth = strokeWidth + 6;
   const maskStroke = haloWidth + 8;
   const maskIdFor = (key: string) =>
@@ -159,14 +168,24 @@ export function ServiceTreeEdges({
             groupEdgeCountByParent.set(parentId, siblingIndex + 1);
             edgeDelay = 0.04 + siblingIndex * 0.09;
           }
-          if (!parentPorts.has(parentId)) {
-            parentPorts.set(parentId, { x: startX, y: startY, delay: edgeDelay });
+          const existingPort = parentPorts.get(parentId);
+          const isCompletedEdge = edgeStatus === 'completed';
+          if (!existingPort) {
+            parentPorts.set(parentId, {
+              x: startX,
+              y: startY,
+              delay: edgeDelay,
+              hasCompleted: isCompletedEdge,
+            });
+          } else if (isCompletedEdge && !existingPort.hasCompleted) {
+            existingPort.hasCompleted = true;
           }
 
           return [
             {
               key: `${parentId}->${positionedNode.node.id}`,
               pathD,
+              edgeStatus,
               edgeStyle,
               edgeDelay,
               endX,
@@ -175,6 +194,15 @@ export function ServiceTreeEdges({
           ];
         })
       : [];
+
+  let lastEdgeKey: string | null = null;
+  let maxEdgeDelay = -1;
+  for (const edge of edges) {
+    if (edge.edgeDelay >= maxEdgeDelay) {
+      maxEdgeDelay = edge.edgeDelay;
+      lastEdgeKey = edge.key;
+    }
+  }
 
   return (
     <svg
@@ -186,7 +214,7 @@ export function ServiceTreeEdges({
       fill="none"
       aria-hidden="true"
     >
-      {!prefersReducedMotion && (
+      {useDrawMask && edges.length > 0 && (
         <defs>
           {edges.map(({ key, pathD, edgeDelay }) => (
             <mask
@@ -207,6 +235,9 @@ export function ServiceTreeEdges({
                   delay: edgeDelay,
                   ease: TREE_EASE,
                 }}
+                onAnimationComplete={
+                  key === lastEdgeKey ? () => setDrawnKey(structureKey) : undefined
+                }
                 stroke="white"
                 strokeWidth={maskStroke}
                 strokeLinecap="round"
@@ -223,7 +254,7 @@ export function ServiceTreeEdges({
             <path
               key={key}
               d={pathD}
-              mask={prefersReducedMotion ? undefined : `url(#${maskIdFor(key)})`}
+              mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
               stroke={edgeStyle.edgeHalo}
               strokeWidth={haloWidth}
               strokeLinecap="round"
@@ -236,40 +267,48 @@ export function ServiceTreeEdges({
 
       {/* Pass 2 — ink lines; drawn after every halo so shared trunks stay crisp. */}
       <g>
-        {edges.map(({ key, pathD, edgeStyle }) => (
-          <path
-            key={key}
-            d={pathD}
-            mask={prefersReducedMotion ? undefined : `url(#${maskIdFor(key)})`}
-            stroke={edgeStyle.edge}
-            strokeWidth={strokeWidth}
-            strokeOpacity={edgeStyle.edgeDash ? 0.7 : 1}
-            strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="transition-[stroke,stroke-opacity] duration-300"
-          />
-        ))}
+        {edges.map(({ key, pathD, edgeStatus, edgeStyle }) => {
+          const isCompletedEdge = edgeStatus === 'completed';
+          return (
+            <path
+              key={key}
+              d={pathD}
+              mask={useDrawMask ? `url(#${maskIdFor(key)})` : undefined}
+              stroke={edgeStyle.edge}
+              strokeWidth={isCompletedEdge ? strokeWidth + 0.75 : strokeWidth}
+              strokeOpacity={isCompletedEdge ? 1 : edgeStyle.edgeDash ? 0.22 : 0.32}
+              strokeDasharray={edgeStyle.edgeDash ? dashPattern : undefined}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="transition-[stroke,stroke-opacity,stroke-width] duration-300"
+            />
+          );
+        })}
       </g>
 
       {showPorts &&
-        edges.map(({ key, endX, endY, edgeStyle, edgeDelay }) => (
-          <motion.circle
-            key={`port-in-${key}`}
-            cx={q(endX)}
-            cy={q(endY)}
-            r={strokeWidth + 1.5}
-            fill={edgeStyle.edgeDash ? 'var(--surface)' : 'var(--teal-ink)'}
-            stroke="var(--teal-ink)"
-            strokeWidth={1.5}
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.2,
-              delay: prefersReducedMotion ? 0 : edgeDelay + TREE_EDGE_DURATION * 0.8,
-            }}
-          />
-        ))}
+        edges.map(({ key, endX, endY, edgeStatus, edgeStyle, edgeDelay }) => {
+          const isCompletedEdge = edgeStatus === 'completed';
+          return (
+            <motion.circle
+              key={`port-in-${key}`}
+              cx={q(endX)}
+              cy={q(endY)}
+              r={isCompletedEdge ? strokeWidth + 1.25 : strokeWidth + 0.75}
+              fill={edgeStyle.edgeDash ? 'var(--surface)' : 'var(--teal-ink)'}
+              fillOpacity={isCompletedEdge ? 1 : edgeStyle.edgeDash ? 1 : 0.55}
+              stroke="var(--teal-ink)"
+              strokeOpacity={isCompletedEdge ? 1 : 0.35}
+              strokeWidth={1}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.2,
+                delay: prefersReducedMotion ? 0 : edgeDelay + TREE_EDGE_DURATION * 0.8,
+              }}
+            />
+          );
+        })}
 
       {showPorts &&
         Array.from(parentPorts.entries()).map(([parentId, port]) => (
@@ -277,10 +316,11 @@ export function ServiceTreeEdges({
             key={`port-out-${parentId}`}
             cx={q(port.x)}
             cy={q(port.y)}
-            r={strokeWidth + 2.5}
+            r={strokeWidth + 1.25}
             fill="var(--surface)"
             stroke="var(--teal-ink)"
-            strokeWidth={2}
+            strokeOpacity={port.hasCompleted ? 0.9 : 0.35}
+            strokeWidth={port.hasCompleted ? 1.5 : 1.25}
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{

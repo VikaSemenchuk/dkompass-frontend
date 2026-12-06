@@ -93,13 +93,13 @@ export function ServiceDetailsOverlay({
     const containerRect = constraintsRef.current.getBoundingClientRect();
     const panelWidth = size?.width ?? sectionRef.current.offsetWidth;
     const panelHeight = size?.height ?? sectionRef.current.offsetHeight;
-    const padding = 24;
+    const padding = 20;
 
     const horizontalTravel = Math.max(
       0,
       (containerRect.width - panelWidth) / 2 - padding,
     );
-    const restingTop = containerRect.top + padding;
+    const restingTop = Math.max(containerRect.top + padding, 80);
     const maxVisibleBottom = Math.min(containerRect.bottom, window.innerHeight);
     const verticalTravel = Math.max(
       0,
@@ -115,42 +115,50 @@ export function ServiceDetailsOverlay({
   };
 
   const getSizeBounds = () => {
+    const padding = 20;
+    const viewportCapH = Math.floor(window.innerHeight - 96);
     const viewportMaxW = Math.floor(window.innerWidth * 0.85);
-    const viewportMaxH = Math.floor(window.innerHeight * 0.9);
+    const containerRect = constraintsRef.current?.getBoundingClientRect();
     const containerW = constraintsRef.current
-      ? constraintsRef.current.clientWidth - 48
+      ? constraintsRef.current.clientWidth - padding * 2
       : viewportMaxW;
     const containerH = constraintsRef.current
-      ? constraintsRef.current.clientHeight - 48
-      : viewportMaxH;
-    const minW = Math.min(380, Math.max(280, containerW));
+      ? constraintsRef.current.clientHeight - padding * 2
+      : viewportCapH;
+
+    const restingTop = containerRect
+      ? Math.max(containerRect.top + padding, 80)
+      : 80;
+    const visibleBottom = containerRect
+      ? Math.min(containerRect.bottom - padding, window.innerHeight - padding)
+      : window.innerHeight - padding;
+    const visibleH = Math.floor(visibleBottom - restingTop);
+
+    const maxAllowedH = Math.min(viewportCapH, containerH, visibleH);
+    const minW = Math.min(340, Math.max(280, containerW));
     const maxW = Math.max(minW, Math.min(viewportMaxW, containerW));
-    const minH = Math.min(360, Math.max(240, containerH));
-    const maxH = Math.max(minH, Math.min(viewportMaxH, containerH));
+    const minH = Math.min(300, Math.max(240, maxAllowedH));
+    const maxH = Math.max(minH, maxAllowedH);
     return { minW, maxW, minH, maxH };
   };
 
   const getDefaultSize = () => {
     const { minW, maxW, minH, maxH } = getSizeBounds();
     return {
-      width: Math.max(minW, Math.min(720, maxW)),
-      height: Math.max(minH, Math.min(Math.floor(window.innerHeight * 0.8), maxH)),
+      width: Math.max(minW, Math.min(504, maxW)),
+      height: Math.max(minH, Math.min(440, Math.floor(window.innerHeight * 0.52), maxH)),
     };
   };
 
   const getFullContainerSize = () => {
-    const padding = 48;
-    const { minW, minH } = getSizeBounds();
+    const padding = 20;
+    const { minW, minH, maxH } = getSizeBounds();
     const containerW = constraintsRef.current
-      ? constraintsRef.current.clientWidth - padding
+      ? constraintsRef.current.clientWidth - padding * 2
       : Math.floor(window.innerWidth * 0.85);
-    const containerH = constraintsRef.current
-      ? constraintsRef.current.clientHeight - padding
-      : Math.floor(window.innerHeight * 0.9);
-    const viewportMaxH = Math.floor(window.innerHeight * 0.86);
     return {
       width: Math.max(minW, containerW),
-      height: Math.max(minH, Math.min(containerH, viewportMaxH)),
+      height: Math.max(minH, maxH),
     };
   };
 
@@ -257,12 +265,6 @@ export function ServiceDetailsOverlay({
   const documents = node ? getServiceDocuments(node, categoryDocuments) : [];
   const fetchedAtLabel =
     node?.kind === 'service' ? formatFetchedAt(node.fetchedAt) : null;
-  const statusDotClass =
-    status === 'completed'
-      ? 'bg-teal-ink'
-      : status === 'in_progress'
-        ? 'bg-background'
-        : (statusStyle?.dot ?? 'bg-surface');
 
   return (
     <AnimatePresence>
@@ -272,7 +274,7 @@ export function ServiceDetailsOverlay({
           key={isMobile ? 'mobile-service-details' : 'desktop-service-details'}
           className={
             contained
-              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-hidden rounded-[calc(var(--radius-card-lg)-2px)] px-6 py-6'
+              ? 'absolute inset-0 z-30 flex items-start justify-center overflow-clip rounded-3xl px-5 py-5'
               : 'fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:items-start md:justify-center md:px-6 md:pt-10'
           }
           initial={{ opacity: 0 }}
@@ -309,8 +311,8 @@ export function ServiceDetailsOverlay({
               duration: prefersReducedMotion ? 0 : 0.4,
               ease: OVERLAY_EASE,
             }}
-            className={`absolute inset-0 cursor-pointer bg-emerald-ink/35 backdrop-blur-[2px] ${
-              contained ? 'rounded-[calc(var(--radius-card-lg)-2px)]' : ''
+            className={`absolute inset-0 cursor-pointer bg-emerald-ink/20 backdrop-blur-[3px] ${
+              contained ? 'rounded-3xl' : ''
             }`}
           />
 
@@ -362,15 +364,15 @@ export function ServiceDetailsOverlay({
                     width: size.width,
                     height: size.height,
                     maxWidth: isExpanded ? '100%' : '85vw',
-                    maxHeight: isExpanded ? '100%' : '90vh',
+                    maxHeight: isExpanded ? 'calc(100dvh - 96px)' : 'calc(100dvh - 110px)',
                   }
                 : {}),
             }}
             className={
               isMobile
-                ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-[var(--radius-card-lg)] border-x-2 border-t-2 border-teal-ink bg-surface text-foreground shadow-[0_-6px_0_var(--teal-ink)]'
-                : `relative z-10 flex w-full flex-col overflow-hidden rounded-[var(--radius-card)] border-2 border-teal-ink bg-surface text-foreground shadow-ink-lg ${
-                    size ? '' : 'h-[min(80vh,calc(100%-48px))] max-w-[min(720px,85vw)]'
+                ? 'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-x border-t border-teal-ink/15 bg-surface text-foreground shadow-[0_-8px_32px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent)]'
+                : `${contained ? 'sticky top-[80px]' : 'relative'} z-10 flex w-full flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface text-foreground shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent),0_24px_60px_-16px_color-mix(in_srgb,var(--emerald-ink)_18%,transparent)] ${
+                    size ? '' : 'h-[min(52dvh,440px,calc(100%-40px))] max-h-[calc(100dvh-110px)] max-w-[min(504px,85vw)]'
                   } ${
                     isAnimatingSize && !isResizing && !prefersReducedMotion
                       ? 'transition-[width,height] duration-300 ease-out'
@@ -379,8 +381,8 @@ export function ServiceDetailsOverlay({
             }
           >
             {isMobile && (
-              <div className="flex justify-center bg-background-soft pt-3" aria-hidden="true">
-                <span className="h-1.5 w-12 rounded-full bg-teal-ink" />
+              <div className="flex justify-center bg-surface pt-3" aria-hidden="true">
+                <span className="h-1 w-10 rounded-full bg-teal-ink/20" />
               </div>
             )}
 
@@ -394,19 +396,19 @@ export function ServiceDetailsOverlay({
                   : undefined
               }
               style={!isMobile ? { touchAction: 'none' } : undefined}
-              className={`flex items-center justify-between gap-3 border-b-2 border-teal-ink bg-background-soft px-5 py-3.5 sm:px-6 ${
+              className={`flex shrink-0 items-center justify-between gap-3 border-b border-teal-ink/10 bg-surface px-5 py-4 sm:px-6 ${
                 !isMobile ? 'cursor-grab select-none active:cursor-grabbing' : ''
               }`}
             >
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink shadow-ink-sm">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                   <node.icon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold uppercase tracking-[0.16em] text-teal-ink">
+                  <p className="truncate text-xs font-medium text-foreground/55">
                     {categoryTitle}
                   </p>
-                  <p className="font-script-brutal mt-0.5 text-xl leading-none text-emerald-ink">
+                  <p className="mt-0.5 text-[13px] font-semibold text-emerald-ink">
                     Service details
                   </p>
                 </div>
@@ -417,7 +419,7 @@ export function ServiceDetailsOverlay({
                   size={ICON_SIZE.sm}
                   {...ICON_STROKE}
                   aria-hidden="true"
-                  className="hidden shrink-0 text-teal-ink/50 sm:block"
+                  className="hidden shrink-0 text-teal-ink/30 sm:block"
                 />
               )}
 
@@ -429,12 +431,12 @@ export function ServiceDetailsOverlay({
                     aria-pressed={isExpanded}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={handleToggleExpand}
-                    className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink press-ink-sm focus-ink hover:bg-acid-yellow hover:text-emerald-ink"
+                    className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink transition-all duration-150 hover:border-teal-ink/30 hover:bg-background-soft hover:text-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                   >
                     {isExpanded ? (
-                      <Minimize2 size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                      <Minimize2 size={15} {...ICON_STROKE} aria-hidden="true" />
                     ) : (
-                      <Maximize2 size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                      <Maximize2 size={15} {...ICON_STROKE} aria-hidden="true" />
                     )}
                   </button>
                 )}
@@ -444,25 +446,38 @@ export function ServiceDetailsOverlay({
                   aria-label="Close service details"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={onClose}
-                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-teal-ink bg-surface text-teal-ink press-ink-sm focus-ink hover:bg-peach hover:text-emerald-ink md:h-10 md:w-10"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink transition-all duration-150 hover:border-teal-ink/30 hover:bg-background-soft hover:text-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink md:h-9 md:w-9"
                 >
-                  <X size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
+                  <X size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                 </button>
               </div>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto scrollbar-ink bg-surface px-5 py-5 sm:px-6 sm:py-6">
-              <div className="max-w-[66ch]">
+            <div
+              className={`min-h-0 flex-1 overflow-y-auto scrollbar-ink bg-surface ${
+                isExpanded ? 'px-5 py-5 sm:px-8 sm:py-6' : 'px-5 py-5 sm:px-6 sm:py-6'
+              }`}
+            >
+              <div className="w-full max-w-none">
                 {node.kind === 'service' && (
                   <span
-                    className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em] ${statusStyle.chip}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusStyle.chip}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 rounded-full border border-teal-ink ${statusDotClass} ${
-                        status === 'in_progress' && !prefersReducedMotion ? 'animate-pulse' : ''
-                      }`}
-                    />
+                    {status === 'completed' ? (
+                      <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+                    ) : status === 'in_progress' ? (
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full bg-teal-ink ${
+                          prefersReducedMotion ? '' : 'animate-pulse'
+                        }`}
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
+                      />
+                    )}
                     {statusStyle.label}
                   </span>
                 )}
@@ -470,14 +485,14 @@ export function ServiceDetailsOverlay({
                 <h2
                   id="service-details-title"
                   className={`${
-                    node.kind === 'service' ? 'mt-4' : ''
-                  } font-display-brutal text-xl uppercase leading-[1.08] tracking-[-0.01em] text-teal-ink [text-wrap:balance] sm:text-2xl`}
+                    node.kind === 'service' ? 'mt-3.5' : ''
+                  } text-xl font-bold leading-snug tracking-[-0.02em] text-emerald-ink [text-wrap:balance] sm:text-2xl`}
                 >
                   {node.title}
                 </h2>
 
                 {node.details && (
-                  <p className="mt-3.5 text-[15px] font-semibold leading-[1.65] text-foreground sm:text-base">
+                  <p className="mt-3 text-[15px] font-normal leading-relaxed text-foreground/80">
                     {node.details}
                   </p>
                 )}
@@ -486,34 +501,34 @@ export function ServiceDetailsOverlay({
                   <div
                     aria-live="polite"
                     aria-busy="true"
-                    className="mt-6 space-y-3 rounded-[var(--radius-drawer)] border-2 border-dashed border-teal-ink/50 bg-background-soft p-4"
+                    className="mt-6 space-y-3 rounded-2xl border border-teal-ink/15 bg-background-soft p-4"
                   >
-                    <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-teal-ink">
+                    <p className="text-xs font-semibold text-teal-ink">
                       Details & Unterlagen werden geladen…
                     </p>
-                    <div className="h-4 w-3/4 animate-pulse rounded-full bg-teal-ink/15" />
-                    <div className="h-4 w-1/2 animate-pulse rounded-full bg-teal-ink/15" />
+                    <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-teal-ink/10" />
+                    <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-teal-ink/10" />
                   </div>
                 )}
 
                 {node.kind === 'service' && detailsError && !isLoadingDetails && (
                   <div
                     role="alert"
-                    className="mt-6 rounded-[var(--radius-drawer)] border-2 border-teal-ink bg-amber-soft p-4"
+                    className="mt-6 rounded-2xl border border-teal-ink/15 bg-amber-soft/40 p-4"
                   >
-                    <p className="text-sm font-extrabold text-emerald-ink">
+                    <p className="text-sm font-semibold text-emerald-ink">
                       Vollständige Details konnten nicht geladen werden.
                     </p>
-                    <p className="mt-1 text-xs font-semibold text-foreground">
+                    <p className="mt-1 text-xs font-normal text-foreground/75">
                       {detailsError}
                     </p>
                     {onRetryDetails && (
                       <button
                         type="button"
                         onClick={onRetryDetails}
-                        className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border-2 border-teal-ink bg-surface px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-emerald-ink press-ink-sm focus-ink hover:bg-acid-yellow"
+                        className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-teal-ink/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                       >
-                        <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                        <RotateCcw size={14} {...ICON_STROKE} aria-hidden="true" />
                         Erneut laden
                       </button>
                     )}
@@ -528,14 +543,14 @@ export function ServiceDetailsOverlay({
                         href={link.uri}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border-2 border-teal-ink bg-sky-pill px-4 py-3 text-sm font-extrabold text-emerald-ink press-ink-sm focus-ink hover:bg-acid-yellow"
+                        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-teal-ink/15 bg-background-soft px-4 py-3 text-sm font-semibold text-emerald-ink transition-all duration-150 hover:border-teal-ink/30 hover:bg-background/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                       >
                         <span className="truncate">{link.title}</span>
                         <ExternalLink
-                          size={ICON_SIZE.md}
+                          size={ICON_SIZE.sm}
                           {...ICON_STROKE}
                           aria-hidden="true"
-                          className="shrink-0"
+                          className="shrink-0 text-teal-ink"
                         />
                       </a>
                     ))}
@@ -543,13 +558,13 @@ export function ServiceDetailsOverlay({
                 )}
 
                 {documents.length > 0 && (
-                  <div className="mt-6 rounded-[var(--radius-drawer)] border-2 border-teal-ink bg-background-soft p-4 sm:p-5">
+                  <div className="mt-6 rounded-2xl border border-teal-ink/10 bg-background-soft/80 p-4 sm:p-5">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
-                        <FileText size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                      <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
+                        <FileText size={ICON_SIZE.sm} {...ICON_STROKE} className="text-teal-ink" aria-hidden="true" />
                         Erforderliche Unterlagen
                       </h3>
-                      <span className="rounded-full border-[1.5px] border-teal-ink bg-surface px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-emerald-ink">
+                      <span className="rounded-full border border-teal-ink/15 bg-surface px-2.5 py-0.5 text-xs font-semibold tabular-nums text-teal-ink">
                         {documents.length}
                       </span>
                     </div>
@@ -557,10 +572,10 @@ export function ServiceDetailsOverlay({
                       {documents.map((document) => (
                         <li
                           key={document}
-                          className="flex items-start gap-2.5 text-sm font-semibold leading-relaxed text-foreground"
+                          className="flex items-start gap-2.5 text-sm font-normal leading-relaxed text-foreground/80"
                         >
                           <span
-                            className="mt-2 h-2 w-2 shrink-0 rounded-full border-[1.5px] border-teal-ink bg-background"
+                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-ink/50"
                             aria-hidden="true"
                           />
                           <span>{document}</span>
@@ -571,13 +586,13 @@ export function ServiceDetailsOverlay({
                 )}
 
                 {node.extraSections && node.extraSections.length > 0 && (
-                  <div className="mt-6 space-y-4 border-t-2 border-teal-ink/20 pt-5">
+                  <div className="mt-6 space-y-4 border-t border-teal-ink/10 pt-5">
                     {node.extraSections.map((section) => (
                       <div key={section.title}>
-                        <h3 className="text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
+                        <h3 className="text-xs font-semibold tracking-[0.02em] text-emerald-ink">
                           {section.title}
                         </h3>
-                        <p className="mt-1.5 text-sm font-semibold leading-relaxed text-foreground">
+                        <p className="mt-1.5 text-sm font-normal leading-relaxed text-foreground/75">
                           {section.content}
                         </p>
                       </div>
@@ -586,15 +601,15 @@ export function ServiceDetailsOverlay({
                 )}
 
                 {node.intentExamples && node.intentExamples.length > 0 && (
-                  <div className="mt-6 border-t-2 border-teal-ink/20 pt-5">
-                    <h3 className="mb-3 text-xs font-extrabold uppercase tracking-[0.14em] text-teal-ink">
+                  <div className="mt-6 border-t border-teal-ink/10 pt-5">
+                    <h3 className="mb-3 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
                       Typische Fragen
                     </h3>
-                    <ul className="space-y-2.5">
+                    <ul className="space-y-2">
                       {node.intentExamples.map((example) => (
                         <li
                           key={example}
-                          className="rounded-xl border-[1.5px] border-teal-ink border-l-4 bg-background-soft px-3.5 py-2.5 text-sm font-semibold leading-snug text-emerald-ink"
+                          className="rounded-xl border border-teal-ink/10 bg-background-soft/80 px-3.5 py-2.5 text-sm font-normal leading-snug text-foreground/80"
                         >
                           „{example}“
                         </li>
@@ -604,7 +619,7 @@ export function ServiceDetailsOverlay({
                 )}
 
                 {fetchedAtLabel && (
-                  <p className="mt-6 border-t-2 border-teal-ink/15 pt-4 text-xs font-semibold text-teal-ink">
+                  <p className="mt-6 border-t border-teal-ink/10 pt-4 text-xs font-medium text-foreground/55">
                     Datenstand: {fetchedAtLabel}
                   </p>
                 )}
@@ -612,20 +627,20 @@ export function ServiceDetailsOverlay({
             </div>
 
             {node.kind === 'service' && (
-              <footer className="shrink-0 border-t-2 border-teal-ink bg-background-soft px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
+              <footer className="sticky bottom-0 z-10 shrink-0 border-t border-teal-ink/10 bg-surface px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4">
                 <button
                   type="button"
                   onClick={() => onToggleCompleted(node)}
-                  className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-teal-ink px-5 py-3 text-sm font-extrabold uppercase tracking-[0.06em] press-ink focus-ink ${
+                  className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
                     status === 'completed'
-                      ? 'bg-surface text-teal-ink hover:bg-peach hover:text-emerald-ink'
-                      : 'bg-background text-emerald-ink hover:bg-acid-yellow'
+                      ? 'border-teal-ink/15 bg-background-soft text-foreground/80 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink'
+                      : 'border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] hover:bg-emerald-ink'
                   }`}
                 >
                   {status === 'completed' ? (
                     <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                   ) : (
-                    <Check size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
+                    <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                   )}
                   {status === 'completed' ? 'Mark as not completed' : 'Mark as completed'}
                 </button>
@@ -638,7 +653,7 @@ export function ServiceDetailsOverlay({
                 aria-label="Resize service details window"
                 onPointerDown={handleResizePointerDown}
                 style={{ touchAction: 'none' }}
-                className="absolute bottom-0 right-0 z-20 flex h-7 w-7 cursor-nwse-resize items-end justify-end p-1.5 text-teal-ink/60 transition-colors hover:text-emerald-ink"
+                className="absolute bottom-1 right-1 z-20 flex h-6 w-6 cursor-nwse-resize items-end justify-end p-1 text-teal-ink/35 transition-colors hover:text-teal-ink"
               >
                 <svg
                   viewBox="0 0 12 12"
@@ -649,7 +664,7 @@ export function ServiceDetailsOverlay({
                   <path
                     d="M11 3L3 11M11 7L7 11"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="1.5"
                     strokeLinecap="round"
                   />
                 </svg>

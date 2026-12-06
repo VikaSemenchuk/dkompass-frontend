@@ -3,14 +3,14 @@
 import type { ServiceStatus } from './serviceData';
 import { SERVICE_STATUS_STYLES } from './servicePresentation';
 
-/** dkompass mascot mark — same drawing as the landing hero, token-coloured. */
+/** dkompass mascot mark — refined badge in soft mint + teal ink. */
 export function BrandMark({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`flex h-11 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-foreground bg-foreground text-background shadow-brutal ${className}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/35 text-teal-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] ${className}`}
       aria-hidden="true"
     >
-      <svg className="h-6 w-5" viewBox="0 0 24 32" fill="none">
+      <svg className="h-5 w-4" viewBox="0 0 24 32" fill="none">
         <rect x="3" y="3" width="18" height="26" rx="9" stroke="currentColor" strokeWidth="2" />
         <circle cx="9.5" cy="12" r="1.5" fill="currentColor" />
         <circle cx="14.5" cy="12" r="1.5" fill="currentColor" />
@@ -30,13 +30,13 @@ interface ProgressBarProps {
   fill?: string;
 }
 
-/** Ink-outlined progress meter with an accessible progressbar role. */
+/** Sleek thin progress meter with an accessible progressbar role. */
 export function ProgressBar({
   value,
   total,
   label,
   className = '',
-  track = 'border-teal-ink bg-surface',
+  track = 'bg-teal-ink/10',
   fill = 'bg-teal-ink',
 }: ProgressBarProps) {
   const percent = total > 0 ? Math.round((value / total) * 100) : 0;
@@ -47,7 +47,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={value}
-      className={`relative block h-2.5 overflow-hidden rounded-full border-[1.5px] ${track} ${className}`}
+      className={`relative block h-1 overflow-hidden rounded-full ${track} ${className}`}
     >
       <span
         className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${fill}`}
@@ -59,7 +59,7 @@ export function ProgressBar({
 
 const LEGEND_ORDER: readonly ServiceStatus[] = ['completed', 'in_progress', 'pending'];
 
-/** Legend that doubles as a live tally — shape + label, never colour alone. */
+/** Airy status capsules matching the sidebar aesthetic — shape + label + live tally. */
 export function StatusLegend({
   counts,
   className = '',
@@ -71,19 +71,26 @@ export function StatusLegend({
     <ul aria-label="Path status" className={`flex flex-wrap items-center gap-2 ${className}`}>
       {LEGEND_ORDER.map((status) => {
         const style = SERVICE_STATUS_STYLES[status];
+        const markerClass =
+          status === 'completed'
+            ? 'bg-teal-ink'
+            : status === 'in_progress'
+              ? 'bg-background ring-1 ring-teal-ink/30'
+              : 'bg-teal-ink/25';
+
         return (
           <li
             key={status}
-            className="inline-flex items-center gap-2 rounded-full border-2 border-teal-ink bg-surface py-1 pl-1 pr-3 text-xs font-extrabold uppercase tracking-[0.08em] text-emerald-ink"
+            className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]"
           >
             <span
               aria-hidden="true"
-              className={`h-5 w-5 rounded-full border-2 border-teal-ink ${style.dot} ${
-                status === 'pending' ? 'border-dashed' : ''
-              }`}
+              className={`h-2 w-2 rounded-full ${markerClass}`}
             />
-            {style.label}
-            <span className="tabular-nums text-teal-ink">{counts[status]}</span>
+            <span>{style.label}</span>
+            <span className="font-semibold tabular-nums text-emerald-ink">
+              {counts[status]}
+            </span>
           </li>
         );
       })}

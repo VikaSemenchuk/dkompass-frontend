@@ -73,8 +73,8 @@ export function DesktopServiceTree({
             completedStepIds={completedStepIds}
             levelGap={TREE_LEVEL_GAP}
             nodeBottomOffset={TREE_CARD_HEIGHT}
-            strokeWidth={2.5}
-            dashPattern="6 8"
+            strokeWidth={1.5}
+            dashPattern="4 6"
             maxCurve={42}
             className="z-20"
             prefersReducedMotion={prefersReducedMotion}
@@ -136,15 +136,17 @@ export function DesktopServiceTree({
                         ? `${isGroupExpanded ? 'Collapse' : 'Expand'} ${node.title}. ${stats?.completed ?? 0} of ${stats?.total ?? 0} complete`
                         : `View ${node.title}. Status: ${statusStyle.label}`
                     }
-                    className={`group relative flex h-full w-full cursor-pointer flex-col rounded-[var(--radius-drawer)] border-2 text-left press-ink focus-ink ${statusStyle.card} ${
-                      isGroupExpanded ? '!bg-acid-yellow !text-emerald-ink' : ''
-                    } ${isDenseTree ? 'p-2.5' : 'p-3.5'}`}
+                    className={`group relative flex h-full w-full cursor-pointer flex-col rounded-2xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.card} ${
+                      isGroupExpanded
+                        ? '!border-teal-ink/30 !bg-background/30 text-emerald-ink'
+                        : ''
+                    } ${isDenseTree ? 'p-3' : 'p-4'}`}
                   >
-                    <span className={`flex min-w-0 items-start ${isDenseTree ? 'gap-2' : 'gap-3'}`}>
+                    <span className={`flex min-w-0 items-start ${isDenseTree ? 'gap-2.5' : 'gap-3'}`}>
                       <span
-                        className={`shrink-0 items-center justify-center rounded-xl border-2 ${statusStyle.cardIcon} ${
+                        className={`shrink-0 items-center justify-center rounded-xl border ${statusStyle.cardIcon} ${
                           isGroupExpanded ? '!bg-surface !text-teal-ink' : ''
-                        } ${isDenseTree ? 'hidden h-8 w-8 xl:flex' : 'flex h-10 w-10'}`}
+                        } ${isDenseTree ? 'hidden h-8 w-8 xl:flex' : 'flex h-9 w-9'}`}
                       >
                         <Icon
                           size={isDenseTree ? ICON_SIZE.sm : ICON_SIZE.md}
@@ -154,14 +156,14 @@ export function DesktopServiceTree({
                       </span>
                       <span className="min-w-0 flex-1">
                         {isRoot && (
-                          <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-[0.16em] opacity-80">
+                          <span className="mb-0.5 block text-[11px] font-semibold tracking-[0.04em] text-teal-ink/70">
                             Start
                           </span>
                         )}
                         <span
-                          className={`line-clamp-2 font-extrabold tracking-[-0.01em] ${
+                          className={`line-clamp-2 font-semibold tracking-[-0.01em] ${
                             isGroupExpanded ? 'text-emerald-ink' : statusStyle.cardTitle
-                          } ${isDenseTree ? 'text-[13px] leading-[1.2]' : 'text-[15px] leading-[1.25]'}`}
+                          } ${isDenseTree ? 'text-[13px] leading-snug' : 'text-[14.5px] leading-snug'}`}
                         >
                           {node.title}
                         </span>
@@ -169,11 +171,11 @@ export function DesktopServiceTree({
                     </span>
 
                     <span
-                      className={`mt-1.5 font-semibold leading-snug ${
+                      className={`mt-1.5 font-normal leading-relaxed ${
                         isRoot ? 'line-clamp-1' : 'line-clamp-2'
                       } ${
-                        isGroupExpanded ? 'text-foreground' : statusStyle.cardDescription
-                      } ${isDenseTree ? 'text-xs' : 'text-[13px]'}`}
+                        isGroupExpanded ? 'text-foreground/75' : statusStyle.cardDescription
+                      } ${isDenseTree ? 'text-xs' : 'text-[12.5px]'}`}
                     >
                       {node.description}
                     </span>
@@ -181,12 +183,18 @@ export function DesktopServiceTree({
                     <span className="mt-auto flex items-center justify-between gap-2 pt-2">
                       {isGroup ? (
                         <>
-                          <span className="flex min-w-0 flex-1 items-center gap-2">
-                            <span className="shrink-0 text-xs font-extrabold tabular-nums">
+                          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <span
+                              className={`shrink-0 text-xs font-semibold tabular-nums ${
+                                status === 'completed' && !isGroupExpanded
+                                  ? 'text-surface'
+                                  : 'text-teal-ink'
+                              }`}
+                            >
                               {stats?.completed ?? 0}/{stats?.total ?? 0}
                             </span>
                             <span
-                              className={`relative h-2 min-w-0 flex-1 overflow-hidden rounded-full border-[1.5px] ${statusStyle.cardTrack}`}
+                              className={`relative h-1 min-w-0 flex-1 overflow-hidden rounded-full ${statusStyle.cardTrack}`}
                               aria-hidden="true"
                             >
                               <span
@@ -196,24 +204,38 @@ export function DesktopServiceTree({
                             </span>
                           </span>
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-teal-ink bg-surface text-teal-ink transition-transform duration-200 ${
-                              isGroupExpanded ? 'rotate-180' : ''
-                            }`}
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-transform duration-200 ${
+                              status === 'completed' && !isGroupExpanded
+                                ? 'border-surface/20 bg-surface/15 text-surface'
+                                : 'border-teal-ink/15 bg-surface text-teal-ink'
+                            } ${isGroupExpanded ? 'rotate-180' : ''}`}
                             aria-hidden="true"
                           >
-                            <ChevronDown size={ICON_SIZE.sm} {...ICON_STROKE} />
+                            <ChevronDown size={14} {...ICON_STROKE} />
                           </span>
                         </>
                       ) : (
                         <span
-                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.08em] ${statusStyle.chip}`}
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                            status === 'completed' ? 'uppercase tracking-[0.06em]' : ''
+                          } ${statusStyle.chip}`}
                         >
-                          {status === 'in_progress' && (
+                          {status === 'completed' ? (
                             <span
                               aria-hidden="true"
-                              className={`h-1.5 w-1.5 rounded-full bg-background ${
+                              className="h-1.5 w-1.5 rounded-full bg-emerald-ink"
+                            />
+                          ) : status === 'in_progress' ? (
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full bg-teal-ink ${
                                 prefersReducedMotion ? '' : 'animate-pulse'
                               }`}
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
                             />
                           )}
                           {statusStyle.label}
