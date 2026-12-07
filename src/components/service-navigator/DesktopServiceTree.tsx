@@ -237,6 +237,7 @@ export function DesktopServiceTree({
             {layout.nodes.map((positionedNode) => {
               const { node, depth } = positionedNode;
               const isGroup = node.kind === 'group';
+              const isSelected = !isGroup && selectedNodeId === node.id;
               const isRoot = depth === 0;
               const stats = isGroup ? groupStats?.get(node.id) : undefined;
               const isGroupExpanded = isGroup && expandedGroupId === node.id;
@@ -296,6 +297,7 @@ export function DesktopServiceTree({
                       )
                     }
                     aria-expanded={isGroup ? isGroupExpanded : undefined}
+                    aria-pressed={!isGroup ? isSelected : undefined}
                     aria-label={
                       isGroup
                         ? `${isGroupExpanded ? 'Collapse' : 'Expand'} ${node.title}. ${stats?.completed ?? 0} of ${stats?.total ?? 0} complete`
@@ -304,6 +306,10 @@ export function DesktopServiceTree({
                     className={`group relative flex h-full w-full cursor-pointer flex-col rounded-2xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.card} ${
                       isGroupExpanded
                         ? '!border-teal-ink/30 !bg-background/30 text-emerald-ink'
+                        : ''
+                    } ${
+                      isSelected
+                        ? 'ring-2 ring-teal-ink/50 ring-offset-2 ring-offset-surface'
                         : ''
                     } ${isDenseTree ? 'p-3' : 'p-4'}`}
                   >

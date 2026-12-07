@@ -23,6 +23,7 @@ import {
   saveNavigationSelection,
   setStepCompleted,
 } from '../../api/progressApi';
+import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { BrandMark, StatusLegend } from './MapChrome';
@@ -73,6 +74,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [detailsRetryKey, setDetailsRetryKey] = useState(0);
   const [progressSaveError, setProgressSaveError] = useState<string | null>(null);
   const [isSidebarPinned, setIsSidebarPinned] = useState(false);
+  const [isDetailsSidebarOpen, setIsDetailsSidebarOpen] = useState(false);
   const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
 
   const isMobile = useIsMobile();
@@ -258,22 +260,70 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   }, [selectedSubcategory, completedStepIds]);
 
   useEffect(() => {
-    if (!selectedNodeId) return;
+    if (!isMobile || !selectedNodeId) return;
     const previousOverflow = document.body.style.overflow;
-    if (isMobile) {
-      document.body.style.overflow = 'hidden';
-    }
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedNodeId(null);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      if (isMobile) {
-        document.body.style.overflow = previousOverflow;
-      }
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [selectedNodeId, isMobile]);
+
+  useEffect(() => {
+    if (isMobile || !isDetailsSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsDetailsSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, isDetailsSidebarOpen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia('(min-width: 1280px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!event.matches && isSidebarPinned && isDetailsSidebarOpen) {
+        setIsSidebarPinned(false);
+      }
+    };
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [isSidebarPinned, isDetailsSidebarOpen]);
+
+  const isWideDesktop = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 1280px)').matches;
+
+  const handleToggleLeftSidebar = () => {
+    setIsSidebarPinned((pinned) => {
+      const next = !pinned;
+      if (next && !isWideDesktop()) {
+        setIsDetailsSidebarOpen(false);
+      }
+      return next;
+    });
+  };
+
+  const openDetailsSidebar = () => {
+    setIsDetailsSidebarOpen(true);
+    if (!isWideDesktop()) {
+      setIsSidebarPinned(false);
+    }
+  };
+
+  const handleToggleDetailsSidebar = () => {
+    setIsDetailsSidebarOpen((open) => {
+      const next = !open;
+      if (next && !isWideDesktop()) {
+        setIsSidebarPinned(false);
+      }
+      return next;
+    });
+  };
 
   const selectCategory = (categoryId: string) => {
     const nextCategory =
@@ -305,6 +355,9 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       return;
     }
     setSelectedNodeId(nodeId);
+    if (!isMobile) {
+      openDetailsSidebar();
+    }
   };
 
   const toggleCompleted = (node: ServiceNode) => {
@@ -500,24 +553,8 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       ) : (
         <>
           {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
-          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
-            <DesktopSidebar
-              categories={categories}
-              selectedCategoryId={selectedCategoryId}
-              selectedSubcategoryId={selectedSubcategoryId}
-              overallCompleted={overallCompleted}
-              totalServiceCount={totalServiceCount}
-              isPinned={isSidebarPinned}
-              onTogglePin={() => setIsSidebarPinned((pinned) => !pinned)}
-              onSelectCategory={selectCategory}
-              onSelectSubcategory={selectSubcategory}
-              getCategoryCompleteCount={categoryCompleteCount}
-              getSubcategoryCompleteCount={subcategoryCompleteCount}
-            />
-
-            <section className="min-w-0 flex-1" aria-labelledby="desktop-pathway-heading">
-          {selectedSubcategory && treeLayout ? (
-            <div className="flex flex-col">
+          <div className="hidden w-full flex-col md:flex md:px-6 md:py-6 lg:px-8">
+            {selectedSubcategory && treeLayout && (
               <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
                 <div className="min-w-0 max-w-3xl">
                   <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/55">
@@ -539,47 +576,78 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                 </div>
                 <StatusLegend counts={pathwayStatusCounts} className="xl:justify-end" />
               </div>
+            )}
 
-              <div className="relative rounded-3xl border border-teal-ink/15 bg-surface px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
-                <DesktopServiceTree
-                  category={selectedSubcategory}
-                  layout={treeLayout}
-                  completedStepIds={completedStepIds}
-                  selectedNodeId={selectedNodeId}
-                  expandedGroupId={expandedGroupId}
-                  groupStats={groupStats}
-                  onSelectNode={handleSelectNode}
-                />
-                {!isMobile && (
-                  <ServiceDetailsOverlay
-                    contained
-                    categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
-                    categoryDocuments={selectedCategory?.documents}
-                    isMobile={isMobile}
-                    node={resolvedSelectedNode}
-                    status={selectedStatus}
-                    isLoadingDetails={isLoadingDetails}
-                    detailsError={detailsError}
-                    onRetryDetails={() => {
-                      setDetailsErrorState(null);
-                      setDetailsRetryKey((key) => key + 1);
-                    }}
-                    onClose={() => setSelectedNodeId(null)}
-                    onToggleCompleted={toggleCompleted}
-                  />
-                )}
-              </div>
+            <div className="flex w-full items-start gap-6 lg:gap-8">
+              <DesktopSidebar
+                categories={categories}
+                selectedCategoryId={selectedCategoryId}
+                selectedSubcategoryId={selectedSubcategoryId}
+                overallCompleted={overallCompleted}
+                totalServiceCount={totalServiceCount}
+                isPinned={isSidebarPinned}
+                onTogglePin={handleToggleLeftSidebar}
+                onSelectCategory={selectCategory}
+                onSelectSubcategory={selectSubcategory}
+                getCategoryCompleteCount={categoryCompleteCount}
+                getSubcategoryCompleteCount={subcategoryCompleteCount}
+              />
 
-              <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground/55">
-                <MousePointerClick size={14} {...ICON_STROKE} aria-hidden="true" className="text-teal-ink/70" />
-                Select a step to see required documents and online services.
-              </p>
+              <section
+                className="min-w-0 flex-1"
+                aria-labelledby={
+                  selectedSubcategory && treeLayout ? 'desktop-pathway-heading' : undefined
+                }
+              >
+                {selectedSubcategory && treeLayout ? (
+                  <div className="flex flex-col">
+                    <div className="relative rounded-3xl border border-teal-ink/15 bg-surface px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
+                      <DesktopServiceTree
+                        category={selectedSubcategory}
+                        layout={treeLayout}
+                        completedStepIds={completedStepIds}
+                        selectedNodeId={selectedNodeId}
+                        expandedGroupId={expandedGroupId}
+                        groupStats={groupStats}
+                        onSelectNode={handleSelectNode}
+                      />
+                    </div>
+
+                    <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground/55">
+                      <MousePointerClick size={14} {...ICON_STROKE} aria-hidden="true" className="text-teal-ink/70" />
+                      Select a step to see required documents and online services.
+                    </p>
+                  </div>
+                ) : selectedCategory ? (
+                  <EmptyCategory title={selectedCategory.title} />
+                ) : null}
+              </section>
+
+              <DesktopDetailsSidebar
+                category={selectedCategory}
+                subcategory={selectedSubcategory}
+                pathwayStatusCounts={pathwayStatusCounts}
+                subcategoryCompletedCount={
+                  selectedSubcategory
+                    ? subcategoryCompleteCount(selectedSubcategory.nodes)
+                    : 0
+                }
+                node={resolvedSelectedNode}
+                status={selectedStatus}
+                isLoadingDetails={isLoadingDetails}
+                detailsError={detailsError}
+                isExpanded={isDetailsSidebarOpen}
+                onToggleExpanded={handleToggleDetailsSidebar}
+                onExpand={openDetailsSidebar}
+                onClearSelectedNode={() => setSelectedNodeId(null)}
+                onRetryDetails={() => {
+                  setDetailsErrorState(null);
+                  setDetailsRetryKey((key) => key + 1);
+                }}
+                onToggleCompleted={toggleCompleted}
+              />
             </div>
-          ) : selectedCategory ? (
-            <EmptyCategory title={selectedCategory.title} />
-          ) : null}
-        </section>
-      </div>
+          </div>
 
       {/* ───────────── Mobile: compact tree-first ───────────── */}
       <div className="px-4 pb-8 md:hidden">
