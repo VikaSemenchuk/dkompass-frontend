@@ -57,6 +57,9 @@ function formatFetchedAt(value?: string): string | null {
 const OVERLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const SLIDE_ENTER_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
 const SLIDE_EXIT_EASE: [number, number, number, number] = [0.4, 0, 0.2, 1];
+const MOBILE_SWIPE_CLOSE_OFFSET = 100;
+const MOBILE_SWIPE_CLOSE_VELOCITY = 500;
+const MOBILE_SWIPE_VELOCITY_MIN_OFFSET = 24;
 
 export function ServiceDetailsOverlay({
   categoryTitle,
@@ -429,13 +432,26 @@ export function ServiceDetailsOverlay({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="service-details-title"
-                drag={!isMobile}
+                drag={isMobile ? 'y' : true}
                 dragControls={dragControls}
                 dragListener={false}
-                dragConstraints={dragConstraints}
-                dragElastic={0}
+                dragConstraints={isMobile ? { top: 0 } : dragConstraints}
+                dragElastic={isMobile ? { top: 0.08, bottom: 0 } : 0}
                 dragMomentum={false}
-                onDragEnd={!isMobile ? () => setLastDragX(dragX.get()) : undefined}
+                dragSnapToOrigin={isMobile}
+                onDragEnd={
+                  isMobile
+                    ? (_event, info) => {
+                        const shouldClose =
+                          info.offset.y > MOBILE_SWIPE_CLOSE_OFFSET ||
+                          (info.velocity.y > MOBILE_SWIPE_CLOSE_VELOCITY &&
+                            info.offset.y > MOBILE_SWIPE_VELOCITY_MIN_OFFSET);
+                        if (shouldClose) {
+                          onClose();
+                        }
+                      }
+                    : () => setLastDragX(dragX.get())
+                }
                 initial={
                   isMobile && !prefersReducedMotion
                     ? { y: '100%' }
@@ -480,23 +496,24 @@ export function ServiceDetailsOverlay({
                 }
               >
             {isMobile && (
-              <div className="flex justify-center bg-surface pt-3" aria-hidden="true">
+              <div
+                onPointerDown={(event) => dragControls.start(event)}
+                style={{ touchAction: 'none' }}
+                className="flex shrink-0 cursor-grab select-none justify-center bg-surface pb-1 pt-3 active:cursor-grabbing"
+                aria-hidden="true"
+              >
                 <span className="h-1 w-10 rounded-full bg-teal-ink/20" />
               </div>
             )}
 
             <header
-              onPointerDown={
-                !isMobile
-                  ? (event) => {
-                      updateDragConstraints();
-                      dragControls.start(event);
-                    }
-                  : undefined
-              }
-              style={!isMobile ? { touchAction: 'none' } : undefined}
-              className={`flex shrink-0 items-center justify-between gap-3 border-b border-teal-ink/10 bg-surface px-5 py-4 sm:px-6 ${
-                !isMobile ? 'cursor-grab select-none active:cursor-grabbing' : ''
+              onPointerDown={(event) => {
+                if (!isMobile) updateDragConstraints();
+                dragControls.start(event);
+              }}
+              style={{ touchAction: 'none' }}
+              className={`flex shrink-0 select-none items-center justify-between gap-3 border-b border-teal-ink/10 bg-surface px-5 py-4 sm:px-6 ${
+                !isMobile ? 'cursor-grab active:cursor-grabbing' : ''
               }`}
             >
               <div className="flex min-w-0 items-center gap-3">
