@@ -8,6 +8,7 @@
   --surface: #FFFFFF;
   --cream: #FAFAF9;
   --background-soft: #F9F8F4;
+  --mint-soft: #DDFAE5;
 
   --sky-pill: #A5E8FF;
   --acid-yellow: #E8FF75;
@@ -30,6 +31,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-mint: var(--background);
+  --color-mint-soft: var(--mint-soft);
   --color-forest: var(--foreground);
   --color-teal-ink: var(--teal-ink);
   --color-emerald-ink: var(--emerald-ink);

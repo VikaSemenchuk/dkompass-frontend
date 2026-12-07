@@ -1,26 +1,17 @@
 import type { ServiceNode, ServiceStatus } from './serviceData';
 
-/**
- * Calm, airy visual language per status — built exclusively on index.css tokens.
- * Status is communicated via surface tint, icon badge, and label (never color alone).
- */
+
 export interface ServiceStatusStyle {
   label: string;
-  /** Status chip (cards, overlay). */
   chip: string;
-  /** Solid swatch colour for dots and legend markers. */
   dot: string;
-  /** Desktop tree card surface (border, background, text, soft shadow). */
   card: string;
   cardIcon: string;
   cardTitle: string;
   cardDescription: string;
-  /** Progress bar track / fill used inside a card of this status. */
   cardTrack: string;
   cardFill: string;
-  /** Mobile round node button. */
   node: string;
-  /** Edge stroke colour, dash flag and optional under-glow colour. */
   edge: string;
   edgeDash: boolean;
   edgeHalo?: string;
@@ -85,7 +76,6 @@ export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = 
   },
 };
 
-/** Shared icon contract: one family (lucide), thin consistent optical stroke, three sizes. */
 export const ICON_STROKE = { strokeWidth: 1.75, absoluteStrokeWidth: true } as const;
 export const ICON_SIZE = { sm: 16, md: 20, lg: 24 } as const;
 
@@ -121,5 +111,5 @@ export function getServiceDocuments(
 }
 
 export function getShortServiceTitle(service: ServiceNode): string {
-  return service.shortTitle ?? service.title.split(/\s+/).slice(0, 2).join(' ');
+  return service.shortTitle ?? service.title;
 }
