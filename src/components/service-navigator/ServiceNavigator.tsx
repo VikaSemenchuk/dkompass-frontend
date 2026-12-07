@@ -1,0 +1,829 @@
+'use client';
+
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  AlertTriangle,
+  Check,
+  ChevronRight,
+  MapPin,
+  MousePointerClick,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  fetchCatalogGraph,
+  fetchServiceDetails,
+  type ApiServiceDetails,
+} from '../../api/catalogApi';
+import {
+  fetchUserProgress,
+  saveNavigationSelection,
+  setStepCompleted,
+} from '../../api/progressApi';
+import { DesktopServiceTree } from './DesktopServiceTree';
+import { DesktopSidebar } from './DesktopSidebar';
+import { BrandMark, ProgressBar, StatusLegend } from './MapChrome';
+import { MobileServiceTree } from './MobileServiceTree';
+import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
+import {
+  getServiceStatus,
+  ICON_SIZE,
+  ICON_STROKE,
+} from './servicePresentation';
+import {
+  buildServiceCategoriesFromGraph,
+  mergeServiceDetails,
+  type ServiceCategory,
+  type ServiceNode,
+  type ServiceStatus,
+} from './serviceData';
+import type { UserProfile } from './Types';
+import { createServiceTreeLayout } from './treeLayout';
+import { useIsMobile } from './useIsMobile';
+
+export interface ServiceNavigatorProps {
+  profile: UserProfile;
+  className?: string;
+}
+
+export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [isLoadingGraph, setIsLoadingGraph] = useState(true);
+  const [graphError, setGraphError] = useState<string | null>(null);
+  const [graphReloadKey, setGraphReloadKey] = useState(0);
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [completedStepIds, setCompletedStepIds] = useState<ReadonlySet<string>>(
+    () => new Set(profile.completedSteps),
+  );
+
+  const [detailsByMongoId, setDetailsByMongoId] = useState<
+    Record<string, ApiServiceDetails>
+  >({});
+  const [detailsErrorState, setDetailsErrorState] = useState<{
+    mongoId: string;
+    message: string;
+  } | null>(null);
+  const [detailsRetryKey, setDetailsRetryKey] = useState(0);
+  const [progressSaveError, setProgressSaveError] = useState<string | null>(null);
+  const [isSidebarPinned, setIsSidebarPinned] = useState(false);
+
+  const isMobile = useIsMobile();
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const progressPromise = fetchUserProgress(controller.signal).catch(
+      (error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          throw error;
+        }
+        return null;
+      },
+    );
+
+    Promise.all([fetchCatalogGraph('de', controller.signal), progressPromise])
+      .then(([graph, progress]) => {
+        const nextCategories = buildServiceCategoriesFromGraph(graph);
+        setCategories(nextCategories);
+
+        if (progress) {
+          setCompletedStepIds(new Set(progress.completedSteps));
+        }
+
+        setSelectedCategoryId((currentCategoryId) => {
+          const preferredSituationId =
+            progress?.lastSituationKey ?? currentCategoryId;
+          const matchedCategory =
+            nextCategories.find((item) => item.id === preferredSituationId) ??
+            nextCategories[0] ??
+            null;
+
+          setSelectedSubcategoryId((currentSubId) => {
+            const preferredSubId = progress?.lastCategoryKey ?? currentSubId;
+            if (
+              matchedCategory &&
+              preferredSubId &&
+              matchedCategory.subcategories.some((sub) => sub.id === preferredSubId)
+            ) {
+              return preferredSubId;
+            }
+            return matchedCategory?.subcategories[0]?.id ?? null;
+          });
+
+          return matchedCategory?.id ?? null;
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Die Dienste konnten nicht geladen werden.';
+        setGraphError(message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingGraph(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [graphReloadKey]);
+
+  const totalServiceCount = useMemo(
+    () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
+    [categories],
+  );
+  const selectedCategory =
+    categories.find((category) => category.id === selectedCategoryId) ?? null;
+  const selectedSubcategory =
+    selectedCategory?.subcategories.find((sub) => sub.id === selectedSubcategoryId) ?? null;
+  const visibleNodes = useMemo(() => {
+    if (!selectedSubcategory) return [];
+    const groupIds = new Set(
+      selectedSubcategory.nodes
+        .filter((node) => node.kind === 'group')
+        .map((node) => node.id),
+    );
+    if (groupIds.size === 0) return selectedSubcategory.nodes;
+    return selectedSubcategory.nodes.filter(
+      (node) =>
+        !node.parentId ||
+        !groupIds.has(node.parentId) ||
+        node.parentId === expandedGroupId,
+    );
+  }, [selectedSubcategory, expandedGroupId]);
+  const treeLayout = useMemo(
+    () =>
+      visibleNodes.length > 0 ? createServiceTreeLayout(visibleNodes) : null,
+    [visibleNodes],
+  );
+  const groupStats = useMemo(() => {
+    const stats = new Map<string, { total: number; completed: number }>();
+    if (!selectedSubcategory) return stats;
+
+    for (const node of selectedSubcategory.nodes) {
+      if (node.kind === 'group') {
+        stats.set(node.id, { total: 0, completed: 0 });
+      }
+    }
+    for (const node of selectedSubcategory.nodes) {
+      if (node.kind === 'service' && node.parentId && stats.has(node.parentId)) {
+        const entry = stats.get(node.parentId)!;
+        entry.total += 1;
+        if (getServiceStatus(node, completedStepIds) === 'completed') {
+          entry.completed += 1;
+        }
+      }
+    }
+    return stats;
+  }, [selectedSubcategory, completedStepIds]);
+  const selectedNode =
+    selectedSubcategory?.nodes.find((node) => node.id === selectedNodeId) ?? null;
+  const selectedStatus = selectedNode
+    ? getServiceStatus(selectedNode, completedStepIds)
+    : null;
+  const selectedServiceMongoId =
+    selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
+
+  useEffect(() => {
+    if (!selectedServiceMongoId || detailsByMongoId[selectedServiceMongoId]) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchServiceDetails(selectedServiceMongoId, 'de', controller.signal)
+      .then((details) => {
+        setDetailsErrorState((current) =>
+          current?.mongoId === selectedServiceMongoId ? null : current,
+        );
+        setDetailsByMongoId((current) => ({
+          ...current,
+          [selectedServiceMongoId]: details,
+        }));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : 'Details konnten nicht geladen werden.';
+        setDetailsErrorState({ mongoId: selectedServiceMongoId, message });
+      });
+
+    return () => controller.abort();
+  }, [selectedServiceMongoId, detailsByMongoId, detailsRetryKey]);
+
+  const detailsError =
+    selectedServiceMongoId && detailsErrorState?.mongoId === selectedServiceMongoId
+      ? detailsErrorState.message
+      : null;
+  const isLoadingDetails = Boolean(
+    selectedServiceMongoId &&
+      !detailsByMongoId[selectedServiceMongoId] &&
+      !detailsError,
+  );
+
+  const resolvedSelectedNode = useMemo(() => {
+    if (!selectedNode) return null;
+    if (selectedNode.kind !== 'service' || !selectedNode.mongoId) {
+      return selectedNode;
+    }
+    const cached = detailsByMongoId[selectedNode.mongoId];
+    return cached ? mergeServiceDetails(selectedNode, cached) : selectedNode;
+  }, [selectedNode, detailsByMongoId]);
+
+  // Presentation-only tally for the status legend of the open pathway.
+  const pathwayStatusCounts = useMemo(() => {
+    const counts: Record<ServiceStatus, number> = {
+      completed: 0,
+      in_progress: 0,
+      pending: 0,
+      attention_required: 0,
+    };
+    for (const node of selectedSubcategory?.nodes ?? []) {
+      if (node.kind === 'service') counts[getServiceStatus(node, completedStepIds)] += 1;
+    }
+    return counts;
+  }, [selectedSubcategory, completedStepIds]);
+
+  useEffect(() => {
+    if (!selectedNodeId) return;
+    const previousOverflow = document.body.style.overflow;
+    if (isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedNodeId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      if (isMobile) {
+        document.body.style.overflow = previousOverflow;
+      }
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedNodeId, isMobile]);
+
+  const selectCategory = (categoryId: string) => {
+    const nextCategory =
+      categories.find((category) => category.id === categoryId) ?? null;
+    const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
+    setSelectedCategoryId(categoryId);
+    setSelectedSubcategoryId(nextSubcategoryId);
+    setExpandedGroupId(null);
+    setSelectedNodeId(null);
+    void saveNavigationSelection(categoryId, nextSubcategoryId).catch(() => {});
+  };
+
+  const selectSubcategory = (subcategoryId: string) => {
+    setSelectedSubcategoryId(subcategoryId);
+    setExpandedGroupId(null);
+    setSelectedNodeId(null);
+    void saveNavigationSelection(selectedCategoryId, subcategoryId).catch(
+      () => {},
+    );
+  };
+
+  const handleSelectNode = (nodeId: string) => {
+    const node = selectedSubcategory?.nodes.find((item) => item.id === nodeId);
+    if (node?.kind === 'group') {
+      setExpandedGroupId((current) => (current === nodeId ? null : nodeId));
+      setSelectedNodeId(null);
+      return;
+    }
+    setSelectedNodeId(nodeId);
+  };
+
+  const toggleCompleted = (node: ServiceNode) => {
+    const nextCompleted = !completedStepIds.has(node.id);
+    setProgressSaveError(null);
+    setCompletedStepIds((current) => {
+      const next = new Set(current);
+      if (nextCompleted) next.add(node.id);
+      else next.delete(node.id);
+      return next;
+    });
+
+    void setStepCompleted(node.id, nextCompleted).catch(() => {
+      setCompletedStepIds((current) => {
+        const next = new Set(current);
+        if (nextCompleted) next.delete(node.id);
+        else next.add(node.id);
+        return next;
+      });
+      setProgressSaveError(
+        'Fortschritt konnte nicht gespeichert werden. Bitte erneut versuchen.',
+      );
+    });
+  };
+
+  const subcategoryCompleteCount = (nodes: readonly ServiceNode[]) =>
+    nodes.filter(
+      (node) =>
+        node.kind === 'service' &&
+        getServiceStatus(node, completedStepIds) === 'completed',
+    ).length;
+
+  const categoryCompleteCount = (categoryId: string) => {
+    const category = categories.find((item) => item.id === categoryId);
+    return (
+      category?.subcategories.reduce(
+        (sum, sub) => sum + subcategoryCompleteCount(sub.nodes),
+        0,
+      ) ?? 0
+    );
+  };
+
+  const overallCompleted = categories.reduce(
+    (sum, category) => sum + categoryCompleteCount(category.id),
+    0,
+  );
+
+  const sectionMotion = {
+    initial: prefersReducedMotion ? (false as const) : { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    exit: prefersReducedMotion ? undefined : { opacity: 0, y: -8 },
+    transition: { duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' as const },
+  };
+
+  return (
+    <main
+      className={`relative isolate min-h-screen overflow-x-clip bg-background-soft text-foreground ${className ?? ''}`}
+    >
+      {/* ───────────── Top bar ───────────── */}
+      <header className="sticky top-0 z-40 border-b border-teal-ink/10 bg-background-soft/90 backdrop-blur-md">
+        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <Link
+            to="/"
+            aria-label="dkompass home"
+            className="group flex min-h-11 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+            <span className="flex items-baseline gap-2">
+              <span className="text-base font-bold leading-none tracking-[-0.02em] text-emerald-ink">
+                dkompass
+              </span>
+              <span className="hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block" aria-hidden="true" />
+              <span className="hidden text-xs font-medium leading-none text-foreground/60 sm:inline">
+                Service map
+              </span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+              </span>
+              <span className="font-semibold tabular-nums text-emerald-ink">
+                {overallCompleted}/{totalServiceCount}
+              </span>
+              <span>steps done</span>
+            </span>
+            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
+              <MapPin size={14} {...ICON_STROKE} className="text-teal-ink" aria-hidden="true" />
+              <span>{profile.city}</span>
+            </span>
+            <span
+              role="img"
+              aria-label="Your profile"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-teal-ink/15 bg-peach/35 text-xs font-semibold text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]"
+            >
+              JD
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {progressSaveError && (
+        <div
+          role="alert"
+          className="border-b border-teal-ink/15 bg-amber-soft/50 px-4 py-2.5 sm:px-6 lg:px-8"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-xs font-semibold text-emerald-ink sm:text-sm">
+              <AlertTriangle size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" className="shrink-0 text-teal-ink" />
+              <span>{progressSaveError}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setProgressSaveError(null)}
+              aria-label="Fehlermeldung schließen"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+            >
+              <X size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isLoadingGraph ? (
+        <section
+          aria-live="polite"
+          aria-busy="true"
+          className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:p-8">
+            <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/75">
+              Loading roadmap
+            </p>
+            <h1 className="mt-1.5 text-2xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink sm:text-3xl">
+              Dienste werden geladen…
+            </h1>
+            <p className="mt-2 text-sm font-normal text-foreground/70">
+              Wir holen die aktuellen Lebenslagen und Behördenschritte aus der Datenbank.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-28 animate-pulse rounded-2xl border border-teal-ink/10 bg-background-soft"
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : graphError ? (
+        <section
+          role="alert"
+          className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:p-8">
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-amber-soft/50 px-3 py-1 text-xs font-semibold text-emerald-ink">
+              <AlertTriangle size={14} {...ICON_STROKE} aria-hidden="true" />
+              Verbindungsfehler
+            </span>
+            <h1 className="mt-4 text-2xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink">
+              Dienstekarte konnte nicht geladen werden
+            </h1>
+            <p className="mt-2 text-sm font-normal leading-relaxed text-foreground/75">
+              {graphError}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setGraphError(null);
+                setIsLoadingGraph(true);
+                setGraphReloadKey((key) => key + 1);
+              }}
+              className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-teal-ink/20 bg-background/30 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+            >
+              <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+              Erneut versuchen
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
+          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
+            <DesktopSidebar
+              categories={categories}
+              selectedCategoryId={selectedCategoryId}
+              selectedSubcategoryId={selectedSubcategoryId}
+              overallCompleted={overallCompleted}
+              totalServiceCount={totalServiceCount}
+              isPinned={isSidebarPinned}
+              onTogglePin={() => setIsSidebarPinned((pinned) => !pinned)}
+              onSelectCategory={selectCategory}
+              onSelectSubcategory={selectSubcategory}
+              getCategoryCompleteCount={categoryCompleteCount}
+              getSubcategoryCompleteCount={subcategoryCompleteCount}
+            />
+
+            <section className="min-w-0 flex-1" aria-labelledby="desktop-pathway-heading">
+          {selectedSubcategory && treeLayout ? (
+            <div className="flex flex-col">
+              <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div className="min-w-0 max-w-3xl">
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/55">
+                    <span>{selectedCategory?.title}</span>
+                    <ChevronRight size={14} {...ICON_STROKE} aria-hidden="true" className="text-foreground/35" />
+                    <span className="tabular-nums text-teal-ink">
+                      {selectedSubcategory.serviceCount} Dienste
+                    </span>
+                  </p>
+                  <h1
+                    id="desktop-pathway-heading"
+                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-[-0.025em] text-emerald-ink [text-wrap:balance]"
+                  >
+                    {selectedSubcategory.title}
+                  </h1>
+                  <p className="mt-2 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
+                    {selectedSubcategory.description}
+                  </p>
+                </div>
+                <StatusLegend counts={pathwayStatusCounts} className="xl:justify-end" />
+              </div>
+
+              <div className="relative rounded-3xl border border-teal-ink/15 bg-surface px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
+                <DesktopServiceTree
+                  category={selectedSubcategory}
+                  layout={treeLayout}
+                  completedStepIds={completedStepIds}
+                  selectedNodeId={selectedNodeId}
+                  expandedGroupId={expandedGroupId}
+                  groupStats={groupStats}
+                  onSelectNode={handleSelectNode}
+                />
+                {!isMobile && (
+                  <ServiceDetailsOverlay
+                    contained
+                    categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
+                    categoryDocuments={selectedCategory?.documents}
+                    isMobile={isMobile}
+                    node={resolvedSelectedNode}
+                    status={selectedStatus}
+                    isLoadingDetails={isLoadingDetails}
+                    detailsError={detailsError}
+                    onRetryDetails={() => {
+                      setDetailsErrorState(null);
+                      setDetailsRetryKey((key) => key + 1);
+                    }}
+                    onClose={() => setSelectedNodeId(null)}
+                    onToggleCompleted={toggleCompleted}
+                  />
+                )}
+              </div>
+
+              <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground/55">
+                <MousePointerClick size={14} {...ICON_STROKE} aria-hidden="true" className="text-teal-ink/70" />
+                Select a step to see required documents and online services.
+              </p>
+            </div>
+          ) : selectedCategory ? (
+            <EmptyCategory title={selectedCategory.title} />
+          ) : null}
+        </section>
+      </div>
+
+      {/* ───────────── Mobile: stacked, thumb-first ───────────── */}
+      <div className="px-4 pb-12 md:hidden">
+        <section className="pt-6" aria-labelledby="mobile-hero-heading">
+          <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
+            Your personal roadmap
+          </p>
+          <h1
+            id="mobile-hero-heading"
+            className="mt-1.5 text-[clamp(1.75rem,8vw,2.25rem)] font-bold leading-tight tracking-[-0.025em] text-emerald-ink"
+          >
+            A new start, made simpler.
+          </h1>
+          <p className="mt-2.5 text-[15px] font-normal leading-relaxed text-foreground/75">
+            Your essential services in {profile.city}, organised one step at a time.
+          </p>
+
+          <div className="mt-5 flex items-center gap-3.5 rounded-2xl border border-teal-ink/15 bg-surface p-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/30 text-teal-ink">
+              <Check size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold leading-tight text-emerald-ink">
+                {completedStepIds.size} steps completed
+              </span>
+              <span className="mt-0.5 block text-xs font-normal text-foreground/60">
+                Keep your progress moving
+              </span>
+              <ProgressBar
+                value={overallCompleted}
+                total={totalServiceCount}
+                label="Overall progress"
+                className="mt-2.5"
+              />
+            </span>
+          </div>
+        </section>
+
+        <section className="mt-9" aria-labelledby="categories-heading">
+          <h2
+            id="categories-heading"
+            className="text-base font-bold leading-tight tracking-[-0.01em] text-emerald-ink"
+          >
+            Explore by category
+          </h2>
+          <p className="mt-1 text-xs font-medium text-foreground/60">
+            Choose a part of your journey to focus on
+          </p>
+
+          <ul className="mt-4 grid grid-cols-5 gap-2">
+            {categories.map((category, index) => {
+              const Icon = category.icon;
+              const active = selectedCategoryId === category.id;
+              const hasServices = category.serviceCount > 0;
+              return (
+                <li key={category.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => selectCategory(category.id)}
+                    aria-pressed={active}
+                    className="group flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl pb-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                  >
+                    <span
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-150 active:scale-95 ${
+                        active
+                          ? 'border-teal-ink/25 bg-background/25 text-teal-ink shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
+                          : hasServices
+                            ? 'border-teal-ink/15 bg-surface text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] group-hover:border-teal-ink/30 group-hover:bg-background-soft'
+                            : 'border-teal-ink/10 bg-surface/60 text-foreground/40'
+                      }`}
+                    >
+                      <Icon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
+                    </span>
+                    <span
+                      lang="de"
+                      className={`w-full hyphens-auto break-words text-[11px] leading-tight ${
+                        active
+                          ? 'font-semibold text-emerald-ink'
+                          : hasServices
+                            ? 'font-medium text-foreground/75'
+                            : 'font-medium text-foreground/45'
+                      }`}
+                    >
+                      {category.title}
+                    </span>
+                    <span className="sr-only">
+                      Category {index + 1} of {categories.length}
+                      {hasServices ? '' : ', coming soon'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <AnimatePresence initial={false} mode="wait">
+          {selectedCategory && (
+            <motion.section
+              key={selectedCategory.id}
+              {...sectionMotion}
+              className="mt-9 flex flex-col"
+              aria-labelledby="subcategory-heading"
+            >
+              <p className="text-xs font-medium text-teal-ink/80">
+                {selectedCategory.subtitle}
+              </p>
+              <h2
+                id="subcategory-heading"
+                className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink"
+              >
+                {selectedCategory.title}
+              </h2>
+              <p className="mt-2 text-sm font-normal leading-relaxed text-foreground/70">
+                {selectedCategory.description}
+              </p>
+
+              {selectedCategory.subcategories.length > 0 ? (
+                <ul className="mt-5 flex flex-col gap-2.5">
+                  {selectedCategory.subcategories.map((subcategory) => {
+                    const SubIcon = subcategory.icon;
+                    const activeSub = selectedSubcategoryId === subcategory.id;
+                    const completedCount = subcategoryCompleteCount(subcategory.nodes);
+                    const isCompleted =
+                      subcategory.serviceCount > 0 &&
+                      completedCount === subcategory.serviceCount;
+
+                    return (
+                      <li key={subcategory.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectSubcategory(subcategory.id)}
+                          aria-pressed={activeSub}
+                          className={`flex min-h-[70px] w-full cursor-pointer items-center gap-3.5 rounded-2xl border p-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                            activeSub
+                              ? 'border-teal-ink/25 bg-background/20 shadow-[0_2px_12px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)]'
+                              : 'border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] hover:border-teal-ink/30'
+                          }`}
+                        >
+                          <span
+                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+                              isCompleted
+                                ? 'border-teal-ink/20 bg-background/35 text-teal-ink'
+                                : 'border-teal-ink/10 bg-background-soft text-teal-ink'
+                            }`}
+                          >
+                            <SubIcon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
+                            {isCompleted && (
+                              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-teal-ink/20 bg-surface text-teal-ink">
+                                <Check size={11} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
+                              </span>
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[14.5px] font-semibold leading-snug text-emerald-ink">
+                              {subcategory.title}
+                            </span>
+                            <span className="mt-1.5 flex items-center gap-2.5">
+                              <ProgressBar
+                                value={completedCount}
+                                total={subcategory.serviceCount}
+                                label={`${subcategory.title} progress`}
+                                className="flex-1"
+                              />
+                              <span className="text-xs font-medium tabular-nums text-teal-ink/80">
+                                {completedCount}/{subcategory.serviceCount}
+                              </span>
+                            </span>
+                          </span>
+                          <ChevronRight
+                            size={ICON_SIZE.sm}
+                            {...ICON_STROKE}
+                            aria-hidden="true"
+                            className="shrink-0 text-foreground/45"
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <EmptyCategory title={selectedCategory.title} className="mt-5" />
+              )}
+
+              <AnimatePresence initial={false} mode="wait">
+                {selectedSubcategory && treeLayout && (
+                  <motion.div
+                    key={selectedSubcategory.id}
+                    {...sectionMotion}
+                    className="mt-9 flex flex-col border-t border-teal-ink/10 pt-6"
+                    aria-labelledby="mobile-pathway-heading"
+                  >
+                    <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
+                      Your path
+                    </p>
+                    <h3
+                      id="mobile-pathway-heading"
+                      className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink"
+                    >
+                      {selectedSubcategory.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm font-normal leading-relaxed text-foreground/70">
+                      {selectedSubcategory.description}
+                    </p>
+
+                    <StatusLegend counts={pathwayStatusCounts} className="mb-4 mt-4" />
+
+                    <MobileServiceTree
+                      category={selectedSubcategory}
+                      layout={treeLayout}
+                      completedStepIds={completedStepIds}
+                      onSelectNode={handleSelectNode}
+                    />
+
+                    <p className="mt-3 text-xs font-medium text-foreground/60">
+                      Tap a step to see required documents and details.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.section>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {isMobile && (
+        <ServiceDetailsOverlay
+          categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
+          categoryDocuments={selectedCategory?.documents}
+          isMobile={isMobile}
+          node={resolvedSelectedNode}
+          status={selectedStatus}
+          isLoadingDetails={isLoadingDetails}
+          detailsError={detailsError}
+          onRetryDetails={() => {
+            setDetailsErrorState(null);
+            setDetailsRetryKey((key) => key + 1);
+          }}
+          onClose={() => setSelectedNodeId(null)}
+          onToggleCompleted={toggleCompleted}
+        />
+      )}
+        </>
+      )}
+    </main>
+  );
+}
+
+function EmptyCategory({ title, className = '' }: { title: string; className?: string }) {
+  return (
+    <div
+      className={`rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] ${className}`}
+    >
+      <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
+        Coming soon
+      </p>
+      <p className="mt-1.5 text-[15px] font-normal leading-relaxed text-foreground/75">
+        Für „{title}“ sind derzeit noch keine Dienste hinterlegt.
+      </p>
+    </div>
+  );
+}
