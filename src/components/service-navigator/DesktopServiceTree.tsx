@@ -1,8 +1,8 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, Minus, Plus, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
@@ -18,6 +18,14 @@ import {
   TREE_LEVEL_GAP,
   TREE_TOP_PADDING,
 } from './treeLayout';
+
+const MIN_ZOOM = 0.55;
+const MAX_ZOOM = 1.3;
+const ZOOM_STEP = 0.15;
+
+function clampZoom(value: number): number {
+  return Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value)) * 100) / 100;
+}
 
 interface DesktopServiceTreeProps {
   category: ServiceCategory | ServiceSubcategory;
@@ -39,7 +47,19 @@ export function DesktopServiceTree({
   onSelectNode,
 }: DesktopServiceTreeProps) {
   const prefersReducedMotion = useReducedMotion();
+  const regionRef = useRef<HTMLDivElement>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [zoomState, setZoomState] = useState<{
+    categoryId: string;
+    scale: number;
+    smooth: boolean;
+  }>({ categoryId: category.id, scale: 1, smooth: true });
+
+  const scale = zoomState.categoryId === category.id ? zoomState.scale : 1;
+  const isSmoothZoom =
+    zoomState.categoryId === category.id ? zoomState.smooth : true;
+  const zoomPercent = Math.round(scale * 100);
+
   const activeNodeId = hoveredNodeId ?? selectedNodeId ?? expandedGroupId ?? null;
   const isDenseTree = layout.leafCount > 6;
   const hasGroups = layout.nodes.some((item) => item.node.kind === 'group');
@@ -54,13 +74,140 @@ export function DesktopServiceTree({
   // -50% transform) so text always sits on whole pixels and stays sharp.
   const cardWidth = `min(296px, calc(${100 / layout.leafCount}% - ${isDenseTree ? 14 : 22}px))`;
 
+  useEffect(() => {
+    const el = regionRef.current;
+    if (!el) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setZoomState((prev) => {
+        const currentScale = prev.categoryId === category.id ? prev.scale : 1;
+        const nextScale = clampZoom(
+          currentScale * Math.exp(-event.deltaY * 0.0014),
+        );
+        if (nextScale === currentScale && prev.categoryId === category.id) {
+          return prev;
+        }
+        return { categoryId: category.id, scale: nextScale, smooth: false };
+      });
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [category.id]);
+
+  const setZoom = (next: number, smooth: boolean) => {
+    setZoomState({
+      categoryId: category.id,
+      scale: clampZoom(next),
+      smooth,
+    });
+  };
+
+  const handleZoomIn = () => setZoom(scale + ZOOM_STEP, true);
+  const handleZoomOut = () => setZoom(scale - ZOOM_STEP, true);
+  const handleZoomReset = () => setZoom(1, true);
+  const handleZoomFit = () => {
+    const rectTop = regionRef.current?.getBoundingClientRect().top ?? 200;
+    const availableHeight = Math.max(
+      320,
+      window.innerHeight - Math.max(rectTop, 88) - 36,
+    );
+    const fitScale = Math.min(1, availableHeight / graphHeight);
+    setZoom(fitScale, true);
+  };
+
+  const scaledHeight = Math.max(
+    Math.min(graphHeight, 440),
+    Math.ceil(graphHeight * scale),
+  );
+  const horizontalOffsetPercent = scale < 1 ? ((1 - scale) / 2) * 100 : 0;
+
   return (
     <div
+      ref={regionRef}
       role="region"
       aria-label={`${category.title} service tree`}
       className="relative w-full"
     >
-      <AnimatePresence mode="wait">
+      <div className="pointer-events-none sticky top-[80px] z-[25] flex h-0 justify-end">
+        <div
+          role="group"
+          aria-label="Tree zoom controls"
+          className="pointer-events-auto mt-3 flex h-9 items-center gap-0.5 rounded-full border border-teal-ink/15 bg-surface/90 p-1 text-emerald-ink shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-md"
+        >
+          <button
+            type="button"
+            onClick={handleZoomOut}
+            disabled={scale <= MIN_ZOOM}
+            aria-label="Zoom out"
+            title="Zoom out (Ctrl + scroll)"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            <Minus size={15} {...ICON_STROKE} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={handleZoomReset}
+            aria-label={`Reset zoom from ${zoomPercent}% to 100%`}
+            title="Reset to 100%"
+            className="flex h-7 min-w-[46px] cursor-pointer items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            {zoomPercent}%
+          </button>
+          <button
+            type="button"
+            onClick={handleZoomIn}
+            disabled={scale >= MAX_ZOOM}
+            aria-label="Zoom in"
+            title="Zoom in (Ctrl + scroll)"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            <Plus size={15} {...ICON_STROKE} aria-hidden="true" />
+          </button>
+          <span
+            className="mx-0.5 h-4 w-px bg-teal-ink/15"
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            onClick={handleZoomFit}
+            aria-label="Fit entire tree to screen"
+            title="Fit tree to view"
+            className="flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            <RotateCcw size={13} {...ICON_STROKE} aria-hidden="true" />
+            <span>Fit</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="scrollbar-ink relative w-full overflow-x-auto overflow-y-hidden">
+        <div
+          className={`relative ${
+            isSmoothZoom && !prefersReducedMotion
+              ? 'transition-[height,width] duration-200 ease-out'
+              : ''
+          }`}
+          style={{
+            width: scale > 1 ? `${scale * 100}%` : '100%',
+            height: scaledHeight,
+          }}
+        >
+          <div
+            className={`origin-top-left ${
+              isSmoothZoom && !prefersReducedMotion
+                ? 'transition-transform duration-200 ease-out'
+                : ''
+            }`}
+            style={{
+              width: scale > 1 ? `${100 / scale}%` : '100%',
+              height: graphHeight,
+              transform: `translateX(${horizontalOffsetPercent}%) scale(${scale})`,
+            }}
+          >
+            <AnimatePresence mode="wait">
         <motion.div
           key={category.id}
           exit={
@@ -267,6 +414,9 @@ export function DesktopServiceTree({
           </AnimatePresence>
         </motion.div>
       </AnimatePresence>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
