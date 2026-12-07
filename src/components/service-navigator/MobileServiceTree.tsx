@@ -20,14 +20,12 @@ import { getTreeNodeMotionProps, ServiceTreeEdges } from './ServiceTreeEdges';
 import type { ServiceTreeLayout } from './treeLayout';
 import { getLeafCenter, TREE_TOP_PADDING } from './treeLayout';
 
-/** Round node button (stays >= 44px on screen at the minimum fitted scale). */
 const MOBILE_BUTTON_SIZE = 64;
-/** Button + gap + two label lines — edges start below the label, never through it. */
-const MOBILE_NODE_BLOCK = MOBILE_BUTTON_SIZE + 8 + 34;
-const MOBILE_LEVEL_GAP = 184;
-const MOBILE_COLUMN_WIDTH = 124;
+const MOBILE_NODE_WIDTH = 140;
+const MOBILE_NODE_BLOCK = MOBILE_BUTTON_SIZE + 8 + 56;
+const MOBILE_LEVEL_GAP = 206;
+const MOBILE_COLUMN_WIDTH = 152;
 const MOBILE_BOTTOM_PADDING = 40;
-/** Keeps touch targets usable: below this the map is panned rather than shrunk. */
 const MOBILE_MIN_FIT_SCALE = 0.7;
 
 interface MobileServiceTreeProps {
@@ -82,7 +80,6 @@ export function MobileServiceTree({
     const scaleX = (viewportSize.width - padding) / graphWidth;
     const scaleY = (viewportSize.height - padding - 56) / graphHeight;
     const scale = Math.max(MOBILE_MIN_FIT_SCALE, Math.min(1, scaleX, scaleY));
-    // Root is always centred, so centring the graph keeps the entry point in view.
     const x = (viewportSize.width - graphWidth * scale) / 2;
     const y = Math.max(8, (viewportSize.height - 56 - graphHeight * scale) / 2);
     return { scale, x, y };
@@ -164,9 +161,10 @@ export function MobileServiceTree({
                     <motion.div
                       key={node.id}
                       {...getTreeNodeMotionProps(depth, prefersReducedMotion)}
-                      className="absolute z-10 flex w-[112px] flex-col items-center text-center"
+                      className="absolute z-10 flex flex-col items-center text-center"
                       style={{
-                        left: Math.round(centerX - 56),
+                        width: MOBILE_NODE_WIDTH,
+                        left: Math.round(centerX - MOBILE_NODE_WIDTH / 2),
                         top: TREE_TOP_PADDING + depth * MOBILE_LEVEL_GAP,
                       }}
                     >
@@ -195,7 +193,10 @@ export function MobileServiceTree({
                         )}
                       </button>
 
-                      <span className="mt-2 line-clamp-2 max-w-full px-1 text-xs font-semibold leading-snug text-emerald-ink">
+                      <span
+                        lang="de"
+                        className="mt-2 line-clamp-3 max-w-full hyphens-auto break-words px-1 text-xs font-semibold leading-snug text-emerald-ink"
+                      >
                         {getShortServiceTitle(node)}
                       </span>
                     </motion.div>
