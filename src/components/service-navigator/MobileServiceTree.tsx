@@ -173,21 +173,21 @@ export function MobileServiceTree({
                         onClick={() => onSelectNode(node.id)}
                         aria-label={`${node.title}. ${statusStyle.label}`}
                         aria-current={isNext ? 'step' : undefined}
-                        className={`relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.node}`}
+                        className={`relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.node}`}
                       >
                         <Icon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
                         {status === 'completed' && (
-                          <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink bg-surface text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                          <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink bg-surface text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
                             <Check size={13} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
                           </span>
                         )}
                         {status === 'attention_required' && (
-                          <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink/15 bg-amber-soft text-emerald-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                          <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-teal-ink/15 bg-amber-soft text-emerald-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
                             <AlertTriangle size={13} {...ICON_STROKE} aria-hidden="true" />
                           </span>
                         )}
                         {isNext && (
-                          <span className="absolute -right-6 -top-2 whitespace-nowrap rounded-full border border-teal-ink/15 bg-surface px-2 py-0.5 text-[10px] font-semibold text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                          <span className="absolute -right-5 -top-2.5 whitespace-nowrap rounded-full border border-teal-ink/15 bg-surface px-2 py-0.5 text-[10px] font-semibold text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
                             Next
                           </span>
                         )}
