@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Check,
   ChevronRight,
+  Info,
   MapPin,
   MousePointerClick,
   RotateCcw,
@@ -24,7 +25,7 @@ import {
 } from '../../api/progressApi';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
-import { BrandMark, ProgressBar, StatusLegend } from './MapChrome';
+import { BrandMark, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
 import {
@@ -72,6 +73,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [detailsRetryKey, setDetailsRetryKey] = useState(0);
   const [progressSaveError, setProgressSaveError] = useState<string | null>(null);
   const [isSidebarPinned, setIsSidebarPinned] = useState(false);
+  const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
 
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
@@ -281,6 +283,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     setSelectedSubcategoryId(nextSubcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
+    setIsMobileInfoOpen(false);
     void saveNavigationSelection(categoryId, nextSubcategoryId).catch(() => {});
   };
 
@@ -288,6 +291,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     setSelectedSubcategoryId(subcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
+    setIsMobileInfoOpen(false);
     void saveNavigationSelection(selectedCategoryId, subcategoryId).catch(
       () => {},
     );
@@ -361,15 +365,15 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     >
       {/* ───────────── Top bar ───────────── */}
       <header className="sticky top-0 z-40 border-b border-teal-ink/10 bg-background-soft/90 backdrop-blur-md">
-        <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-14 w-full items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:h-16 lg:px-8">
           <Link
             to="/"
             aria-label="dkompass home"
-            className="group flex min-h-11 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+            className="group flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
             <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
             <span className="flex items-baseline gap-2">
-              <span className="text-base font-bold leading-none tracking-[-0.02em] text-emerald-ink">
+              <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
                 dkompass
               </span>
               <span className="hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block" aria-hidden="true" />
@@ -379,7 +383,18 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             </span>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <span
+              aria-label={`${overallCompleted} of ${totalServiceCount} steps completed`}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
+            >
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+              </span>
+              <span className="font-semibold tabular-nums text-emerald-ink">
+                {overallCompleted}/{totalServiceCount}
+              </span>
+            </span>
             <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
                 <Check size={12} strokeWidth={2.25} aria-hidden="true" />
@@ -389,14 +404,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               </span>
               <span>steps done</span>
             </span>
-            <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-              <MapPin size={14} {...ICON_STROKE} className="text-teal-ink" aria-hidden="true" />
-              <span>{profile.city}</span>
+            <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
+              <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
+              <span className="max-w-[78px] truncate sm:max-w-none">{profile.city}</span>
             </span>
             <span
               role="img"
               aria-label="Your profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-teal-ink/15 bg-peach/35 text-xs font-semibold text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-teal-ink/15 bg-peach/35 text-xs font-semibold text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:h-9 sm:w-9"
             >
               JD
             </span>
@@ -566,55 +581,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         </section>
       </div>
 
-      {/* ───────────── Mobile: stacked, thumb-first ───────────── */}
-      <div className="px-4 pb-12 md:hidden">
-        <section className="pt-6" aria-labelledby="mobile-hero-heading">
-          <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
-            Your personal roadmap
-          </p>
-          <h1
-            id="mobile-hero-heading"
-            className="mt-1.5 text-[clamp(1.75rem,8vw,2.25rem)] font-bold leading-tight tracking-[-0.025em] text-emerald-ink"
-          >
-            A new start, made simpler.
-          </h1>
-          <p className="mt-2.5 text-[15px] font-normal leading-relaxed text-foreground/75">
-            Your essential services in {profile.city}, organised one step at a time.
-          </p>
+      {/* ───────────── Mobile: compact tree-first ───────────── */}
+      <div className="px-4 pb-8 md:hidden">
+        <h1 className="sr-only">Service map — {profile.city}</h1>
 
-          <div className="mt-5 flex items-center gap-3.5 rounded-2xl border border-teal-ink/15 bg-surface p-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/30 text-teal-ink">
-              <Check size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold leading-tight text-emerald-ink">
-                {completedStepIds.size} steps completed
-              </span>
-              <span className="mt-0.5 block text-xs font-normal text-foreground/60">
-                Keep your progress moving
-              </span>
-              <ProgressBar
-                value={overallCompleted}
-                total={totalServiceCount}
-                label="Overall progress"
-                className="mt-2.5"
-              />
-            </span>
-          </div>
-        </section>
-
-        <section className="mt-9" aria-labelledby="categories-heading">
-          <h2
-            id="categories-heading"
-            className="text-base font-bold leading-tight tracking-[-0.01em] text-emerald-ink"
-          >
-            Explore by category
-          </h2>
-          <p className="mt-1 text-xs font-medium text-foreground/60">
-            Choose a part of your journey to focus on
-          </p>
-
-          <ul className="mt-4 grid grid-cols-5 gap-2">
+        <section className="pt-3" aria-label="Explore by category">
+          <ul className="grid grid-cols-5 gap-1.5">
             {categories.map((category, index) => {
               const Icon = category.icon;
               const active = selectedCategoryId === category.id;
@@ -625,22 +597,22 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     type="button"
                     onClick={() => selectCategory(category.id)}
                     aria-pressed={active}
-                    className="group flex w-full cursor-pointer flex-col items-center gap-2 rounded-2xl pb-1 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                    className="group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl pb-0.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                   >
                     <span
-                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-150 active:scale-95 ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 ${
                         active
-                          ? 'border-teal-ink/25 bg-background/25 text-teal-ink shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
+                          ? 'border-teal-ink/30 bg-background/30 text-teal-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
                           : hasServices
                             ? 'border-teal-ink/15 bg-surface text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] group-hover:border-teal-ink/30 group-hover:bg-background-soft'
                             : 'border-teal-ink/10 bg-surface/60 text-foreground/40'
                       }`}
                     >
-                      <Icon size={ICON_SIZE.lg} {...ICON_STROKE} aria-hidden="true" />
+                      <Icon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
                     </span>
                     <span
                       lang="de"
-                      className={`w-full hyphens-auto break-words text-[11px] leading-tight ${
+                      className={`w-full hyphens-auto break-words text-[10.5px] leading-tight ${
                         active
                           ? 'font-semibold text-emerald-ink'
                           : hasServices
@@ -666,125 +638,174 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             <motion.section
               key={selectedCategory.id}
               {...sectionMotion}
-              className="mt-9 flex flex-col"
-              aria-labelledby="subcategory-heading"
+              className="flex flex-col"
+              aria-label={selectedCategory.title}
             >
-              <p className="text-xs font-medium text-teal-ink/80">
-                {selectedCategory.subtitle}
-              </p>
-              <h2
-                id="subcategory-heading"
-                className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink"
-              >
-                {selectedCategory.title}
-              </h2>
-              <p className="mt-2 text-sm font-normal leading-relaxed text-foreground/70">
-                {selectedCategory.description}
-              </p>
-
               {selectedCategory.subcategories.length > 0 ? (
-                <ul className="mt-5 flex flex-col gap-2.5">
-                  {selectedCategory.subcategories.map((subcategory) => {
-                    const SubIcon = subcategory.icon;
-                    const activeSub = selectedSubcategoryId === subcategory.id;
-                    const completedCount = subcategoryCompleteCount(subcategory.nodes);
-                    const isCompleted =
-                      subcategory.serviceCount > 0 &&
-                      completedCount === subcategory.serviceCount;
+                <>
+                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <ul
+                      aria-label={`${selectedCategory.title} Bereiche`}
+                      className="flex w-max snap-x snap-proximity items-center gap-2"
+                    >
+                      {selectedCategory.subcategories.map((subcategory) => {
+                        const SubIcon = subcategory.icon;
+                        const activeSub = selectedSubcategoryId === subcategory.id;
+                        const completedCount = subcategoryCompleteCount(subcategory.nodes);
+                        const isCompleted =
+                          subcategory.serviceCount > 0 &&
+                          completedCount === subcategory.serviceCount;
 
-                    return (
-                      <li key={subcategory.id}>
-                        <button
-                          type="button"
-                          onClick={() => selectSubcategory(subcategory.id)}
-                          aria-pressed={activeSub}
-                          className={`flex min-h-[70px] w-full cursor-pointer items-center gap-3.5 rounded-2xl border p-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                            activeSub
-                              ? 'border-teal-ink/25 bg-background/20 shadow-[0_2px_12px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)]'
-                              : 'border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] hover:border-teal-ink/30'
-                          }`}
-                        >
-                          <span
-                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
-                              isCompleted
-                                ? 'border-teal-ink/20 bg-background/35 text-teal-ink'
-                                : 'border-teal-ink/10 bg-background-soft text-teal-ink'
-                            }`}
-                          >
-                            <SubIcon size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
-                            {isCompleted && (
-                              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-teal-ink/20 bg-surface text-teal-ink">
-                                <Check size={11} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
-                              </span>
-                            )}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[14.5px] font-semibold leading-snug text-emerald-ink">
-                              {subcategory.title}
-                            </span>
-                            <span className="mt-1.5 flex items-center gap-2.5">
-                              <ProgressBar
-                                value={completedCount}
-                                total={subcategory.serviceCount}
-                                label={`${subcategory.title} progress`}
-                                className="flex-1"
-                              />
-                              <span className="text-xs font-medium tabular-nums text-teal-ink/80">
+                        return (
+                          <li key={subcategory.id} className="snap-start">
+                            <button
+                              type="button"
+                              onClick={() => selectSubcategory(subcategory.id)}
+                              aria-pressed={activeSub}
+                              className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                                activeSub
+                                  ? 'border-teal-ink/35 bg-background/30 font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)]'
+                                  : 'border-teal-ink/15 bg-surface font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] hover:border-teal-ink/30'
+                              }`}
+                            >
+                              {isCompleted ? (
+                                <Check
+                                  size={12}
+                                  strokeWidth={2.5}
+                                  aria-hidden="true"
+                                  className="shrink-0 text-teal-ink"
+                                />
+                              ) : (
+                                <SubIcon
+                                  size={14}
+                                  {...ICON_STROKE}
+                                  aria-hidden="true"
+                                  className={
+                                    activeSub
+                                      ? 'shrink-0 text-teal-ink'
+                                      : 'shrink-0 text-foreground/55'
+                                  }
+                                />
+                              )}
+                              <span>{subcategory.title}</span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${
+                                  activeSub
+                                    ? 'bg-surface/80 text-teal-ink'
+                                    : 'bg-background-soft text-foreground/55'
+                                }`}
+                              >
                                 {completedCount}/{subcategory.serviceCount}
                               </span>
-                            </span>
-                          </span>
-                          <ChevronRight
-                            size={ICON_SIZE.sm}
-                            {...ICON_STROKE}
-                            aria-hidden="true"
-                            className="shrink-0 text-foreground/45"
-                          />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  <AnimatePresence initial={false} mode="wait">
+                    {selectedSubcategory && treeLayout && (
+                      <motion.div
+                        key={selectedSubcategory.id}
+                        {...sectionMotion}
+                        className="mt-2.5 flex flex-col"
+                        aria-labelledby="mobile-pathway-heading"
+                      >
+                        <div className="flex items-center gap-2">
+                          <h2
+                            id="mobile-pathway-heading"
+                            className="min-w-0 truncate text-base font-bold leading-tight tracking-[-0.015em] text-emerald-ink"
+                          >
+                            {selectedSubcategory.title}
+                          </h2>
+                          <button
+                            type="button"
+                            onClick={() => setIsMobileInfoOpen((open) => !open)}
+                            aria-expanded={isMobileInfoOpen}
+                            aria-controls="mobile-path-info"
+                            aria-label={
+                              isMobileInfoOpen
+                                ? 'Hide category and pathway description'
+                                : 'Show category and pathway description'
+                            }
+                            className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                              isMobileInfoOpen
+                                ? 'border-teal-ink/35 bg-background/30 text-teal-ink'
+                                : 'border-teal-ink/15 bg-surface text-teal-ink/80 hover:border-teal-ink/30'
+                            }`}
+                          >
+                            <Info size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <AnimatePresence initial={false}>
+                          {isMobileInfoOpen && (
+                            <motion.div
+                              id="mobile-path-info"
+                              initial={prefersReducedMotion ? false : { opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={prefersReducedMotion ? undefined : { opacity: 0, height: 0 }}
+                              transition={{
+                                duration: prefersReducedMotion ? 0 : 0.18,
+                                ease: 'easeOut',
+                              }}
+                              className="overflow-hidden"
+                            >
+                              <div className="mt-2 rounded-2xl border border-teal-ink/15 bg-surface px-3.5 py-3 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
+                                {(selectedCategory.subtitle || selectedCategory.description) && (
+                                  <div>
+                                    <p className="text-[11px] font-semibold tracking-[0.02em] text-teal-ink/80">
+                                      {selectedCategory.title}
+                                      {selectedCategory.subtitle
+                                        ? ` · ${selectedCategory.subtitle}`
+                                        : ''}
+                                    </p>
+                                    {selectedCategory.description && (
+                                      <p className="mt-1 text-xs font-normal leading-relaxed text-foreground/70">
+                                        {selectedCategory.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                )}
+                                {selectedSubcategory.description && (
+                                  <p
+                                    className={`text-xs font-normal leading-relaxed text-foreground/80 ${
+                                      selectedCategory.subtitle || selectedCategory.description
+                                        ? 'mt-2 border-t border-teal-ink/10 pt-2'
+                                        : ''
+                                    }`}
+                                  >
+                                    {selectedSubcategory.description}
+                                  </p>
+                                )}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        <StatusLegend
+                          counts={pathwayStatusCounts}
+                          className="mb-2.5 mt-2 gap-1.5"
+                        />
+
+                        <MobileServiceTree
+                          category={selectedSubcategory}
+                          layout={treeLayout}
+                          completedStepIds={completedStepIds}
+                          onSelectNode={handleSelectNode}
+                        />
+
+                        <p className="mt-2.5 text-xs font-medium text-foreground/60">
+                          Tap a step to see required documents and details.
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </>
               ) : (
-                <EmptyCategory title={selectedCategory.title} className="mt-5" />
+                <EmptyCategory title={selectedCategory.title} className="mt-4" />
               )}
-
-              <AnimatePresence initial={false} mode="wait">
-                {selectedSubcategory && treeLayout && (
-                  <motion.div
-                    key={selectedSubcategory.id}
-                    {...sectionMotion}
-                    className="mt-9 flex flex-col border-t border-teal-ink/10 pt-6"
-                    aria-labelledby="mobile-pathway-heading"
-                  >
-                    <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
-                      Your path
-                    </p>
-                    <h3
-                      id="mobile-pathway-heading"
-                      className="mt-1 text-xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink"
-                    >
-                      {selectedSubcategory.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm font-normal leading-relaxed text-foreground/70">
-                      {selectedSubcategory.description}
-                    </p>
-
-                    <StatusLegend counts={pathwayStatusCounts} className="mb-4 mt-4" />
-
-                    <MobileServiceTree
-                      category={selectedSubcategory}
-                      layout={treeLayout}
-                      completedStepIds={completedStepIds}
-                      onSelectNode={handleSelectNode}
-                    />
-
-                    <p className="mt-3 text-xs font-medium text-foreground/60">
-                      Tap a step to see required documents and details.
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </motion.section>
           )}
         </AnimatePresence>
