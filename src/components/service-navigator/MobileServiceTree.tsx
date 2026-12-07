@@ -193,11 +193,13 @@ export function MobileServiceTree({
                         )}
                       </button>
 
-                      <span
-                        lang="de"
-                        className="mt-1.5 line-clamp-3 max-w-full hyphens-auto break-words rounded-md bg-surface px-1.5 py-0.5 text-xs font-semibold leading-snug text-emerald-ink"
-                      >
-                        {getShortServiceTitle(node)}
+                      <span className="mt-1.5 max-w-full rounded-md bg-surface px-1.5 py-0.5">
+                        <span
+                          lang="de"
+                          className="line-clamp-3 hyphens-auto break-words text-xs font-semibold leading-snug text-emerald-ink"
+                        >
+                          {getShortServiceTitle(node)}
+                        </span>
                       </span>
                     </motion.div>
                   );
