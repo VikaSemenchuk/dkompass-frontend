@@ -23,7 +23,7 @@ import { getLeafCenter, TREE_TOP_PADDING } from './treeLayout';
 const MOBILE_BUTTON_SIZE = 64;
 const MOBILE_NODE_WIDTH = 140;
 const MOBILE_NODE_BLOCK = MOBILE_BUTTON_SIZE + 8 + 56;
-const MOBILE_LEVEL_GAP = 206;
+const MOBILE_LEVEL_GAP = 220;
 const MOBILE_COLUMN_WIDTH = 152;
 const MOBILE_BOTTOM_PADDING = 40;
 const MOBILE_MIN_FIT_SCALE = 0.7;
@@ -142,10 +142,10 @@ export function MobileServiceTree({
                   width={graphWidth}
                   completedStepIds={completedStepIds}
                   levelGap={MOBILE_LEVEL_GAP}
-                  nodeBottomOffset={MOBILE_NODE_BLOCK}
+                  nodeBottomOffset={MOBILE_BUTTON_SIZE}
                   strokeWidth={1.75}
                   dashPattern="4 6"
-                  className="z-20"
+                  className="z-10"
                   prefersReducedMotion={prefersReducedMotion}
                 />
 
@@ -161,7 +161,7 @@ export function MobileServiceTree({
                     <motion.div
                       key={node.id}
                       {...getTreeNodeMotionProps(depth, prefersReducedMotion)}
-                      className="absolute z-10 flex flex-col items-center text-center"
+                      className="absolute z-20 flex flex-col items-center text-center"
                       style={{
                         width: MOBILE_NODE_WIDTH,
                         left: Math.round(centerX - MOBILE_NODE_WIDTH / 2),
@@ -195,7 +195,7 @@ export function MobileServiceTree({
 
                       <span
                         lang="de"
-                        className="mt-2 line-clamp-3 max-w-full hyphens-auto break-words px-1 text-xs font-semibold leading-snug text-emerald-ink"
+                        className="mt-1.5 line-clamp-3 max-w-full hyphens-auto break-words rounded-md bg-surface px-1.5 py-0.5 text-xs font-semibold leading-snug text-emerald-ink"
                       >
                         {getShortServiceTitle(node)}
                       </span>
@@ -205,7 +205,7 @@ export function MobileServiceTree({
               </div>
             </TransformComponent>
 
-            <div className="absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2">
+            <div className="absolute inset-x-3 bottom-3 z-30 flex items-center justify-between gap-2">
               <span className="pointer-events-none hidden rounded-full border border-teal-ink/15 bg-surface/95 px-3 py-1.5 text-xs font-medium text-foreground/70 shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-sm min-[380px]:inline-flex">
                 Pinch · drag to explore
               </span>
