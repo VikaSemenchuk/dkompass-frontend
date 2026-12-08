@@ -25,6 +25,7 @@ import {
 } from '../../api/progressApi';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
+import { UserMenu } from '../auth/UserMenu';
 import { BrandMark, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
@@ -406,8 +407,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             </span>
             <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
               <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
-              <span className="max-w-[78px] truncate sm:max-w-none">{profile.city}</span>
+              <span className="max-w-19.5 truncate sm:max-w-none">{profile.city}</span>
             </span>
+            {/* Static initials, replaced by <UserMenu /> (login / logout and user icon).
+            Later the icon becomes the initials from the user profile.
             <span
               role="img"
               aria-label="Your profile"
@@ -415,6 +418,8 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             >
               JD
             </span>
+            */}
+            <UserMenu />
           </div>
         </div>
       </header>
@@ -529,7 +534,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                   </p>
                   <h1
                     id="desktop-pathway-heading"
-                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-[-0.025em] text-emerald-ink [text-wrap:balance]"
+                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance"
                   >
                     {selectedSubcategory.title}
                   </h1>
@@ -612,7 +617,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     </span>
                     <span
                       lang="de"
-                      className={`w-full hyphens-auto break-words text-[10.5px] leading-tight ${
+                      className={`w-full hyphens-auto wrap-break-word text-[10.5px] leading-tight ${
                         active
                           ? 'font-semibold text-emerald-ink'
                           : hasServices
@@ -643,7 +648,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             >
               {selectedCategory.subcategories.length > 0 ? (
                 <>
-                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
                     <ul
                       aria-label={`${selectedCategory.title} Bereiche`}
                       className="flex w-max snap-x snap-proximity items-center gap-2"
