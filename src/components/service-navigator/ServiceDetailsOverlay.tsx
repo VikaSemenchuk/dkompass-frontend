@@ -8,6 +8,7 @@ import {
   useMotionValue,
   useReducedMotion,
 } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import {
   Check,
   ExternalLink,
@@ -74,6 +75,7 @@ export function ServiceDetailsOverlay({
   onClose,
   onToggleCompleted,
 }: ServiceDetailsOverlayProps) {
+  const { t } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const constraintsRef = useRef<HTMLDivElement>(null);
@@ -375,7 +377,7 @@ export function ServiceDetailsOverlay({
           >
             <motion.button
               type="button"
-              aria-label="Close service details"
+              aria-label={t('map.details.close')}
               onClick={onClose}
               initial={prefersReducedMotion || isMobile ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -525,7 +527,7 @@ export function ServiceDetailsOverlay({
                     {categoryTitle}
                   </p>
                   <p className="mt-0.5 text-[13px] font-semibold text-emerald-ink">
-                    Service details
+                    {t('map.details.title')}
                   </p>
                 </div>
               </div>
@@ -543,7 +545,11 @@ export function ServiceDetailsOverlay({
                 {!isMobile && (
                   <button
                     type="button"
-                    aria-label={isExpanded ? 'Restore window size' : 'Expand window size'}
+                    aria-label={
+                      isExpanded
+                        ? t('map.details.restoreWindow')
+                        : t('map.details.expandWindow')
+                    }
                     aria-pressed={isExpanded}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={handleToggleExpand}
@@ -559,7 +565,7 @@ export function ServiceDetailsOverlay({
                 <button
                   ref={closeButtonRef}
                   type="button"
-                  aria-label="Close service details"
+                  aria-label={t('map.details.close')}
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={onClose}
                   className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink transition-all duration-150 hover:border-teal-ink/30 hover:bg-background-soft hover:text-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink md:h-9 md:w-9"
@@ -594,7 +600,7 @@ export function ServiceDetailsOverlay({
                         className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
                       />
                     )}
-                    {statusStyle.label}
+                    {t(statusStyle.labelKey)}
                   </span>
                 )}
 
@@ -620,7 +626,7 @@ export function ServiceDetailsOverlay({
                     className="mt-6 space-y-3 rounded-2xl border border-teal-ink/15 bg-background-soft p-4"
                   >
                     <p className="text-xs font-semibold text-teal-ink">
-                      Details & Unterlagen werden geladen…
+                      {t('map.details.loading')}
                     </p>
                     <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-teal-ink/10" />
                     <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-teal-ink/10" />
@@ -633,7 +639,7 @@ export function ServiceDetailsOverlay({
                     className="mt-6 rounded-2xl border border-teal-ink/15 bg-amber-soft/40 p-4"
                   >
                     <p className="text-sm font-semibold text-emerald-ink">
-                      Vollständige Details konnten nicht geladen werden.
+                      {t('map.details.loadError')}
                     </p>
                     <p className="mt-1 text-xs font-normal text-foreground/75">
                       {detailsError}
@@ -645,7 +651,7 @@ export function ServiceDetailsOverlay({
                         className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-teal-ink/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                       >
                         <RotateCcw size={14} {...ICON_STROKE} aria-hidden="true" />
-                        Erneut laden
+                        {t('map.details.retry')}
                       </button>
                     )}
                   </div>
@@ -678,7 +684,7 @@ export function ServiceDetailsOverlay({
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
                         <FileText size={ICON_SIZE.sm} {...ICON_STROKE} className="text-teal-ink" aria-hidden="true" />
-                        Erforderliche Unterlagen
+                        {t('map.details.documents')}
                       </h3>
                       <span className="rounded-full border border-teal-ink/15 bg-surface px-2.5 py-0.5 text-xs font-semibold tabular-nums text-teal-ink">
                         {documents.length}
@@ -719,7 +725,7 @@ export function ServiceDetailsOverlay({
                 {node.intentExamples && node.intentExamples.length > 0 && (
                   <div className="mt-6 border-t border-teal-ink/10 pt-5">
                     <h3 className="mb-3 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
-                      Typische Fragen
+                      {t('map.details.questions')}
                     </h3>
                     <ul className="space-y-2">
                       {node.intentExamples.map((example) => (
@@ -736,7 +742,7 @@ export function ServiceDetailsOverlay({
 
                 {fetchedAtLabel && (
                   <p className="mt-6 border-t border-teal-ink/10 pt-4 text-xs font-medium text-foreground/55">
-                    Datenstand: {fetchedAtLabel}
+                    {t('map.details.dataAsOf', { date: fetchedAtLabel })}
                   </p>
                 )}
               </div>
@@ -758,7 +764,9 @@ export function ServiceDetailsOverlay({
                   ) : (
                     <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                   )}
-                  {status === 'completed' ? 'Mark as not completed' : 'Mark as completed'}
+                  {status === 'completed'
+                    ? t('map.details.markNotCompleted')
+                    : t('map.details.markCompleted')}
                 </button>
               </footer>
             )}
@@ -766,7 +774,7 @@ export function ServiceDetailsOverlay({
             {!isMobile && (
               <div
                 role="separator"
-                aria-label="Resize service details window"
+                aria-label={t('map.details.resizeWindow')}
                 onPointerDown={handleResizePointerDown}
                 style={{ touchAction: 'none' }}
                 className="absolute bottom-1 right-1 z-20 flex h-6 w-6 cursor-nwse-resize items-end justify-end p-1 text-teal-ink/35 transition-colors hover:text-teal-ink"
