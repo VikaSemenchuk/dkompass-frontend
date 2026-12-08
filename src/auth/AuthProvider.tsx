@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { requestLogin, requestVerifyEmail } from '../api/authApi';
 import { AuthContext, type AuthUser } from './authContext';
 import { clearStoredToken, getStoredToken, storeToken } from './tokenStorage';
@@ -40,6 +40,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(loadValidToken);
 
   const user = token ? decodeToken(token) : null;
+
+  // The token is shared between tabs through localStorage. When another tab
+  // logs in or out, the browser tells this tab, and we follow.
+  useEffect(() => {
+    function handleStorage() {
+      setToken(loadValidToken());
+    }
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   function startSession(newToken: string) {
     storeToken(newToken);
