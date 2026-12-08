@@ -110,7 +110,7 @@ export function Register() {
 
       <p className="mt-6 text-center text-sm">
         {t('auth.register.hasAccount')}{' '}
-        <Link to="/login" className="font-bold underline">
+        <Link to="/login" className="font-semibold text-teal-ink underline underline-offset-2">
           {t('auth.register.toLogin')}
         </Link>
       </p>

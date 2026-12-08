@@ -31,7 +31,7 @@ export function FormField({
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="text-xs font-bold uppercase tracking-wide text-forest"
+        className="text-xs font-semibold text-emerald-ink"
       >
         {label}
       </label>
@@ -45,7 +45,7 @@ export function FormField({
           autoComplete={autoComplete}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`shadow-brutal-sm w-full rounded-full border-[1.5px] border-forest bg-surface py-3 pl-5 text-sm text-emerald-ink outline-none transition-shadow focus:shadow-brutal-md ${
+          className={`w-full rounded-full border border-teal-ink/20 bg-surface py-3 pl-5 text-sm text-emerald-ink outline-none transition-colors focus:border-teal-ink focus-visible:ring-2 focus-visible:ring-teal-ink/25 ${
             isPassword ? 'pr-12' : 'pr-5'
           }`}
         />
@@ -60,7 +60,7 @@ export function FormField({
                 : t('auth.fields.showPassword')
             }
             aria-pressed={passwordVisible}
-            className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-forest"
+            className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-teal-ink"
           >
             {passwordVisible ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>

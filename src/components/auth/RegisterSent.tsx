@@ -57,7 +57,7 @@ export function RegisterSent({ email, password }: RegisterSentProps) {
           onClick={handleResend}
         />
 
-        <Link to="/login" className="text-center text-sm font-bold underline">
+        <Link to="/login" className="text-center text-sm font-semibold text-teal-ink underline underline-offset-2">
           {t('auth.registerSent.toLogin')}
         </Link>
       </div>

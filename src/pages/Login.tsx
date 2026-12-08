@@ -83,7 +83,7 @@ export function Login() {
 
       <p className="mt-6 text-center text-sm">
         {t('auth.login.noAccount')}{' '}
-        <Link to="/register" className="font-bold underline">
+        <Link to="/register" className="font-semibold text-teal-ink underline underline-offset-2">
           {t('auth.login.toRegister')}
         </Link>
       </p>

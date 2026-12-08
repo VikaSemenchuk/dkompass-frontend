@@ -35,7 +35,7 @@ export function VerifyEmail() {
           </p>
           <Link
             to="/register"
-            className="text-center text-sm font-bold underline"
+            className="text-center text-sm font-semibold text-teal-ink underline underline-offset-2"
           >
             {t('auth.verifyEmail.toRegister')}
           </Link>
@@ -52,7 +52,7 @@ export function VerifyEmail() {
             <FormAlert type="error">{t(formError)}</FormAlert>
             <Link
               to="/register"
-              className="text-center text-sm font-bold underline"
+              className="text-center text-sm font-semibold text-teal-ink underline underline-offset-2"
             >
               {t('auth.verifyEmail.toRegister')}
             </Link>

@@ -72,8 +72,7 @@ export function DesktopServiceTree({
   );
   const graphHeight =
     TREE_TOP_PADDING * 2 + layout.maxDepth * TREE_LEVEL_GAP + TREE_CARD_HEIGHT;
-  // Card width shared by every column; positioned with `left` (not a
-  // -50% transform) so text always sits on whole pixels and stays sharp.
+  
   const cardWidth = `min(296px, calc(${100 / layout.leafCount}% - ${isDenseTree ? 14 : 22}px))`;
 
   useEffect(() => {
@@ -133,7 +132,7 @@ export function DesktopServiceTree({
       aria-label={t('map.tree.desktopTreeLabel', { title: category.title })}
       className="relative w-full"
     >
-      <div className="pointer-events-none sticky top-[80px] z-[25] flex h-0 justify-end">
+      <div className="pointer-events-none sticky top-20 z-25 flex h-0 justify-end">
         <div
           role="group"
           aria-label={t('map.tree.treeZoomControls')}
@@ -154,7 +153,7 @@ export function DesktopServiceTree({
             onClick={handleZoomReset}
             aria-label={t('map.tree.resetZoomFrom', { percent: zoomPercent })}
             title={t('map.tree.resetZoomTitle')}
-            className="flex h-7 min-w-[46px] cursor-pointer items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+            className="flex h-7 min-w-11.5 cursor-pointer items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             {zoomPercent}%
           </button>
@@ -318,14 +317,14 @@ export function DesktopServiceTree({
                     }
                     className={`group relative flex h-full w-full cursor-pointer flex-col rounded-2xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.card} ${
                       isGroupExpanded
-                        ? '!border-teal-ink/30 !bg-background/30 text-emerald-ink'
+                        ? 'border-teal-ink/30! bg-background/30! text-emerald-ink'
                         : ''
                     } ${isDenseTree ? 'p-3' : 'p-4'}`}
                   >
                     <span className={`flex min-w-0 items-start ${isDenseTree ? 'gap-2.5' : 'gap-3'}`}>
                       <span
                         className={`shrink-0 items-center justify-center rounded-xl border ${statusStyle.cardIcon} ${
-                          isGroupExpanded ? '!bg-surface !text-teal-ink' : ''
+                          isGroupExpanded ? 'bg-surface! text-teal-ink!' : ''
                         } ${isDenseTree ? 'hidden h-8 w-8 xl:flex' : 'flex h-9 w-9'}`}
                       >
                         <Icon
