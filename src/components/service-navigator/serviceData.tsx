@@ -272,13 +272,13 @@ export function mergeServiceDetails(
   const documents = docsDetail ? extractListItemsFromHtml(docsDetail.text) : [];
 
   const extraSections: ServiceExtraSection[] = [];
-  for (const code of ['09', '98', '97']) {
+  for (const code of ['09', '98', '97'] as const) {
     const detail = visibleDetails.find((d) => d.code === code);
     if (!detail) continue;
     const content = extractDetailText(detail);
     if (content) {
       extraSections.push({
-        title: detail.title || detail.xZufiCategory || 'Details',
+        title: i18n.t(`map.details.sections.${code}`),
         content,
       });
     }
@@ -289,7 +289,7 @@ export function mergeServiceDetails(
       Boolean(link?.uri && /^https?:\/\//i.test(link.uri)),
     )
     .map((link) => ({
-      title: link.title || 'Online-Dienst öffnen',
+      title: link.title || i18n.t('map.details.openOnlineService'),
       uri: link.uri,
     }));
 

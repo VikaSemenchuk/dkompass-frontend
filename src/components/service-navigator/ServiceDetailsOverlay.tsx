@@ -48,11 +48,11 @@ interface ServiceDetailsOverlayProps {
   onToggleCompleted: (node: ServiceNode) => void;
 }
 
-function formatFetchedAt(value?: string): string | null {
+function formatFetchedAt(value: string | undefined, locale: string): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(date);
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
 }
 
 const OVERLAY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -75,7 +75,7 @@ export function ServiceDetailsOverlay({
   onClose,
   onToggleCompleted,
 }: ServiceDetailsOverlayProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const constraintsRef = useRef<HTMLDivElement>(null);
@@ -312,7 +312,7 @@ export function ServiceDetailsOverlay({
   const statusStyle = status ? SERVICE_STATUS_STYLES[status] : null;
   const documents = node ? getServiceDocuments(node, categoryDocuments) : [];
   const fetchedAtLabel =
-    node?.kind === 'service' ? formatFetchedAt(node.fetchedAt) : null;
+    node?.kind === 'service' ? formatFetchedAt(node.fetchedAt, i18n.language) : null;
 
   const fallbackViewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const containerW = hostWidth > 0 ? hostWidth : fallbackViewportW;

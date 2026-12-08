@@ -19,6 +19,7 @@ import {
   fetchCatalogGraph,
   fetchServiceDetails,
   type ApiServiceDetails,
+  type CatalogLang,
 } from '../../api/catalogApi';
 import {
   fetchUserProgress,
@@ -28,6 +29,7 @@ import {
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { UserMenu } from '../auth/UserMenu';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 import { BrandMark, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
@@ -54,10 +56,13 @@ export interface ServiceNavigatorProps {
 
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
   const { t } = useTranslation();
+  // useTranslation re-renders this component when the language changes.
+  const lang = i18n.language as CatalogLang;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingGraph, setIsLoadingGraph] = useState(true);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [graphReloadKey, setGraphReloadKey] = useState(0);
+  const [graphNotice, setGraphNotice] = useState<'ai' | 'missing' | null>(null);
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
@@ -94,10 +99,13 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       },
     );
 
-    Promise.all([fetchCatalogGraph('de', controller.signal), progressPromise])
+    Promise.all([fetchCatalogGraph(lang, controller.signal), progressPromise])
       .then(([graph, progress]) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
         setCategories(nextCategories);
+        setGraphNotice(
+          graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
+        );
 
         if (progress) {
           setCompletedStepIds(new Set(progress.completedSteps));
@@ -141,7 +149,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey]);
+  }, [graphReloadKey, lang]);
 
   const totalServiceCount = useMemo(
     () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
@@ -198,22 +206,26 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     : null;
   const selectedServiceMongoId =
     selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
+ 
+  const detailsCacheKey = selectedServiceMongoId
+    ? `${lang}:${selectedServiceMongoId}`
+    : null;
 
   useEffect(() => {
-    if (!selectedServiceMongoId || detailsByMongoId[selectedServiceMongoId]) {
+    if (!selectedServiceMongoId || !detailsCacheKey || detailsByMongoId[detailsCacheKey]) {
       return;
     }
 
     const controller = new AbortController();
 
-    fetchServiceDetails(selectedServiceMongoId, 'de', controller.signal)
+    fetchServiceDetails(selectedServiceMongoId, lang, controller.signal)
       .then((details) => {
         setDetailsErrorState((current) =>
           current?.mongoId === selectedServiceMongoId ? null : current,
         );
         setDetailsByMongoId((current) => ({
           ...current,
-          [selectedServiceMongoId]: details,
+          [detailsCacheKey]: details,
         }));
       })
       .catch((error: unknown) => {
@@ -226,15 +238,15 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [selectedServiceMongoId, detailsByMongoId, detailsRetryKey]);
+  }, [selectedServiceMongoId, detailsCacheKey, lang, detailsByMongoId, detailsRetryKey]);
 
   const detailsError =
     selectedServiceMongoId && detailsErrorState?.mongoId === selectedServiceMongoId
       ? detailsErrorState.message
       : null;
   const isLoadingDetails = Boolean(
-    selectedServiceMongoId &&
-      !detailsByMongoId[selectedServiceMongoId] &&
+    detailsCacheKey &&
+      !detailsByMongoId[detailsCacheKey] &&
       !detailsError,
   );
 
@@ -243,9 +255,9 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     if (selectedNode.kind !== 'service' || !selectedNode.mongoId) {
       return selectedNode;
     }
-    const cached = detailsByMongoId[selectedNode.mongoId];
+    const cached = detailsByMongoId[`${lang}:${selectedNode.mongoId}`];
     return cached ? mergeServiceDetails(selectedNode, cached) : selectedNode;
-  }, [selectedNode, detailsByMongoId]);
+  }, [selectedNode, detailsByMongoId, lang]);
 
   // Presentation-only tally for the status legend of the open pathway.
   const pathwayStatusCounts = useMemo(() => {
@@ -425,10 +437,17 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               JD
             </span>
             */}
+            <LanguageSwitcher />
             <UserMenu />
           </div>
         </div>
       </header>
+
+      {graphNotice && (
+        <p className="border-b border-teal-ink/10 bg-acid-yellow/40 px-4 py-2 text-center text-xs font-medium text-forest">
+          {graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}
+        </p>
+      )}
 
       {progressSaveError && (
         <div
