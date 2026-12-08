@@ -8,7 +8,9 @@
     "fields": {
       "email": "E-Mail-Adresse",
       "password": "Passwort",
-      "passwordRepeat": "Passwort wiederholen"
+      "passwordRepeat": "Passwort wiederholen",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen"
     },
     "register": {
       "title": "Konto erstellen",
@@ -34,9 +36,7 @@
     },
     "verifyEmail": {
       "title": "E-Mail-Adresse bestätigen",
-      "text": "Klicken Sie auf „Bestätigen“, um Ihre Registrierung abzuschließen.",
-      "submit": "Bestätigen",
-      "submitting": "Wird bestätigt …",
+      "verifying": "E-Mail-Adresse wird bestätigt …",
       "missingToken": "Der Bestätigungslink ist unvollständig. Bitte öffnen Sie den Link aus der E-Mail erneut.",
       "toRegister": "Zur Registrierung"
     },

@@ -3,13 +3,15 @@ import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getAuthErrorKey, type AuthErrorKey } from '../api/authApi';
 import { useAuth } from '../auth/useAuth';
-import { AuthCard } from '../components/auth/AuthCard';
-import { FormField } from '../components/auth/FormField';
 import {
   validateEmail,
   validatePassword,
   type ValidationErrorKey,
 } from '../auth/validation';
+import { AuthCard } from '../components/auth/AuthCard';
+import { FormAlert } from '../components/auth/FormAlert';
+import { FormField } from '../components/auth/FormField';
+import { SubmitButton } from '../components/auth/SubmitButton';
 
 export function Login() {
   const { t } = useTranslation();
@@ -24,7 +26,6 @@ export function Login() {
   const [formError, setFormError] = useState<AuthErrorKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
- 
   if (isAuthenticated) {
     return <Navigate to="/map" replace />;
   }
@@ -71,22 +72,13 @@ export function Login() {
           autoComplete="current-password"
         />
 
-        {formError && (
-          <p
-            role="alert"
-            className="rounded-2xl border-[1.5px] border-forest bg-peach px-4 py-3 text-sm font-semibold text-emerald-ink"
-          >
-            {t(formError)}
-          </p>
-        )}
+        {formError && <FormAlert type="error">{t(formError)}</FormAlert>}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="btn-brutal-pill cursor-pointer bg-acid-yellow px-7 py-3.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
-        </button>
+        <SubmitButton
+          label={t('auth.login.submit')}
+          loadingLabel={t('auth.login.submitting')}
+          loading={submitting}
+        />
       </form>
 
       <p className="mt-6 text-center text-sm">
