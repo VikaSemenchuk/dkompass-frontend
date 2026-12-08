@@ -425,7 +425,7 @@ export function ServiceDetailsOverlay({
               className={
                 isMobile
                   ? 'relative z-10 flex w-full justify-center'
-                  : `${contained ? 'sticky top-[80px]' : 'relative'} z-10 max-w-full`
+                  : `${contained ? 'sticky top-20' : 'relative'} z-10 max-w-full`
               }
             >
               <motion.section
@@ -608,7 +608,7 @@ export function ServiceDetailsOverlay({
                   id="service-details-title"
                   className={`${
                     node.kind === 'service' ? 'mt-3.5' : ''
-                  } text-xl font-bold leading-snug tracking-[-0.02em] text-emerald-ink [text-wrap:balance] sm:text-2xl`}
+                  } text-xl font-bold leading-snug tracking-[-0.02em] text-emerald-ink text-balance sm:text-2xl`}
                 >
                   {node.title}
                 </h2>
