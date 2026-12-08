@@ -1,0 +1,93 @@
+const AUTH_BASE_URL = import.meta.env.VITE_AUTH_URL || 'http://localhost:5002'
+
+export class AuthApiError extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`Auth request failed (${status})`);
+    this.status = status;
+  }
+}
+
+export interface RegisterResponse {
+  message: string;
+}
+export interface TokenResponse {
+  accessToken: string;
+}
+export interface VerifyEmailResponse extends TokenResponse {
+  message: string;
+}
+
+//---------requestAuth--------
+
+async function requestAuth<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${AUTH_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
+
+  return (await response.json()) as T;
+}
+
+//---------register--------
+
+export function register(
+  email: string,
+  password: string,
+): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>('/auth/register', { email, password });
+}
+
+//---------verifyEmail--------
+
+
+export function verifyEmail(token: string): Promise<VerifyEmailResponse> {
+  return requestAuth<VerifyEmailResponse>('/auth/verify-email', { token });
+}
+
+//---------login--------
+
+
+export function login(email: string, password: string): Promise<TokenResponse> {
+  return requestAuth<TokenResponse>('/auth/login', { email, password });
+}
+
+export type AuthErrorKey =
+  | 'auth.errors.invalidCredentials'
+  | 'auth.errors.emailNotVerified'
+  | 'auth.errors.tooManyRequests'
+  | 'auth.errors.invalidRequest'
+  | 'auth.errors.network'
+  | 'auth.errors.unknown';
+
+//---------getAuthErrorKey--------
+
+
+export function getAuthErrorKey(error: unknown): AuthErrorKey {
+  if (!(error instanceof AuthApiError)) {
+   
+    return 'auth.errors.network';
+  }
+
+  switch (error.status) {
+    case 400:
+      return 'auth.errors.invalidRequest';
+    case 401:
+      return 'auth.errors.invalidCredentials';
+    case 403:
+      return 'auth.errors.emailNotVerified';
+    case 429:
+      return 'auth.errors.tooManyRequests';
+    default:
+      return 'auth.errors.unknown';
+  }
+}
