@@ -38,26 +38,26 @@ async function requestAuth<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
-//---------register--------
+//---------requestRegister--------
 
-export function register(
+export function requestRegister(
   email: string,
   password: string,
 ): Promise<RegisterResponse> {
   return requestAuth<RegisterResponse>('/auth/register', { email, password });
 }
 
-//---------verifyEmail--------
+//---------requestVerifyEmail--------
 
 
-export function verifyEmail(token: string): Promise<VerifyEmailResponse> {
+export function requestVerifyEmail(token: string): Promise<VerifyEmailResponse> {
   return requestAuth<VerifyEmailResponse>('/auth/verify-email', { token });
 }
 
-//---------login--------
+//---------requestLogin--------
 
 
-export function login(email: string, password: string): Promise<TokenResponse> {
+export function requestLogin(email: string, password: string): Promise<TokenResponse> {
   return requestAuth<TokenResponse>('/auth/login', { email, password });
 }
 
