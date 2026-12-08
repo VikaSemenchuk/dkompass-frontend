@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ChevronDown, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ServiceCategory, ServiceSubcategory } from './serviceData';
 import {
   getServiceStatus,
@@ -46,6 +47,7 @@ export function DesktopServiceTree({
   groupStats,
   onSelectNode,
 }: DesktopServiceTreeProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const regionRef = useRef<HTMLDivElement>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -128,21 +130,21 @@ export function DesktopServiceTree({
     <div
       ref={regionRef}
       role="region"
-      aria-label={`${category.title} service tree`}
+      aria-label={t('map.tree.desktopTreeLabel', { title: category.title })}
       className="relative w-full"
     >
       <div className="pointer-events-none sticky top-[80px] z-[25] flex h-0 justify-end">
         <div
           role="group"
-          aria-label="Tree zoom controls"
+          aria-label={t('map.tree.treeZoomControls')}
           className="pointer-events-auto mt-3 flex h-9 items-center gap-0.5 rounded-full border border-teal-ink/15 bg-surface/90 p-1 text-emerald-ink shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-md"
         >
           <button
             type="button"
             onClick={handleZoomOut}
             disabled={scale <= MIN_ZOOM}
-            aria-label="Zoom out"
-            title="Zoom out (Ctrl + scroll)"
+            aria-label={t('map.tree.zoomOut')}
+            title={t('map.tree.zoomOutTitle')}
             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             <Minus size={15} {...ICON_STROKE} aria-hidden="true" />
@@ -150,8 +152,8 @@ export function DesktopServiceTree({
           <button
             type="button"
             onClick={handleZoomReset}
-            aria-label={`Reset zoom from ${zoomPercent}% to 100%`}
-            title="Reset to 100%"
+            aria-label={t('map.tree.resetZoomFrom', { percent: zoomPercent })}
+            title={t('map.tree.resetZoomTitle')}
             className="flex h-7 min-w-[46px] cursor-pointer items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             {zoomPercent}%
@@ -160,8 +162,8 @@ export function DesktopServiceTree({
             type="button"
             onClick={handleZoomIn}
             disabled={scale >= MAX_ZOOM}
-            aria-label="Zoom in"
-            title="Zoom in (Ctrl + scroll)"
+            aria-label={t('map.tree.zoomIn')}
+            title={t('map.tree.zoomInTitle')}
             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             <Plus size={15} {...ICON_STROKE} aria-hidden="true" />
@@ -173,12 +175,12 @@ export function DesktopServiceTree({
           <button
             type="button"
             onClick={handleZoomFit}
-            aria-label="Fit entire tree to screen"
-            title="Fit tree to view"
+            aria-label={t('map.tree.fitAria')}
+            title={t('map.tree.fitTitle')}
             className="flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-xs font-semibold text-teal-ink transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             <RotateCcw size={13} {...ICON_STROKE} aria-hidden="true" />
-            <span>Fit</span>
+            <span>{t('map.tree.fit')}</span>
           </button>
         </div>
       </div>
@@ -298,8 +300,21 @@ export function DesktopServiceTree({
                     aria-expanded={isGroup ? isGroupExpanded : undefined}
                     aria-label={
                       isGroup
-                        ? `${isGroupExpanded ? 'Collapse' : 'Expand'} ${node.title}. ${stats?.completed ?? 0} of ${stats?.total ?? 0} complete`
-                        : `View ${node.title}. Status: ${statusStyle.label}`
+                        ? isGroupExpanded
+                          ? t('map.tree.collapseGroup', {
+                              title: node.title,
+                              completed: stats?.completed ?? 0,
+                              total: stats?.total ?? 0,
+                            })
+                          : t('map.tree.expandGroup', {
+                              title: node.title,
+                              completed: stats?.completed ?? 0,
+                              total: stats?.total ?? 0,
+                            })
+                        : t('map.tree.viewService', {
+                            title: node.title,
+                            status: t(statusStyle.labelKey),
+                          })
                     }
                     className={`group relative flex h-full w-full cursor-pointer flex-col rounded-2xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.card} ${
                       isGroupExpanded
@@ -322,7 +337,7 @@ export function DesktopServiceTree({
                       <span className="min-w-0 flex-1">
                         {isRoot && (
                           <span className="mb-0.5 block text-[11px] font-semibold tracking-[0.04em] text-teal-ink/70">
-                            Start
+                            {t('map.tree.start')}
                           </span>
                         )}
                         <span
@@ -403,7 +418,7 @@ export function DesktopServiceTree({
                               className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
                             />
                           )}
-                          {statusStyle.label}
+                          {t(statusStyle.labelKey)}
                         </span>
                       )}
                     </span>

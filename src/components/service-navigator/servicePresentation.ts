@@ -1,8 +1,14 @@
 import type { ServiceNode, ServiceStatus } from './serviceData';
 
 
+export type StatusLabelKey =
+  | 'map.status.completed'
+  | 'map.status.inProgress'
+  | 'map.status.attentionRequired'
+  | 'map.status.pending';
+
 export interface ServiceStatusStyle {
-  label: string;
+  labelKey: StatusLabelKey;
   chip: string;
   dot: string;
   card: string;
@@ -19,7 +25,7 @@ export interface ServiceStatusStyle {
 
 export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = {
   completed: {
-    label: 'Completed',
+    labelKey: 'map.status.completed',
     chip: 'border-background bg-background text-emerald-ink',
     dot: 'bg-teal-ink',
     card: 'border-teal-ink bg-teal-ink text-surface shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent),0_12px_28px_-12px_color-mix(in_srgb,var(--emerald-ink)_28%,transparent)] hover:-translate-y-0.5 hover:bg-foreground hover:shadow-[0_6px_16px_color-mix(in_srgb,var(--emerald-ink)_16%,transparent),0_16px_34px_-14px_color-mix(in_srgb,var(--emerald-ink)_32%,transparent)]',
@@ -33,7 +39,7 @@ export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = 
     edgeDash: false,
   },
   in_progress: {
-    label: 'In progress',
+    labelKey: 'map.status.inProgress',
     chip: 'border-teal-ink/15 bg-background/35 text-emerald-ink',
     dot: 'bg-background',
     card: 'border-teal-ink/20 bg-background/20 text-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_10px_28px_-12px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/35 hover:bg-background/25',
@@ -47,7 +53,7 @@ export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = 
     edgeDash: false,
   },
   attention_required: {
-    label: 'Action needed',
+    labelKey: 'map.status.attentionRequired',
     chip: 'border-teal-ink/15 bg-amber-soft/60 text-emerald-ink',
     dot: 'bg-peach',
     card: 'border-teal-ink/15 bg-amber-soft/30 text-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/30',
@@ -61,7 +67,7 @@ export const SERVICE_STATUS_STYLES: Record<ServiceStatus, ServiceStatusStyle> = 
     edgeDash: false,
   },
   pending: {
-    label: 'Up next',
+    labelKey: 'map.status.pending',
     chip: 'border-teal-ink/10 bg-background-soft text-foreground/60',
     dot: 'bg-teal-ink/25',
     card: 'border-teal-ink/10 bg-surface/80 text-foreground/65 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_3%,transparent)] hover:-translate-y-0.5 hover:border-teal-ink/25 hover:bg-surface',

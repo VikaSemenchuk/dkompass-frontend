@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, Check, Minus, Plus, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   TransformComponent,
   TransformWrapper,
@@ -44,6 +45,7 @@ export function MobileServiceTree({
   completedStepIds,
   onSelectNode,
 }: MobileServiceTreeProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
@@ -107,7 +109,7 @@ export function MobileServiceTree({
     <div
       ref={containerRef}
       role="region"
-      aria-label={`${category.title} interactive service map`}
+      aria-label={t('map.tree.mobileMapLabel', { title: category.title })}
       className="relative h-[64dvh] min-h-[420px] max-h-[620px] w-full touch-none overflow-hidden rounded-[var(--radius-card)] border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]"
       style={{ touchAction: 'none' }}
     >
@@ -171,7 +173,7 @@ export function MobileServiceTree({
                       <button
                         type="button"
                         onClick={() => onSelectNode(node.id)}
-                        aria-label={`${node.title}. ${statusStyle.label}`}
+                        aria-label={`${node.title}. ${t(statusStyle.labelKey)}`}
                         aria-current={isNext ? 'step' : undefined}
                         className={`relative flex h-16 w-16 cursor-pointer items-center justify-center rounded-2xl border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.node}`}
                       >
@@ -188,7 +190,7 @@ export function MobileServiceTree({
                         )}
                         {isNext && (
                           <span className="absolute -right-5 -top-2.5 whitespace-nowrap rounded-full border border-teal-ink/15 bg-surface px-2 py-0.5 text-[10px] font-semibold text-teal-ink shadow-[0_2px_6px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
-                            Next
+                            {t('map.tree.next')}
                           </span>
                         )}
                       </button>
@@ -209,17 +211,17 @@ export function MobileServiceTree({
 
             <div className="absolute inset-x-3 bottom-3 z-30 flex items-center justify-between gap-2">
               <span className="pointer-events-none hidden rounded-full border border-teal-ink/15 bg-surface/95 px-3 py-1.5 text-xs font-medium text-foreground/70 shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-sm min-[380px]:inline-flex">
-                Pinch · drag to explore
+                {t('map.tree.mobileHint')}
               </span>
               <div
                 role="group"
-                aria-label="Map zoom controls"
+                aria-label={t('map.tree.mapZoomControls')}
                 className="ml-auto flex items-center rounded-full border border-teal-ink/15 bg-surface/95 p-0.5 shadow-[0_2px_10px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] backdrop-blur-sm"
               >
                 <button
                   type="button"
                   onClick={() => zoomOut(0.35)}
-                  aria-label="Zoom out"
+                  aria-label={t('map.tree.zoomOut')}
                   className={controlButton}
                 >
                   <Minus size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
@@ -227,7 +229,7 @@ export function MobileServiceTree({
                 <button
                   type="button"
                   onClick={() => zoomIn(0.35)}
-                  aria-label="Zoom in"
+                  aria-label={t('map.tree.zoomIn')}
                   className={controlButton}
                 >
                   <Plus size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
@@ -236,11 +238,11 @@ export function MobileServiceTree({
                 <button
                   type="button"
                   onClick={handleReset}
-                  aria-label="Reset zoom"
+                  aria-label={t('map.tree.resetZoom')}
                   className={`${controlButton} text-xs font-semibold`}
                 >
                   <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                  Fit
+                  {t('map.tree.fit')}
                 </button>
               </div>
             </div>
