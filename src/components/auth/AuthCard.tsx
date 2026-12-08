@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 
 interface AuthCardProps {
   title: string;
@@ -8,7 +9,11 @@ interface AuthCardProps {
 
 export function AuthCard({ title, children }: AuthCardProps) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-mint px-4 py-10 text-forest">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-mint px-4 py-10 text-forest">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
+
       <Link
         to="/"
         className="font-display-brutal mb-6 text-2xl uppercase tracking-tight"

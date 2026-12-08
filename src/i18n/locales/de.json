@@ -1,4 +1,7 @@
 {
+  "common": {
+    "languageSwitcher": "Sprache wählen"
+  },
   "auth": {
     "nav": {
       "login": "Anmelden",
@@ -104,7 +107,13 @@
       "dataAsOf": "Datenstand: {{date}}",
       "markNotCompleted": "Als nicht erledigt markieren",
       "markCompleted": "Als erledigt markieren",
-      "resizeWindow": "Fenstergröße ändern"
+      "resizeWindow": "Fenstergröße ändern",
+      "sections": {
+        "09": "Voraussetzungen",
+        "98": "Kosten & Gebühren",
+        "97": "Fristen"
+      },
+      "openOnlineService": "Online-Dienst öffnen"
     },
     "sidebar": {
       "collapse": "Seitenleiste einklappen",
@@ -167,6 +176,8 @@
         "title": "EU & Verbraucherrechte",
         "description": "Umzug in EU-Staaten, Gleichbehandlungsstelle und Geoblocking."
       }
-    }
+    },
+    "aiNotice": "Übersetzung durch KI – kann Fehler enthalten. Maßgeblich sind die offiziellen Quellen.",
+    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt."
   }
 }
