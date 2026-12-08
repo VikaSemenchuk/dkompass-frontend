@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   Info,
+  Languages,
   MapPin,
   MousePointerClick,
   RotateCcw,
@@ -444,8 +445,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       </header>
 
       {graphNotice && (
-        <p className="border-b border-teal-ink/10 bg-acid-yellow/40 px-4 py-2 text-center text-xs font-medium text-forest">
-          {graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}
+        <p
+          role="status"
+          className="pointer-events-none fixed right-3 top-[3.75rem] z-30 flex max-w-[16rem] items-start gap-2 rounded-2xl border border-teal-ink/15 bg-acid-yellow/50 px-3 py-2 text-xs font-medium leading-snug text-emerald-ink shadow-[0_4px_16px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] backdrop-blur-sm sm:max-w-xs md:right-6 md:top-[4.5rem]"
+        >
+          <Languages size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-ink" />
+          <span>{graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}</span>
         </p>
       )}
 
