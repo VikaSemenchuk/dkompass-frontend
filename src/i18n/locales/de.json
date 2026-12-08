@@ -3,7 +3,8 @@
     "nav": {
       "login": "Anmelden",
       "register": "Registrieren",
-      "logout": "Abmelden"
+      "logout": "Abmelden",
+      "profile": "Ihr Profil"
     },
     "fields": {
       "email": "E-Mail-Adresse",
