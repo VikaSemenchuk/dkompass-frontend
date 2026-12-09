@@ -24,6 +24,7 @@ export interface VerifyEmailResponse extends TokenResponse {
 async function requestAuth<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(`${AUTH_BASE_URL}${path}`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
@@ -59,6 +60,25 @@ export function requestVerifyEmail(token: string): Promise<VerifyEmailResponse> 
 
 export function requestLogin(email: string, password: string): Promise<TokenResponse> {
   return requestAuth<TokenResponse>('/auth/login', { email, password });
+}
+
+//---------requestRefresh--------
+
+export function requestRefresh(): Promise<TokenResponse> {
+  return requestAuth<TokenResponse>('/auth/refresh', {});
+}
+
+//---------requestLogout--------
+
+export async function requestLogout(): Promise<void> {
+  const response = await fetch(`${AUTH_BASE_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
 }
 
 export type AuthErrorKey =
