@@ -34,7 +34,7 @@ interface DesktopServiceTreeProps {
   completedStepIds: ReadonlySet<string>;
   inProgressStepIds: ReadonlySet<string>;
   selectedNodeId?: string | null;
-  expandedGroupId?: string | null;
+  expandedGroupIds?: readonly string[];
   minTreeWidth?: number;
   groupStats?: ReadonlyMap<
     string,
@@ -49,7 +49,7 @@ export function DesktopServiceTree({
   completedStepIds,
   inProgressStepIds,
   selectedNodeId,
-  expandedGroupId,
+  expandedGroupIds,
   minTreeWidth,
   groupStats,
   onSelectNode,
@@ -69,7 +69,8 @@ export function DesktopServiceTree({
     zoomState.categoryId === category.id ? zoomState.smooth : true;
   const zoomPercent = Math.round(scale * 100);
 
-  const activeNodeId = hoveredNodeId ?? selectedNodeId ?? expandedGroupId ?? null;
+  const activeNodeId =
+    hoveredNodeId ?? selectedNodeId ?? expandedGroupIds?.at(-1) ?? null;
   const isDenseTree = layout.leafCount > 6;
   const hasGroups = layout.nodes.some((item) => item.node.kind === 'group');
   const depthTwoOrder = new Map(
@@ -252,7 +253,7 @@ export function DesktopServiceTree({
               const isSelected = !isGroup && selectedNodeId === node.id;
               const isRoot = depth === 0;
               const stats = isGroup ? groupStats?.get(node.id) : undefined;
-              const isGroupExpanded = isGroup && expandedGroupId === node.id;
+              const isGroupExpanded = isGroup && Boolean(expandedGroupIds?.includes(node.id));
               const allServiceNodes =
                 'nodes' in category
                   ? category.nodes.filter((item) => item.kind === 'service')

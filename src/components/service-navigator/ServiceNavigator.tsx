@@ -51,7 +51,11 @@ import {
   type ServiceStatus,
 } from './serviceData';
 import type { UserProfile } from './Types';
-import { createServiceTreeLayout } from './treeLayout';
+import {
+  createServiceTreeLayout,
+  getGroupPath,
+  getVisibleNodes,
+} from './treeLayout';
 import { useIsMobile } from './useIsMobile';
 
 export interface ServiceNavigatorProps {
@@ -79,20 +83,10 @@ function findServiceLocation(
       );
       if (!matchedNode) continue;
 
-      const groupIds = new Set(
-        subcategory.nodes
-          .filter((node) => node.kind === 'group')
-          .map((node) => node.id),
-      );
-      const targetGroupId =
-        matchedNode.parentId && groupIds.has(matchedNode.parentId)
-          ? matchedNode.parentId
-          : null;
-
       return {
         categoryId: category.id,
         subcategoryId: subcategory.id,
-        groupId: targetGroupId,
+        groupPath: getGroupPath(subcategory.nodes, matchedNode.id),
         nodeId: matchedNode.id,
       };
     }
@@ -116,7 +110,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
+  const [expandedGroupIds, setExpandedGroupIds] = useState<string[]>([]);
   const [progressState, setProgressState] = useState<{
     token: string;
     completedStepIds: ReadonlySet<string>;
@@ -243,7 +237,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         if (deepLinked) {
           setSelectedCategoryId(deepLinked.categoryId);
           setSelectedSubcategoryId(deepLinked.subcategoryId);
-          setExpandedGroupId(deepLinked.groupId);
+          setExpandedGroupIds(deepLinked.groupPath);
           setSelectedNodeId(deepLinked.nodeId);
           setIsMobileInfoOpen(false);
           if (!isMobileRef.current) {
@@ -344,19 +338,8 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     selectedCategory?.subcategories.find((sub) => sub.id === selectedSubcategoryId) ?? null;
   const visibleNodes = useMemo(() => {
     if (!selectedSubcategory) return [];
-    const groupIds = new Set(
-      selectedSubcategory.nodes
-        .filter((node) => node.kind === 'group')
-        .map((node) => node.id),
-    );
-    if (groupIds.size === 0) return selectedSubcategory.nodes;
-    return selectedSubcategory.nodes.filter(
-      (node) =>
-        !node.parentId ||
-        !groupIds.has(node.parentId) ||
-        node.parentId === expandedGroupId,
-    );
-  }, [selectedSubcategory, expandedGroupId]);
+    return getVisibleNodes(selectedSubcategory.nodes, expandedGroupIds);
+  }, [selectedSubcategory, expandedGroupIds]);
   const treeLayout = useMemo(
     () =>
       visibleNodes.length > 0 ? createServiceTreeLayout(visibleNodes) : null,
@@ -374,15 +357,18 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         stats.set(node.id, { total: 0, completed: 0, inProgress: 0 });
       }
     }
+    
     for (const node of selectedSubcategory.nodes) {
-      if (node.kind === 'service' && node.parentId && stats.has(node.parentId)) {
-        const entry = stats.get(node.parentId)!;
+      if (node.kind !== 'service') continue;
+      const nodeStatus = getServiceStatus(
+        node,
+        completedStepIds,
+        inProgressStepIds,
+      );
+      for (const groupId of getGroupPath(selectedSubcategory.nodes, node.id)) {
+        const entry = stats.get(groupId);
+        if (!entry) continue;
         entry.total += 1;
-        const nodeStatus = getServiceStatus(
-          node,
-          completedStepIds,
-          inProgressStepIds,
-        );
         if (nodeStatus === 'completed') {
           entry.completed += 1;
         } else if (nodeStatus === 'in_progress') {
@@ -537,7 +523,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
     setSelectedCategoryId(categoryId);
     setSelectedSubcategoryId(nextSubcategoryId);
-    setExpandedGroupId(null);
+    setExpandedGroupIds([]);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
     if (isAuthenticated && token) {
@@ -555,7 +541,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const selectSubcategory = (subcategoryId: string) => {
     pendingSavedNavRef.current = null;
     setSelectedSubcategoryId(subcategoryId);
-    setExpandedGroupId(null);
+    setExpandedGroupIds([]);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
     if (isAuthenticated && token) {
@@ -575,7 +561,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const handleSelectNode = (nodeId: string) => {
     const node = selectedSubcategory?.nodes.find((item) => item.id === nodeId);
     if (node?.kind === 'group') {
-      setExpandedGroupId((current) => (current === nodeId ? null : nodeId));
+      const path = getGroupPath(selectedSubcategory?.nodes ?? [], nodeId);
+      
+      setExpandedGroupIds((current) =>
+        current.includes(nodeId) ? path.slice(0, -1) : path,
+      );
       setSelectedNodeId(null);
       return;
     }
@@ -913,7 +903,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         completedStepIds={completedStepIds}
                         inProgressStepIds={inProgressStepIds}
                         selectedNodeId={selectedNodeId}
-                        expandedGroupId={expandedGroupId}
+                        expandedGroupIds={expandedGroupIds}
                         groupStats={groupStats}
                         onSelectNode={handleSelectNode}
                       />

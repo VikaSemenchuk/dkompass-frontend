@@ -104,20 +104,31 @@ function createGroupedTreeLayout(
   root: ServiceNode,
   childrenById: ReadonlyMap<string, ServiceNode[]>,
 ): ServiceTreeLayout {
-  const groupNodes = childrenById.get(root.id) ?? [];
-  let maxChildrenInExpandedGroup = 0;
+  const rows: ServiceNode[][] = [[root]];
 
-  for (const group of groupNodes) {
-    const groupChildren = childrenById.get(group.id) ?? [];
-    maxChildrenInExpandedGroup = Math.max(
-      maxChildrenInExpandedGroup,
-      groupChildren.length,
-    );
+  while (true) {
+    const lastRow = rows[rows.length - 1] ?? [];
+    const nextRow = lastRow.flatMap((node) => childrenById.get(node.id) ?? []);
+    if (nextRow.length === 0) break;
+    rows.push(nextRow);
   }
 
-  const leafCount = Math.max(1, groupNodes.length, maxChildrenInExpandedGroup);
+  const leafCount = Math.max(1, ...rows.map((row) => row.length));
   const positionedById = new Map<string, PositionedServiceNode>();
-  let maxDepth = groupNodes.length > 0 ? 1 : 0;
+
+  rows.forEach((row, depth) => {
+    const offset = (leafCount - row.length) / 2;
+    row.forEach((node, index) => {
+      const position = offset + index;
+      positionedById.set(node.id, {
+        node,
+        depth,
+        leafStart: position,
+        leafEnd: position,
+      });
+    });
+  });
+
 
   positionedById.set(root.id, {
     node: root,
@@ -126,32 +137,8 @@ function createGroupedTreeLayout(
     leafEnd: leafCount - 1,
   });
 
-  groupNodes.forEach((group, groupIndex) => {
-    positionedById.set(group.id, {
-      node: group,
-      depth: 1,
-      leafStart: groupIndex,
-      leafEnd: groupIndex,
-    });
-
-    const groupChildren = childrenById.get(group.id) ?? [];
-    if (groupChildren.length > 0) {
-      maxDepth = Math.max(maxDepth, 2);
-      const offset = (leafCount - groupChildren.length) / 2;
-      groupChildren.forEach((child, childIndex) => {
-        const spanPos = offset + childIndex;
-        positionedById.set(child.id, {
-          node: child,
-          depth: 2,
-          leafStart: spanPos,
-          leafEnd: spanPos,
-        });
-      });
-    }
-  });
-
   if (positionedById.size !== nodes.length) {
-    throw new Error('Grouped service tree contains disconnected or nested nodes.');
+    throw new Error('Grouped service tree contains disconnected nodes.');
   }
 
   return {
@@ -161,8 +148,42 @@ function createGroupedTreeLayout(
       return positioned;
     }),
     leafCount,
-    maxDepth,
+    maxDepth: rows.length - 1,
   };
+}
+
+export function getGroupPath(nodes: readonly ServiceNode[], nodeId: string): string[] {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const path: string[] = [];
+  let current = nodesById.get(nodeId);
+  let guard = nodes.length;
+
+  while (current && guard-- > 0) {
+    if (current.kind === 'group') path.unshift(current.id);
+    current = current.parentId ? nodesById.get(current.parentId) : undefined;
+  }
+
+  return path;
+}
+
+export function getVisibleNodes(
+  nodes: readonly ServiceNode[],
+  expandedGroupIds: readonly string[],
+): ServiceNode[] {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const expanded = new Set(expandedGroupIds);
+
+  return nodes.filter((node) => {
+    let parent = node.parentId ? nodesById.get(node.parentId) : undefined;
+    let guard = nodes.length;
+
+    while (parent && guard-- > 0) {
+      if (parent.kind === 'group' && !expanded.has(parent.id)) return false;
+      parent = parent.parentId ? nodesById.get(parent.parentId) : undefined;
+    }
+
+    return true;
+  });
 }
 
 export function getLeafCenter(node: PositionedServiceNode, leafCount: number): number {
