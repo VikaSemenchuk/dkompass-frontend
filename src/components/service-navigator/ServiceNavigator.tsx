@@ -12,7 +12,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import i18n from '../../i18n';
@@ -24,9 +24,11 @@ import {
 } from '../../api/catalogApi';
 import {
   fetchUserProgress,
+  ProgressApiError,
   saveNavigationSelection,
   setStepCompleted,
 } from '../../api/progressApi';
+import { useAuth } from '../../auth/useAuth';
 import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
@@ -56,8 +58,11 @@ export interface ServiceNavigatorProps {
   className?: string;
 }
 
+const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
+
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
   const { t } = useTranslation();
+  const { token, isAuthenticated, logout } = useAuth();
   // useTranslation re-renders this component when the language changes.
   const lang = i18n.language as CatalogLang;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -70,9 +75,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
-  const [completedStepIds, setCompletedStepIds] = useState<ReadonlySet<string>>(
-    () => new Set(profile.completedSteps),
-  );
+  const [progressState, setProgressState] = useState<{
+    token: string;
+    completedStepIds: ReadonlySet<string>;
+  } | null>(null);
 
   const [detailsByMongoId, setDetailsByMongoId] = useState<
     Record<string, ApiServiceDetails>
@@ -87,55 +93,88 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [isDetailsSidebarOpen, setIsDetailsSidebarOpen] = useState(false);
   const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
 
+  const categoriesRef = useRef<ServiceCategory[]>([]);
+  const tokenRef = useRef<string | null>(token);
+  const logoutRef = useRef(logout);
+  const pendingSavedNavRef = useRef<{
+    token: string;
+    lastSituationKey: string | null;
+    lastCategoryKey: string | null;
+  } | null>(null);
+
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+
+  useEffect(() => {
+    logoutRef.current = logout;
+  }, [logout]);
+
+  const completedStepIds = useMemo(
+    () =>
+      token && progressState?.token === token
+        ? progressState.completedStepIds
+        : EMPTY_STEP_SET,
+    [token, progressState],
+  );
+
+  const applySelection = useCallback(
+    (
+      nextCategories: ServiceCategory[],
+      preferredSituationId: string | null,
+      preferredSubId: string | null,
+    ) => {
+      setSelectedCategoryId((currentCategoryId) => {
+        const targetSituationId = preferredSituationId ?? currentCategoryId;
+        const matchedCategory =
+          nextCategories.find((item) => item.id === targetSituationId) ??
+          nextCategories[0] ??
+          null;
+
+        setSelectedSubcategoryId((currentSubId) => {
+          const targetSubId = preferredSubId ?? currentSubId;
+          if (
+            matchedCategory &&
+            targetSubId &&
+            matchedCategory.subcategories.some((sub) => sub.id === targetSubId)
+          ) {
+            return targetSubId;
+          }
+          return matchedCategory?.subcategories[0]?.id ?? null;
+        });
+
+        return matchedCategory?.id ?? null;
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
     const controller = new AbortController();
 
-    const progressPromise = fetchUserProgress(controller.signal).catch(
-      (error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          throw error;
-        }
-        return null;
-      },
-    );
-
-    Promise.all([fetchCatalogGraph(lang, controller.signal), progressPromise])
-      .then(([graph, progress]) => {
+    fetchCatalogGraph(lang, controller.signal)
+      .then((graph) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
+        categoriesRef.current = nextCategories;
         setCategories(nextCategories);
         setGraphNotice(
           graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
         );
 
-        if (progress) {
-          setCompletedStepIds(new Set(progress.completedSteps));
-        }
+        const pending =
+          pendingSavedNavRef.current?.token === tokenRef.current
+            ? pendingSavedNavRef.current
+            : null;
+        pendingSavedNavRef.current = null;
 
-        setSelectedCategoryId((currentCategoryId) => {
-          const preferredSituationId =
-            progress?.lastSituationKey ?? currentCategoryId;
-          const matchedCategory =
-            nextCategories.find((item) => item.id === preferredSituationId) ??
-            nextCategories[0] ??
-            null;
-
-          setSelectedSubcategoryId((currentSubId) => {
-            const preferredSubId = progress?.lastCategoryKey ?? currentSubId;
-            if (
-              matchedCategory &&
-              preferredSubId &&
-              matchedCategory.subcategories.some((sub) => sub.id === preferredSubId)
-            ) {
-              return preferredSubId;
-            }
-            return matchedCategory?.subcategories[0]?.id ?? null;
-          });
-
-          return matchedCategory?.id ?? null;
-        });
+        applySelection(
+          nextCategories,
+          pending?.lastSituationKey ?? null,
+          pending?.lastCategoryKey ?? null,
+        );
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -152,7 +191,49 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey, lang]);
+  }, [graphReloadKey, lang, applySelection]);
+
+  useEffect(() => {
+    if (!token) {
+      pendingSavedNavRef.current = null;
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchUserProgress(token, controller.signal)
+      .then((progress) => {
+        setProgressState({
+          token,
+          completedStepIds: new Set(progress.completedSteps),
+        });
+        setProgressSaveError(null);
+
+        if (categoriesRef.current.length > 0) {
+          pendingSavedNavRef.current = null;
+          applySelection(
+            categoriesRef.current,
+            progress.lastSituationKey,
+            progress.lastCategoryKey,
+          );
+        } else {
+          pendingSavedNavRef.current = {
+            token,
+            lastSituationKey: progress.lastSituationKey,
+            lastCategoryKey: progress.lastCategoryKey,
+          };
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+        }
+      });
+
+    return () => controller.abort();
+  }, [token, applySelection]);
 
   const totalServiceCount = useMemo(
     () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
@@ -343,6 +424,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const selectCategory = (categoryId: string) => {
+    pendingSavedNavRef.current = null;
     const nextCategory =
       categories.find((category) => category.id === categoryId) ?? null;
     const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
@@ -351,17 +433,36 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     setExpandedGroupId(null);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
-    void saveNavigationSelection(categoryId, nextSubcategoryId).catch(() => {});
+    if (isAuthenticated && token) {
+      void saveNavigationSelection(token, categoryId, nextSubcategoryId).catch(
+        (error: unknown) => {
+          if (error instanceof ProgressApiError && error.status === 401) {
+            logoutRef.current();
+            setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+          }
+        },
+      );
+    }
   };
 
   const selectSubcategory = (subcategoryId: string) => {
+    pendingSavedNavRef.current = null;
     setSelectedSubcategoryId(subcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
-    void saveNavigationSelection(selectedCategoryId, subcategoryId).catch(
-      () => {},
-    );
+    if (isAuthenticated && token) {
+      void saveNavigationSelection(
+        token,
+        selectedCategoryId,
+        subcategoryId,
+      ).catch((error: unknown) => {
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+        }
+      });
+    }
   };
 
   const handleSelectNode = (nodeId: string) => {
@@ -378,26 +479,36 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const toggleCompleted = (node: ServiceNode) => {
+    if (!isAuthenticated || !token) return;
+
     const nextCompleted = !completedStepIds.has(node.id);
     setProgressSaveError(null);
-    setCompletedStepIds((current) => {
-      const next = new Set(current);
+    setProgressState((current) => {
+      const base =
+        current?.token === token ? current.completedStepIds : EMPTY_STEP_SET;
+      const next = new Set(base);
       if (nextCompleted) next.add(node.id);
       else next.delete(node.id);
-      return next;
+      return { token, completedStepIds: next };
     });
 
-    void setStepCompleted(node.id, nextCompleted).catch(() => {
-      setCompletedStepIds((current) => {
-        const next = new Set(current);
-        if (nextCompleted) next.delete(node.id);
-        else next.add(node.id);
-        return next;
-      });
-      setProgressSaveError(
-        i18n.t('map.errors.progressSaveFailed'),
-      );
-    });
+    void setStepCompleted(token, node.id, nextCompleted).catch(
+      (error: unknown) => {
+        setProgressState((current) => {
+          if (current?.token !== token) return current;
+          const next = new Set(current.completedStepIds);
+          if (nextCompleted) next.delete(node.id);
+          else next.add(node.id);
+          return { token, completedStepIds: next };
+        });
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+          return;
+        }
+        setProgressSaveError(i18n.t('map.errors.progressSaveFailed'));
+      },
+    );
   };
 
   const subcategoryCompleteCount = (nodes: readonly ServiceNode[]) =>
@@ -672,6 +783,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                 isLoadingDetails={isLoadingDetails}
                 detailsError={detailsError}
                 isExpanded={isDetailsSidebarOpen}
+                isAuthenticated={isAuthenticated}
                 onToggleExpanded={handleToggleDetailsSidebar}
                 onExpand={openDetailsSidebar}
                 onClearSelectedNode={() => setSelectedNodeId(null)}
@@ -928,6 +1040,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           status={selectedStatus}
           isLoadingDetails={isLoadingDetails}
           detailsError={detailsError}
+          isAuthenticated={isAuthenticated}
           onRetryDetails={() => {
             setDetailsErrorState(null);
             setDetailsRetryKey((key) => key + 1);

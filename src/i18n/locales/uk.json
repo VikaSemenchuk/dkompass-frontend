@@ -107,6 +107,7 @@
       "dataAsOf": "Дані станом на: {{date}}",
       "markNotCompleted": "Позначити як невиконане",
       "markCompleted": "Позначити як виконане",
+      "loginToSaveProgress": "Увійдіть, щоб зберігати прогрес",
       "resizeWindow": "Змінити розмір вікна деталей",
       "sections": {
         "09": "Умови",

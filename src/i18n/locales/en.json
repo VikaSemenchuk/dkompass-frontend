@@ -107,6 +107,7 @@
       "dataAsOf": "Data as of: {{date}}",
       "markNotCompleted": "Mark as not completed",
       "markCompleted": "Mark as completed",
+      "loginToSaveProgress": "Log in to save progress",
       "resizeWindow": "Resize service details window",
       "sections": {
         "09": "Requirements",

@@ -11,9 +11,12 @@ import {
   FileText,
   HelpCircle,
   Info,
+  LogIn,
   MousePointerClick,
   RotateCcw,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
   useEffect,
   useLayoutEffect,
@@ -98,6 +101,7 @@ export interface DesktopDetailsSidebarProps {
   isLoadingDetails: boolean;
   detailsError: string | null;
   isExpanded: boolean;
+  isAuthenticated: boolean;
   onToggleExpanded: () => void;
   onExpand: () => void;
   onClearSelectedNode: () => void;
@@ -115,12 +119,14 @@ export function DesktopDetailsSidebar({
   isLoadingDetails,
   detailsError,
   isExpanded,
+  isAuthenticated,
   onToggleExpanded,
   onExpand,
   onClearSelectedNode,
   onRetryDetails,
   onToggleCompleted,
 }: DesktopDetailsSidebarProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const expandedWidth = useExpandedDetailsWidth();
   const asideRef = useRef<HTMLElement>(null);
@@ -540,7 +546,7 @@ export function DesktopDetailsSidebar({
                             className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
                           />
                         )}
-                        {statusStyle.label}
+                        {t(statusStyle.labelKey)}
                       </span>
                     ) : (
                       <span className="text-xs font-semibold text-teal-ink">
@@ -770,7 +776,7 @@ export function DesktopDetailsSidebar({
                                 aria-hidden="true"
                                 className={`h-1.5 w-1.5 rounded-full ${markerClass}`}
                               />
-                              <span>{style.label}</span>
+                              <span>{t(style.labelKey)}</span>
                               <span className="font-semibold tabular-nums text-emerald-ink">
                                 {pathwayStatusCounts[itemStatus]}
                               </span>
@@ -866,7 +872,43 @@ export function DesktopDetailsSidebar({
 
         {/* ───────────── Footer ───────────── */}
         {node?.kind === 'service' && status ? (
-          !isExpanded ? (
+          !isAuthenticated ? (
+            !isExpanded ? (
+              <div className="flex shrink-0 items-center justify-center bg-surface px-[15px] py-3.5">
+                <Link
+                  to="/login"
+                  onMouseEnter={(event) =>
+                    showTooltip(
+                      t('map.details.loginToSaveProgress'),
+                      event.currentTarget,
+                    )
+                  }
+                  onMouseLeave={() => setHoveredTooltip(null)}
+                  onFocus={(event) =>
+                    showTooltip(
+                      t('map.details.loginToSaveProgress'),
+                      event.currentTarget,
+                    )
+                  }
+                  onBlur={() => setHoveredTooltip(null)}
+                  aria-label={t('map.details.loginToSaveProgress')}
+                  className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                >
+                  <LogIn size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                </Link>
+              </div>
+            ) : (
+              <div className="shrink-0 bg-surface px-5 py-3.5">
+                <Link
+                  to="/login"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-center text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                >
+                  <LogIn size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" className="shrink-0" />
+                  <span>{t('map.details.loginToSaveProgress')}</span>
+                </Link>
+              </div>
+            )
+          ) : !isExpanded ? (
             <div className="flex shrink-0 items-center justify-center bg-surface px-[15px] py-3.5">
               <button
                 type="button"
@@ -874,8 +916,8 @@ export function DesktopDetailsSidebar({
                 onMouseEnter={(event) =>
                   showTooltip(
                     status === 'completed'
-                      ? 'Mark as not completed'
-                      : 'Mark as completed',
+                      ? t('map.details.markNotCompleted')
+                      : t('map.details.markCompleted'),
                     event.currentTarget,
                   )
                 }
@@ -883,16 +925,16 @@ export function DesktopDetailsSidebar({
                 onFocus={(event) =>
                   showTooltip(
                     status === 'completed'
-                      ? 'Mark as not completed'
-                      : 'Mark as completed',
+                      ? t('map.details.markNotCompleted')
+                      : t('map.details.markCompleted'),
                     event.currentTarget,
                   )
                 }
                 onBlur={() => setHoveredTooltip(null)}
                 aria-label={
                   status === 'completed'
-                    ? 'Mark as not completed'
-                    : 'Mark as completed'
+                    ? t('map.details.markNotCompleted')
+                    : t('map.details.markCompleted')
                 }
                 className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-all duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
                   status === 'completed'
@@ -923,7 +965,9 @@ export function DesktopDetailsSidebar({
                 ) : (
                   <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                 )}
-                {status === 'completed' ? 'Mark as not completed' : 'Mark as completed'}
+                {status === 'completed'
+                  ? t('map.details.markNotCompleted')
+                  : t('map.details.markCompleted')}
               </button>
             </div>
           )

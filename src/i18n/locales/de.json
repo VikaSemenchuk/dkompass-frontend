@@ -107,6 +107,7 @@
       "dataAsOf": "Datenstand: {{date}}",
       "markNotCompleted": "Als nicht erledigt markieren",
       "markCompleted": "Als erledigt markieren",
+      "loginToSaveProgress": "Anmelden, um Fortschritt zu speichern",
       "resizeWindow": "Fenstergröße ändern",
       "sections": {
         "09": "Voraussetzungen",

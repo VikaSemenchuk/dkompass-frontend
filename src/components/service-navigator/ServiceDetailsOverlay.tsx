@@ -14,11 +14,13 @@ import {
   ExternalLink,
   FileText,
   GripHorizontal,
+  LogIn,
   Maximize2,
   Minimize2,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   useEffect,
   useLayoutEffect,
@@ -43,6 +45,7 @@ interface ServiceDetailsOverlayProps {
   status: ServiceStatus | null;
   isLoadingDetails?: boolean;
   detailsError?: string | null;
+  isAuthenticated?: boolean;
   onRetryDetails?: () => void;
   onClose: () => void;
   onToggleCompleted: (node: ServiceNode) => void;
@@ -71,6 +74,7 @@ export function ServiceDetailsOverlay({
   status,
   isLoadingDetails = false,
   detailsError = null,
+  isAuthenticated = false,
   onRetryDetails,
   onClose,
   onToggleCompleted,
@@ -750,24 +754,34 @@ export function ServiceDetailsOverlay({
 
             {node.kind === 'service' && (
               <footer className="sticky bottom-0 z-10 shrink-0 border-t border-teal-ink/10 bg-surface px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4">
-                <button
-                  type="button"
-                  onClick={() => onToggleCompleted(node)}
-                  className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                    status === 'completed'
-                      ? 'border-teal-ink/15 bg-background-soft text-foreground/80 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink'
-                      : 'border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] hover:bg-emerald-ink'
-                  }`}
-                >
-                  {status === 'completed' ? (
-                    <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                  ) : (
-                    <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                  )}
-                  {status === 'completed'
-                    ? t('map.details.markNotCompleted')
-                    : t('map.details.markCompleted')}
-                </button>
+                {!isAuthenticated ? (
+                  <Link
+                    to="/login"
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-center text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                  >
+                    <LogIn size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" className="shrink-0" />
+                    <span>{t('map.details.loginToSaveProgress')}</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onToggleCompleted(node)}
+                    className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                      status === 'completed'
+                        ? 'border-teal-ink/15 bg-background-soft text-foreground/80 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink'
+                        : 'border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] hover:bg-emerald-ink'
+                    }`}
+                  >
+                    {status === 'completed' ? (
+                      <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                    ) : (
+                      <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                    )}
+                    {status === 'completed'
+                      ? t('map.details.markNotCompleted')
+                      : t('map.details.markCompleted')}
+                  </button>
+                )}
               </footer>
             )}
 
