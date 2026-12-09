@@ -35,6 +35,7 @@ interface DesktopServiceTreeProps {
   inProgressStepIds: ReadonlySet<string>;
   selectedNodeId?: string | null;
   expandedGroupId?: string | null;
+  minTreeWidth?: number;
   groupStats?: ReadonlyMap<
     string,
     { total: number; completed: number; inProgress: number }
@@ -49,6 +50,7 @@ export function DesktopServiceTree({
   inProgressStepIds,
   selectedNodeId,
   expandedGroupId,
+  minTreeWidth,
   groupStats,
   onSelectNode,
 }: DesktopServiceTreeProps) {
@@ -198,6 +200,9 @@ export function DesktopServiceTree({
           }`}
           style={{
             width: scale > 1 ? `${scale * 100}%` : '100%',
+            minWidth: minTreeWidth
+              ? `${Math.round(minTreeWidth * Math.max(scale, 1))}px`
+              : undefined,
             height: scaledHeight,
           }}
         >

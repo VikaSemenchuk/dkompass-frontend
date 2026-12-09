@@ -255,6 +255,19 @@
     "mobile": {
       "cardsTab": "Cards",
       "treeTab": "Tree"
+    },
+    "cabinet": {
+      "title": "My workspace",
+      "allServicesSubtitle": "All active & completed",
+      "servicesTab": "My services",
+      "checklistsTab": "My checklists",
+      "checklistsSoonTitle": "Checklists coming soon",
+      "checklistsSoonDescription": "Soon you will be able to check off required documents and custom tasks for each service here.",
+      "selectServiceHint": "Select a service on the left or a tree node to view full details."
+    },
+    "details": {
+      "close": "Close details",
+      "backToList": "Back to overview"
     }
   }
 }

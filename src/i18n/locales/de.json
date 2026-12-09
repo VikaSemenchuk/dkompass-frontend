@@ -255,6 +255,19 @@
     "mobile": {
       "cardsTab": "Karten",
       "treeTab": "Baum"
+    },
+    "cabinet": {
+      "title": "Mein Bereich",
+      "allServicesSubtitle": "Alle aktiven & erledigten",
+      "servicesTab": "Meine Dienste",
+      "checklistsTab": "Meine Checklisten",
+      "checklistsSoonTitle": "Checklisten kommen bald",
+      "checklistsSoonDescription": "Hier können Sie bald Dokumente und eigene Aufgaben pro Dienst abhaken.",
+      "selectServiceHint": "Wählen Sie links einen Dienst oder einen Knoten im Baum aus, um alle Details zu sehen."
+    },
+    "details": {
+      "close": "Details schließen",
+      "backToList": "Zurück zur Übersicht"
     }
   }
 }

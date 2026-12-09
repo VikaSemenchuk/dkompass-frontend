@@ -255,6 +255,19 @@
     "mobile": {
       "cardsTab": "Картки",
       "treeTab": "Дерево"
+    },
+    "cabinet": {
+      "title": "Мій кабінет",
+      "allServicesSubtitle": "Усі активні та завершені",
+      "servicesTab": "Мої послуги",
+      "checklistsTab": "Мої чек-листи",
+      "checklistsSoonTitle": "Чек-листи незабаром",
+      "checklistsSoonDescription": "Незабаром тут можна буде відмічати потрібні документи та власні пункти по кожній послузі.",
+      "selectServiceHint": "Оберіть послугу ліворуч або вузол у дереві, щоб переглянути повні деталі."
+    },
+    "details": {
+      "close": "Закрити деталі",
+      "backToList": "Назад до огляду"
     }
   }
 }

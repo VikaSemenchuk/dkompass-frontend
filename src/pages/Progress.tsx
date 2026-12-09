@@ -1,7 +1,6 @@
-import { useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
-  ArrowUpRight,
   Check,
   ChevronRight,
   Clock,
@@ -11,7 +10,6 @@ import {
   LayoutList,
   LogIn,
   MousePointerClick,
-  Play,
   RotateCcw,
   Sparkles,
   X,
@@ -19,7 +17,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { fetchCatalogGraph, type CatalogLang } from '../api/catalogApi';
+import {
+  fetchCatalogGraph,
+  fetchServiceDetails,
+  type ApiServiceDetails,
+  type CatalogLang,
+} from '../api/catalogApi';
 import {
   fetchUserProgress,
   ProgressApiError,
@@ -30,8 +33,13 @@ import {
 import { useAuth } from '../auth/useAuth';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { UserMenu } from '../components/auth/UserMenu';
+import { ProgressServiceDetails } from '../components/progress/ProgressServiceDetails';
+import {
+  ProgressSidebar,
+  type ProgressStatusFilter,
+  type TrackedServiceItem,
+} from '../components/progress/ProgressSidebar';
 import { DesktopServiceTree } from '../components/service-navigator/DesktopServiceTree';
-import { DesktopSidebar } from '../components/service-navigator/DesktopSidebar';
 import {
   BrandMark,
   ProgressBar,
@@ -39,6 +47,7 @@ import {
 import { MobileServiceTree } from '../components/service-navigator/MobileServiceTree';
 import {
   buildServiceCategoriesFromGraph,
+  mergeServiceDetails,
   type ServiceCategory,
   type ServiceNode,
   type ServiceSubcategory,
@@ -50,19 +59,12 @@ import {
   SERVICE_STATUS_STYLES,
 } from '../components/service-navigator/servicePresentation';
 import { createServiceTreeLayout } from '../components/service-navigator/treeLayout';
+import { useIsMobile } from '../components/service-navigator/useIsMobile';
 import i18n from '../i18n';
 
-type ProgressStatusFilter = 'all' | 'in_progress' | 'completed';
 type MobileProgressView = 'cards' | 'tree';
 
-interface TrackedServiceItem {
-  service: ServiceNode;
-  category: ServiceCategory;
-  subcategory: ServiceSubcategory;
-  status: 'in_progress' | 'completed';
-  updatedAt: string | null;
-}
-
+const WORKSPACE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
 const EMPTY_UPDATED_MAP: ReadonlyMap<string, string | null> = new Map();
 
@@ -77,6 +79,9 @@ function compareByUpdatedDesc(
   a: TrackedServiceItem,
   b: TrackedServiceItem,
 ): number {
+  if (a.status !== b.status) {
+    return a.status === 'in_progress' ? -1 : 1;
+  }
   const timeA = a.updatedAt ? Date.parse(a.updatedAt) : 0;
   const timeB = b.updatedAt ? Date.parse(b.updatedAt) : 0;
   if (timeA !== timeB) return timeB - timeA;
@@ -184,7 +189,8 @@ function pickDefaultCategoryId(
 export function Progress() {
   const { t } = useTranslation();
   const { token, isAuthenticated, logout } = useAuth();
-  const prefersReducedMotion = useReducedMotion();
+  const isMobile = useIsMobile();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const lang = i18n.language as CatalogLang;
 
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -211,9 +217,17 @@ export function Progress() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [isSidebarPinned, setIsSidebarPinned] = useState(false);
   const [statusFilter, setStatusFilter] = useState<ProgressStatusFilter>('all');
   const [mobileView, setMobileView] = useState<MobileProgressView>('cards');
+
+  const [detailsByMongoId, setDetailsByMongoId] = useState<
+    Record<string, ApiServiceDetails>
+  >({});
+  const [detailsErrorState, setDetailsErrorState] = useState<{
+    mongoId: string;
+    message: string;
+  } | null>(null);
+  const [detailsRetryKey, setDetailsRetryKey] = useState(0);
 
   const tokenRef = useRef<string | null>(token);
   const logoutRef = useRef(logout);
@@ -324,7 +338,7 @@ export function Progress() {
       token && progressState?.token === token
         ? progressState.inProgressStepIds
         : EMPTY_STEP_SET,
-  [token, progressState],
+    [token, progressState],
   );
 
   const updatedAtByStep = useMemo(
@@ -436,53 +450,41 @@ export function Progress() {
     return count;
   }, [categories, completedStepIds, inProgressStepIds]);
 
-  const subcategoryTrackedItems = useMemo(() => {
-    if (!selectedCategory || !selectedSubcategory) return [];
+  const allTrackedItems = useMemo(() => {
     const items: TrackedServiceItem[] = [];
-    for (const node of selectedSubcategory.nodes) {
-      if (node.kind !== 'service') continue;
-      if (completedStepIds.has(node.id)) {
-        items.push({
-          service: node,
-          category: selectedCategory,
-          subcategory: selectedSubcategory,
-          status: 'completed',
-          updatedAt: updatedAtByStep.get(node.id) ?? null,
-        });
-      } else if (inProgressStepIds.has(node.id)) {
-        items.push({
-          service: node,
-          category: selectedCategory,
-          subcategory: selectedSubcategory,
-          status: 'in_progress',
-          updatedAt: updatedAtByStep.get(node.id) ?? null,
-        });
+    for (const category of categories) {
+      for (const subcategory of category.subcategories) {
+        for (const node of subcategory.nodes) {
+          if (node.kind !== 'service') continue;
+          if (completedStepIds.has(node.id)) {
+            items.push({
+              service: node,
+              category,
+              subcategory,
+              status: 'completed',
+              updatedAt: updatedAtByStep.get(node.id) ?? null,
+            });
+          } else if (inProgressStepIds.has(node.id)) {
+            items.push({
+              service: node,
+              category,
+              subcategory,
+              status: 'in_progress',
+              updatedAt: updatedAtByStep.get(node.id) ?? null,
+            });
+          }
+        }
       }
     }
-    return items;
-  }, [
-    selectedCategory,
-    selectedSubcategory,
-    completedStepIds,
-    inProgressStepIds,
-    updatedAtByStep,
-  ]);
+    return items.sort(compareByUpdatedDesc);
+  }, [categories, completedStepIds, inProgressStepIds, updatedAtByStep]);
 
-  const inProgressItems = useMemo(
-    () =>
-      subcategoryTrackedItems
-        .filter((item) => item.status === 'in_progress')
-        .sort(compareByUpdatedDesc),
-    [subcategoryTrackedItems],
-  );
-
-  const completedItems = useMemo(
-    () =>
-      subcategoryTrackedItems
-        .filter((item) => item.status === 'completed')
-        .sort(compareByUpdatedDesc),
-    [subcategoryTrackedItems],
-  );
+  const subcategoryTrackedItems = useMemo(() => {
+    if (!selectedCategory || !selectedSubcategory) return [];
+    return allTrackedItems.filter(
+      (item) => item.subcategory.id === selectedSubcategory.id,
+    );
+  }, [allTrackedItems, selectedCategory, selectedSubcategory]);
 
   const personalTreeNodes = useMemo(
     () =>
@@ -504,6 +506,92 @@ export function Progress() {
     [personalTreeNodes],
   );
 
+  const selectedNode = useMemo(
+    () =>
+      selectedSubcategory?.nodes.find(
+        (node) => node.kind === 'service' && node.id === selectedNodeId,
+      ) ?? null,
+    [selectedSubcategory, selectedNodeId],
+  );
+
+  const selectedServiceMongoId = selectedNode?.mongoId ?? null;
+  const detailsCacheKey = selectedServiceMongoId
+    ? `${lang}:${selectedServiceMongoId}`
+    : null;
+
+  useEffect(() => {
+    if (
+      !selectedServiceMongoId ||
+      !detailsCacheKey ||
+      detailsByMongoId[detailsCacheKey]
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchServiceDetails(selectedServiceMongoId, lang, controller.signal)
+      .then((details) => {
+        setDetailsErrorState((current) =>
+          current?.mongoId === selectedServiceMongoId ? null : current,
+        );
+        setDetailsByMongoId((current) => ({
+          ...current,
+          [detailsCacheKey]: details,
+        }));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        const message =
+          error instanceof Error
+            ? error.message
+            : i18n.t('map.errors.detailsLoadFailed');
+        setDetailsErrorState({ mongoId: selectedServiceMongoId, message });
+      });
+
+    return () => controller.abort();
+  }, [
+    selectedServiceMongoId,
+    detailsCacheKey,
+    lang,
+    detailsByMongoId,
+    detailsRetryKey,
+  ]);
+
+  const detailsError =
+    selectedServiceMongoId &&
+    detailsErrorState?.mongoId === selectedServiceMongoId
+      ? detailsErrorState.message
+      : null;
+
+  const isLoadingDetails = Boolean(
+    detailsCacheKey && !detailsByMongoId[detailsCacheKey] && !detailsError,
+  );
+
+  const resolvedSelectedNode = useMemo(() => {
+    if (!selectedNode) return null;
+    if (!selectedNode.mongoId) return selectedNode;
+    const cached = detailsByMongoId[`${lang}:${selectedNode.mongoId}`];
+    return cached ? mergeServiceDetails(selectedNode, cached) : selectedNode;
+  }, [selectedNode, detailsByMongoId, lang]);
+
+  const selectedStatus = resolvedSelectedNode
+    ? getServiceStatus(resolvedSelectedNode, completedStepIds, inProgressStepIds)
+    : null;
+
+  const selectedUpdatedAt = resolvedSelectedNode
+    ? (updatedAtByStep.get(resolvedSelectedNode.id) ?? null)
+    : null;
+
+  useEffect(() => {
+    if (isMobile || !selectedNodeId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedNodeId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, selectedNodeId]);
+
   const handleSelectCategory = (categoryId: string) => {
     const nextCategory =
       categories.find((category) => category.id === categoryId) ?? null;
@@ -516,13 +604,21 @@ export function Progress() {
       ),
     );
     setSelectedNodeId(null);
-    setStatusFilter('all');
   };
 
   const handleSelectSubcategory = (subcategoryId: string) => {
     setSelectedSubcategoryId(subcategoryId);
     setSelectedNodeId(null);
-    setStatusFilter('all');
+  };
+
+  const handleSelectCabinetItem = (item: TrackedServiceItem) => {
+    if (selectedNodeId === item.service.id) {
+      setSelectedNodeId(null);
+      return;
+    }
+    setSelectedCategoryId(item.category.id);
+    setSelectedSubcategoryId(item.subcategory.id);
+    setSelectedNodeId(item.service.id);
   };
 
   const handleSelectTreeNode = (nodeId: string) => {
@@ -531,25 +627,15 @@ export function Progress() {
       return;
     }
 
-    const matchedItem = subcategoryTrackedItems.find(
-      (item) => item.service.id === nodeId,
+    const matchedNode = selectedSubcategory.nodes.find(
+      (node) => node.kind === 'service' && node.id === nodeId,
     );
-    if (!matchedItem) {
+    if (!matchedNode) {
       setSelectedNodeId(null);
       return;
     }
 
-    if (statusFilter !== 'all' && statusFilter !== matchedItem.status) {
-      setStatusFilter('all');
-    }
     setSelectedNodeId(nodeId);
-
-    requestAnimationFrame(() => {
-      document.getElementById(`progress-card-${nodeId}`)?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'nearest',
-      });
-    });
   };
 
   const handleChangeStatus = (stepId: string, nextStatus: UserStepStatus) => {
@@ -632,282 +718,16 @@ export function Progress() {
       });
   };
 
-  const showInProgressSection =
-    (statusFilter === 'all' || statusFilter === 'in_progress') &&
-    inProgressItems.length > 0;
-  const showCompletedSection =
-    (statusFilter === 'all' || statusFilter === 'completed') &&
-    completedItems.length > 0;
-  const isFilteredEmpty = !showInProgressSection && !showCompletedSection;
-
-  const renderTrackedCard = (item: TrackedServiceItem) => {
-    const isSelected = selectedNodeId === item.service.id;
-    const isCompleted = item.status === 'completed';
-    const formattedDate = formatStepDate(item.updatedAt, i18n.language);
-    const inProgressStyle = SERVICE_STATUS_STYLES.in_progress;
-
-    return (
-      <article
-        key={item.service.id}
-        id={`progress-card-${item.service.id}`}
-        className={`flex flex-col rounded-2xl border p-4 transition-all duration-150 ${
-          isCompleted
-            ? 'border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]'
-            : 'border-teal-ink/20 bg-background/20 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_10px_28px_-12px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
-        } ${
-          isSelected
-            ? 'ring-2 ring-teal-ink/45 ring-offset-2 ring-offset-background-soft'
-            : ''
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setSelectedNodeId(item.service.id)}
-          aria-pressed={isSelected}
-          className="w-full cursor-pointer rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-        >
-          <div className="flex items-center justify-between gap-2">
-            {isCompleted ? (
-              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-teal-ink bg-teal-ink px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-surface">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-background"
-                />
-                {t('map.status.completed')}
-              </span>
-            ) : (
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${inProgressStyle.chip}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full bg-teal-ink ${
-                    prefersReducedMotion ? '' : 'animate-pulse'
-                  }`}
-                />
-                {t(inProgressStyle.labelKey)}
-              </span>
-            )}
-
-            {formattedDate && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground/55">
-                <Clock size={11} {...ICON_STROKE} aria-hidden="true" />
-                <span>{formattedDate}</span>
-              </span>
-            )}
-          </div>
-
-          <h3 className="mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-emerald-ink">
-            {item.service.title}
-          </h3>
-          {item.service.description && (
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/75">
-              {item.service.description}
-            </p>
-          )}
-        </button>
-
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-teal-ink/10 pt-3">
-          {isCompleted ? (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  handleChangeStatus(item.service.id, 'in_progress')
-                }
-                className="inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-teal-ink/20 bg-background/25 px-3 py-1.5 text-xs font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-              >
-                <Play size={13} {...ICON_STROKE} aria-hidden="true" />
-                <span>{t('map.details.moveToInProgress')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleChangeStatus(item.service.id, 'not_started')
-                }
-                aria-label={t('progress.actions.resetAria', {
-                  title: item.service.title,
-                })}
-                className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-teal-ink/15 bg-background-soft px-3 py-1.5 text-xs font-semibold text-foreground/80 transition-colors duration-150 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-              >
-                <RotateCcw size={13} {...ICON_STROKE} aria-hidden="true" />
-                <span>{t('progress.actions.reset')}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => handleChangeStatus(item.service.id, 'completed')}
-                className="inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-teal-ink/20 bg-teal-ink px-3 py-1.5 text-xs font-semibold text-surface shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_22%,transparent)] transition-all duration-150 hover:bg-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-              >
-                <Check size={14} {...ICON_STROKE} aria-hidden="true" />
-                <span>{t('map.details.markCompleted')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  handleChangeStatus(item.service.id, 'not_started')
-                }
-                aria-label={t('progress.actions.removeAria', {
-                  title: item.service.title,
-                })}
-                className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-semibold text-foreground/80 transition-colors duration-150 hover:border-teal-ink/30 hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-              >
-                <RotateCcw size={13} {...ICON_STROKE} aria-hidden="true" />
-                <span>{t('progress.actions.remove')}</span>
-              </button>
-            </>
-          )}
-
-          <Link
-            to={`/map?service=${encodeURIComponent(item.service.id)}`}
-            aria-label={t('progress.actions.openOnMapAria', {
-              title: item.service.title,
-            })}
-            className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-semibold text-teal-ink transition-colors duration-150 hover:border-teal-ink/30 hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-          >
-            <span>{t('progress.actions.openOnMap')}</span>
-            <ArrowUpRight size={13} {...ICON_STROKE} aria-hidden="true" />
-          </Link>
-        </div>
-      </article>
-    );
-  };
-
-  const renderStatusFilters = () => (
-    <div
-      role="group"
-      aria-label={t('progress.filters.aria')}
-      className="flex flex-wrap items-center gap-2"
-    >
-      {(
-        [
-          {
-            key: 'all' as const,
-            label: t('progress.filters.all'),
-            count: subcategoryTrackedItems.length,
-          },
-          {
-            key: 'in_progress' as const,
-            label: t('map.status.inProgress'),
-            count: inProgressItems.length,
-          },
-          {
-            key: 'completed' as const,
-            label: t('map.status.completed'),
-            count: completedItems.length,
-          },
-        ] as const
-      ).map((tab) => {
-        const active = statusFilter === tab.key;
-        return (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setStatusFilter(tab.key)}
-            aria-pressed={active}
-            className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-              active
-                ? 'border-teal-ink/35 bg-background/30 text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_12%,transparent)]'
-                : 'border-teal-ink/15 bg-surface text-foreground/75 hover:border-teal-ink/30 hover:text-emerald-ink'
-            }`}
-          >
-            <span>{tab.label}</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${
-                active
-                  ? 'bg-surface/85 text-teal-ink'
-                  : 'bg-background-soft text-foreground/60'
-              }`}
-            >
-              {tab.count}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderCardsEmptyState = () => (
-    <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
-        <Compass size={ICON_SIZE.md} {...ICON_STROKE} aria-hidden="true" />
-      </div>
-      <h2 className="mt-3.5 text-base font-bold text-emerald-ink">
-        {subcategoryTrackedItems.length === 0 && selectedSubcategory
-          ? t('progress.empty.subcategoryTitle', {
-              title: selectedSubcategory.title,
-            })
-          : t('progress.empty.filteredTitle')}
-      </h2>
-      <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-foreground/70">
-        {subcategoryTrackedItems.length === 0
-          ? t('progress.empty.subcategoryDescription')
-          : t('progress.empty.filteredDescription')}
-      </p>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        {subcategoryTrackedItems.length > 0 && statusFilter !== 'all' && (
-          <button
-            type="button"
-            onClick={() => setStatusFilter('all')}
-            className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-teal-ink/15 bg-background-soft px-3.5 py-1.5 text-xs font-semibold text-emerald-ink transition-colors hover:border-teal-ink/30 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-          >
-            {t('progress.filters.resetFilters')}
-          </button>
-        )}
-        <Link
-          to="/map"
-          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-teal-ink/20 bg-teal-ink px-4 py-1.5 text-xs font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-        >
-          <Compass size={14} {...ICON_STROKE} aria-hidden="true" />
-          <span>{t('progress.empty.openMap')}</span>
-        </Link>
-      </div>
-    </div>
-  );
-
-  const renderCardSections = () => (
-    <div className="flex flex-col gap-5">
-      {showInProgressSection && (
-        <section aria-labelledby="progress-in-progress-heading">
-          <div className="mb-2.5 flex items-center gap-2">
-            <h2
-              id="progress-in-progress-heading"
-              className="text-sm font-bold tracking-[-0.01em] text-emerald-ink"
-            >
-              {t('progress.sections.inProgress')}
-            </h2>
-            <span className="rounded-full border border-teal-ink/15 bg-background/30 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-ink">
-              {inProgressItems.length}
-            </span>
-          </div>
-          <div className="flex flex-col gap-3">
-            {inProgressItems.map(renderTrackedCard)}
-          </div>
-        </section>
-      )}
-
-      {showCompletedSection && (
-        <section aria-labelledby="progress-completed-heading">
-          <div className="mb-2.5 flex items-center gap-2">
-            <h2
-              id="progress-completed-heading"
-              className="text-sm font-bold tracking-[-0.01em] text-emerald-ink"
-            >
-              {t('progress.sections.completed')}
-            </h2>
-            <span className="rounded-full border border-teal-ink/15 bg-surface px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-ink">
-              {completedItems.length}
-            </span>
-          </div>
-          <div className="flex flex-col gap-3">
-            {completedItems.map(renderTrackedCard)}
-          </div>
-        </section>
-      )}
-    </div>
-  );
+  const mobileInProgressCount = subcategoryTrackedItems.filter(
+    (item) => item.status === 'in_progress',
+  ).length;
+  const mobileCompletedCount = subcategoryTrackedItems.filter(
+    (item) => item.status === 'completed',
+  ).length;
+  const mobileVisibleItems =
+    statusFilter === 'all'
+      ? subcategoryTrackedItems
+      : subcategoryTrackedItems.filter((item) => item.status === statusFilter);
 
   return (
     <main className="relative isolate min-h-screen overflow-x-clip bg-background-soft text-foreground">
@@ -1093,105 +913,164 @@ export function Progress() {
         </section>
       ) : (
         <>
-          {/* ───────────── Desktop: full-bleed 3-zone workspace ───────────── */}
-          <div className="hidden w-full flex-col md:flex md:px-6 md:py-6 lg:px-8">
-            <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-              <div className="min-w-0 max-w-3xl">
-                <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/55">
-                  <span>
-                    {selectedCategory?.title ?? t('progress.hero.eyebrow')}
-                  </span>
-                  {selectedSubcategory && (
-                    <>
-                      <ChevronRight
-                        size={14}
-                        {...ICON_STROKE}
+          {/* ───────────── Desktop: always-open cabinet sidebar + expanding details + shifting tree ───────────── */}
+          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
+            <ProgressSidebar
+              categories={categories}
+              selectedCategoryId={effectiveCategoryId}
+              selectedSubcategoryId={effectiveSubcategoryId}
+              items={allTrackedItems}
+              selectedNodeId={selectedNodeId}
+              statusFilter={statusFilter}
+              overallCompleted={overallCompletedCount}
+              totalServiceCount={totalServiceCount}
+              onChangeStatusFilter={setStatusFilter}
+              onSelectCategory={handleSelectCategory}
+              onSelectSubcategory={handleSelectSubcategory}
+              onSelectItem={handleSelectCabinetItem}
+              getCategoryCompleteCount={categoryCompleteCount}
+              getSubcategoryCompleteCount={subcategoryCompleteCount}
+            />
+
+            <div className="flex min-w-0 flex-1 flex-col gap-5">
+              {/* ───────────── Breadcrumb & summary header ───────────── */}
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div className="min-w-0 max-w-3xl">
+                  <nav
+                    aria-label={t('progress.cabinet.title')}
+                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/60"
+                  >
+                    <span>{t('progress.cabinet.title')}</span>
+                    {selectedCategory && (
+                      <>
+                        <ChevronRight
+                          size={14}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                          className="text-foreground/35"
+                        />
+                        <span>{selectedCategory.title}</span>
+                      </>
+                    )}
+                    {selectedSubcategory && (
+                      <>
+                        <ChevronRight
+                          size={14}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                          className="text-foreground/35"
+                        />
+                        <span className="text-teal-ink">
+                          {selectedSubcategory.title}
+                        </span>
+                      </>
+                    )}
+                    {resolvedSelectedNode && (
+                      <>
+                        <ChevronRight
+                          size={14}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                          className="text-foreground/35"
+                        />
+                        <span className="max-w-xs truncate font-semibold text-emerald-ink">
+                          {resolvedSelectedNode.title}
+                        </span>
+                      </>
+                    )}
+                  </nav>
+
+                  <h1 className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance">
+                    {resolvedSelectedNode?.title ??
+                      selectedSubcategory?.title ??
+                      t('progress.hero.title')}
+                  </h1>
+                  <p className="mt-1.5 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
+                    {resolvedSelectedNode
+                      ? t('progress.hero.description')
+                      : t('progress.cabinet.selectServiceHint')}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5 xl:items-end">
+                  <ul className="flex flex-wrap items-center gap-2">
+                    <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
+                      <span
                         aria-hidden="true"
-                        className="text-foreground/35"
+                        className="h-2 w-2 rounded-full bg-teal-ink"
                       />
-                      <span className="tabular-nums text-teal-ink">
-                        {t('map.navigator.servicesCount', {
-                          value: selectedSubcategory.serviceCount,
-                        })}
+                      <span>{t('map.status.completed')}</span>
+                      <span className="font-semibold tabular-nums text-emerald-ink">
+                        {overallCompletedCount}
                       </span>
-                    </>
-                  )}
-                </p>
-                <h1 className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance">
-                  {selectedSubcategory?.title ?? t('progress.hero.title')}
-                </h1>
-                <p className="mt-2 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
-                  {t('progress.hero.description')}
-                </p>
+                    </li>
+                    <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full bg-background ring-1 ring-teal-ink/30"
+                      />
+                      <span>{t('map.status.inProgress')}</span>
+                      <span className="font-semibold tabular-nums text-emerald-ink">
+                        {overallInProgressCount}
+                      </span>
+                    </li>
+                    <li className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
+                      <span>
+                        {overallCompletedCount}/{totalServiceCount}
+                      </span>
+                      <span className="font-medium text-foreground/65">
+                        {t('map.navigator.stepsDone')}
+                      </span>
+                    </li>
+                  </ul>
+                  <ProgressBar
+                    value={overallCompletedCount}
+                    total={totalServiceCount}
+                    label={t('map.sidebar.overallProgress')}
+                    className="w-full xl:w-72"
+                  />
+                </div>
               </div>
 
-              <div className="flex flex-col gap-2.5 xl:items-end">
-                <ul className="flex flex-wrap items-center gap-2">
-                  <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 rounded-full bg-teal-ink"
-                    />
-                    <span>{t('map.status.completed')}</span>
-                    <span className="font-semibold tabular-nums text-emerald-ink">
-                      {overallCompletedCount}
-                    </span>
-                  </li>
-                  <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 rounded-full bg-background ring-1 ring-teal-ink/30"
-                    />
-                    <span>{t('map.status.inProgress')}</span>
-                    <span className="font-semibold tabular-nums text-emerald-ink">
-                      {overallInProgressCount}
-                    </span>
-                  </li>
-                  <li className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                    <span>
-                      {overallCompletedCount}/{totalServiceCount}
-                    </span>
-                    <span className="font-medium text-foreground/65">
-                      {t('map.navigator.stepsDone')}
-                    </span>
-                  </li>
-                </ul>
-                <ProgressBar
-                  value={overallCompletedCount}
-                  total={totalServiceCount}
-                  label={t('map.sidebar.overallProgress')}
-                  className="w-full xl:w-72"
-                />
-              </div>
-            </div>
+              {/* ───────────── Main area: optional middle details + shifting tree ───────────── */}
+              <div className="flex min-w-0 flex-1 flex-col gap-6 xl:flex-row xl:items-start">
+                <AnimatePresence initial={false}>
+                  {resolvedSelectedNode &&
+                    selectedStatus &&
+                    selectedSubcategory && (
+                      <motion.div
+                        key="progress-middle-details"
+                        layout={!prefersReducedMotion}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.24,
+                          ease: WORKSPACE_EASE,
+                        }}
+                        className="min-w-0 xl:flex-[1.2]"
+                      >
+                        <ProgressServiceDetails
+                          node={resolvedSelectedNode}
+                          subcategoryTitle={selectedSubcategory.title}
+                          status={selectedStatus}
+                          updatedAt={selectedUpdatedAt}
+                          isLoadingDetails={isLoadingDetails}
+                          detailsError={detailsError}
+                          onRetryDetails={() => {
+                            setDetailsErrorState(null);
+                            setDetailsRetryKey((key) => key + 1);
+                          }}
+                          onClose={() => setSelectedNodeId(null)}
+                          onChangeStepStatus={handleChangeStatus}
+                        />
+                      </motion.div>
+                    )}
+                </AnimatePresence>
 
-            <div className="flex w-full items-start gap-6 lg:gap-8">
-              <DesktopSidebar
-                categories={categories}
-                selectedCategoryId={effectiveCategoryId}
-                selectedSubcategoryId={effectiveSubcategoryId}
-                overallCompleted={overallCompletedCount}
-                totalServiceCount={totalServiceCount}
-                isPinned={isSidebarPinned}
-                onTogglePin={() => setIsSidebarPinned((pinned) => !pinned)}
-                onSelectCategory={handleSelectCategory}
-                onSelectSubcategory={handleSelectSubcategory}
-                getCategoryCompleteCount={categoryCompleteCount}
-                getSubcategoryCompleteCount={subcategoryCompleteCount}
-              />
-
-              <div className="flex min-w-0 flex-1 flex-col gap-6 lg:flex-row lg:items-start">
-                {/* ───────────── Center: selected subcategory cards ───────────── */}
-                <section
-                  aria-label={t('progress.header.title')}
-                  className="flex min-w-0 flex-col gap-4 lg:w-[380px] lg:shrink-0 xl:w-[430px] 2xl:w-[480px]"
-                >
-                  {renderStatusFilters()}
-                  {isFilteredEmpty ? renderCardsEmptyState() : renderCardSections()}
-                </section>
-
-                {/* ───────────── Right: pruned personal progress tree ───────────── */}
-                <section
+                <motion.section
+                  layout={!prefersReducedMotion}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.28,
+                    ease: WORKSPACE_EASE,
+                  }}
                   aria-label={t('progress.tree.heading')}
                   className="min-w-0 flex-1"
                 >
@@ -1226,6 +1105,14 @@ export function Progress() {
                           completedStepIds={completedStepIds}
                           inProgressStepIds={inProgressStepIds}
                           selectedNodeId={selectedNodeId}
+                          minTreeWidth={
+                            resolvedSelectedNode
+                              ? Math.max(
+                                  360,
+                                  personalTreeLayout.leafCount * 225,
+                                )
+                              : undefined
+                          }
                           onSelectNode={handleSelectTreeNode}
                         />
                       </div>
@@ -1268,202 +1155,363 @@ export function Progress() {
                       </Link>
                     </div>
                   )}
-                </section>
+                </motion.section>
               </div>
             </div>
           </div>
 
-          {/* ───────────── Mobile: compact navigation + cards / tree toggle ───────────── */}
+          {/* ───────────── Mobile: compact navigation + list/tree/details ───────────── */}
           <div className="px-4 pb-8 md:hidden">
-            <section
-              className="pt-3"
-              aria-label={t('map.navigator.exploreByCategory')}
-            >
-              <ul className="grid grid-cols-5 gap-1.5">
-                {categories.map((category) => {
-                  const Icon = category.icon;
-                  const active = effectiveCategoryId === category.id;
-                  const hasServices = category.serviceCount > 0;
-                  return (
-                    <li key={category.id} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectCategory(category.id)}
-                        aria-pressed={active}
-                        className="group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl pb-0.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-                      >
-                        <span
-                          className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 ${
-                            active
-                              ? 'border-teal-ink/30 bg-background/30 text-teal-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
-                              : hasServices
-                                ? 'border-teal-ink/15 bg-surface text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] group-hover:border-teal-ink/30 group-hover:bg-background-soft'
-                                : 'border-teal-ink/10 bg-surface/60 text-foreground/40'
-                          }`}
-                        >
-                          <Icon
-                            size={ICON_SIZE.md}
-                            {...ICON_STROKE}
-                            aria-hidden="true"
-                          />
-                        </span>
-                        <span
-                          lang="de"
-                          className={`w-full hyphens-auto wrap-break-word text-[10.5px] leading-tight ${
-                            active
-                              ? 'font-semibold text-emerald-ink'
-                              : hasServices
-                                ? 'font-medium text-foreground/75'
-                                : 'font-medium text-foreground/45'
-                          }`}
-                        >
-                          {category.title}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-
-            {selectedCategory && selectedCategory.subcategories.length > 0 && (
-              <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
-                <ul
-                  aria-label={t('map.navigator.areasAria', {
-                    title: selectedCategory.title,
-                  })}
-                  className="flex w-max snap-x snap-proximity items-center gap-2"
-                >
-                  {selectedCategory.subcategories.map((subcategory) => {
-                    const SubIcon = subcategory.icon;
-                    const activeSub = effectiveSubcategoryId === subcategory.id;
-                    const completedCount = subcategoryCompleteCount(
-                      subcategory.nodes,
-                    );
-                    const isCompleted =
-                      subcategory.serviceCount > 0 &&
-                      completedCount === subcategory.serviceCount;
-
-                    return (
-                      <li key={subcategory.id} className="snap-start">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectSubcategory(subcategory.id)}
-                          aria-pressed={activeSub}
-                          className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                            activeSub
-                              ? 'border-teal-ink/35 bg-background/30 font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)]'
-                              : 'border-teal-ink/15 bg-surface font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] hover:border-teal-ink/30'
-                          }`}
-                        >
-                          {isCompleted ? (
-                            <Check
-                              size={12}
-                              strokeWidth={2.5}
-                              aria-hidden="true"
-                              className="shrink-0 text-teal-ink"
-                            />
-                          ) : (
-                            <SubIcon
-                              size={14}
-                              {...ICON_STROKE}
-                              aria-hidden="true"
-                              className={
-                                activeSub
-                                  ? 'shrink-0 text-teal-ink'
-                                  : 'shrink-0 text-foreground/55'
-                              }
-                            />
-                          )}
-                          <span>{subcategory.title}</span>
-                          <span
-                            className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${
-                              activeSub
-                                ? 'bg-surface/80 text-teal-ink'
-                                : 'bg-background-soft text-foreground/55'
-                            }`}
-                          >
-                            {completedCount}/{subcategory.serviceCount}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h1 className="truncate text-base font-bold text-emerald-ink">
-                  {selectedSubcategory?.title ?? t('progress.hero.title')}
-                </h1>
-                <p className="text-xs font-medium text-foreground/65">
-                  {overallCompletedCount}/{totalServiceCount}{' '}
-                  {t('map.navigator.stepsDone')} · {overallInProgressCount}{' '}
-                  {t('map.status.inProgress')}
-                </p>
-              </div>
-
-              {selectedSubcategory && personalTreeLayout && (
-                <div
-                  role="group"
-                  aria-label={t('progress.tree.heading')}
-                  className="inline-flex items-center rounded-full border border-teal-ink/15 bg-surface p-0.5 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setMobileView('cards')}
-                    aria-pressed={mobileView === 'cards'}
-                    className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
-                      mobileView === 'cards'
-                        ? 'bg-background/35 text-emerald-ink'
-                        : 'text-foreground/70'
-                    }`}
-                  >
-                    <LayoutList size={13} {...ICON_STROKE} aria-hidden="true" />
-                    <span>{t('progress.mobile.cardsTab')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMobileView('tree')}
-                    aria-pressed={mobileView === 'tree'}
-                    className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
-                      mobileView === 'tree'
-                        ? 'bg-background/35 text-emerald-ink'
-                        : 'text-foreground/70'
-                    }`}
-                  >
-                    <GitBranch size={13} {...ICON_STROKE} aria-hidden="true" />
-                    <span>{t('progress.mobile.treeTab')}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {mobileView === 'tree' &&
-            selectedSubcategory &&
-            personalTreeLayout ? (
-              <div className="mt-3">
-                <MobileServiceTree
-                  category={selectedSubcategory}
-                  layout={personalTreeLayout}
-                  completedStepIds={completedStepIds}
-                  inProgressStepIds={inProgressStepIds}
-                  onSelectNode={(id) => {
-                    if (id !== selectedSubcategory.id) {
-                      setSelectedNodeId(id);
-                      setStatusFilter('all');
-                      setMobileView('cards');
-                    }
+            {resolvedSelectedNode && selectedStatus && selectedSubcategory ? (
+              <div className="pt-3">
+                <ProgressServiceDetails
+                  node={resolvedSelectedNode}
+                  subcategoryTitle={selectedSubcategory.title}
+                  status={selectedStatus}
+                  updatedAt={selectedUpdatedAt}
+                  isLoadingDetails={isLoadingDetails}
+                  detailsError={detailsError}
+                  isMobile
+                  onRetryDetails={() => {
+                    setDetailsErrorState(null);
+                    setDetailsRetryKey((key) => key + 1);
                   }}
+                  onClose={() => setSelectedNodeId(null)}
+                  onChangeStepStatus={handleChangeStatus}
                 />
               </div>
             ) : (
-              <div className="mt-3 flex flex-col gap-3">
-                {renderStatusFilters()}
-                {isFilteredEmpty ? renderCardsEmptyState() : renderCardSections()}
-              </div>
+              <>
+                <section
+                  className="pt-3"
+                  aria-label={t('map.navigator.exploreByCategory')}
+                >
+                  <ul className="grid grid-cols-5 gap-1.5">
+                    {categories.map((category) => {
+                      const Icon = category.icon;
+                      const active = effectiveCategoryId === category.id;
+                      const hasServices = category.serviceCount > 0;
+                      return (
+                        <li key={category.id} className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectCategory(category.id)}
+                            aria-pressed={active}
+                            className="group flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-xl pb-0.5 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                          >
+                            <span
+                              className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 ${
+                                active
+                                  ? 'border-teal-ink/30 bg-background/30 text-teal-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_16%,transparent)]'
+                                  : hasServices
+                                    ? 'border-teal-ink/15 bg-surface text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] group-hover:border-teal-ink/30 group-hover:bg-background-soft'
+                                    : 'border-teal-ink/10 bg-surface/60 text-foreground/40'
+                              }`}
+                            >
+                              <Icon
+                                size={ICON_SIZE.md}
+                                {...ICON_STROKE}
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <span
+                              lang="de"
+                              className={`w-full hyphens-auto wrap-break-word text-[10.5px] leading-tight ${
+                                active
+                                  ? 'font-semibold text-emerald-ink'
+                                  : hasServices
+                                    ? 'font-medium text-foreground/75'
+                                    : 'font-medium text-foreground/45'
+                              }`}
+                            >
+                              {category.title}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+
+                {selectedCategory && selectedCategory.subcategories.length > 0 && (
+                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
+                    <ul
+                      aria-label={t('map.navigator.areasAria', {
+                        title: selectedCategory.title,
+                      })}
+                      className="flex w-max snap-x snap-proximity items-center gap-2"
+                    >
+                      {selectedCategory.subcategories.map((subcategory) => {
+                        const SubIcon = subcategory.icon;
+                        const activeSub = effectiveSubcategoryId === subcategory.id;
+                        const completedCount = subcategoryCompleteCount(
+                          subcategory.nodes,
+                        );
+                        const isCompleted =
+                          subcategory.serviceCount > 0 &&
+                          completedCount === subcategory.serviceCount;
+
+                        return (
+                          <li key={subcategory.id} className="snap-start">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSubcategory(subcategory.id)}
+                              aria-pressed={activeSub}
+                              className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-all duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                                activeSub
+                                  ? 'border-teal-ink/35 bg-background/30 font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)]'
+                                  : 'border-teal-ink/15 bg-surface font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] hover:border-teal-ink/30'
+                              }`}
+                            >
+                              {isCompleted ? (
+                                <Check
+                                  size={12}
+                                  strokeWidth={2.5}
+                                  aria-hidden="true"
+                                  className="shrink-0 text-teal-ink"
+                                />
+                              ) : (
+                                <SubIcon
+                                  size={14}
+                                  {...ICON_STROKE}
+                                  aria-hidden="true"
+                                  className={
+                                    activeSub
+                                      ? 'shrink-0 text-teal-ink'
+                                      : 'shrink-0 text-foreground/55'
+                                  }
+                                />
+                              )}
+                              <span>{subcategory.title}</span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${
+                                  activeSub
+                                    ? 'bg-surface/80 text-teal-ink'
+                                    : 'bg-background-soft text-foreground/55'
+                                }`}
+                              >
+                                {completedCount}/{subcategory.serviceCount}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h1 className="truncate text-base font-bold text-emerald-ink">
+                      {selectedSubcategory?.title ?? t('progress.hero.title')}
+                    </h1>
+                    <p className="text-xs font-medium text-foreground/65">
+                      {overallCompletedCount}/{totalServiceCount}{' '}
+                      {t('map.navigator.stepsDone')} · {overallInProgressCount}{' '}
+                      {t('map.status.inProgress')}
+                    </p>
+                  </div>
+
+                  {selectedSubcategory && personalTreeLayout && (
+                    <div
+                      role="group"
+                      aria-label={t('progress.tree.heading')}
+                      className="inline-flex items-center rounded-full border border-teal-ink/15 bg-surface p-0.5 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setMobileView('cards')}
+                        aria-pressed={mobileView === 'cards'}
+                        className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
+                          mobileView === 'cards'
+                            ? 'bg-background/35 text-emerald-ink'
+                            : 'text-foreground/70'
+                        }`}
+                      >
+                        <LayoutList
+                          size={13}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                        />
+                        <span>{t('progress.mobile.cardsTab')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileView('tree')}
+                        aria-pressed={mobileView === 'tree'}
+                        className={`inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
+                          mobileView === 'tree'
+                            ? 'bg-background/35 text-emerald-ink'
+                            : 'text-foreground/70'
+                        }`}
+                      >
+                        <GitBranch
+                          size={13}
+                          {...ICON_STROKE}
+                          aria-hidden="true"
+                        />
+                        <span>{t('progress.mobile.treeTab')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {mobileView === 'tree' &&
+                selectedSubcategory &&
+                personalTreeLayout ? (
+                  <div className="mt-3">
+                    <MobileServiceTree
+                      category={selectedSubcategory}
+                      layout={personalTreeLayout}
+                      completedStepIds={completedStepIds}
+                      inProgressStepIds={inProgressStepIds}
+                      onSelectNode={(id) => {
+                        if (id !== selectedSubcategory.id) {
+                          setSelectedNodeId(id);
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-3 flex flex-col gap-3">
+                    <div
+                      role="group"
+                      aria-label={t('progress.filters.aria')}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      {(
+                        [
+                          {
+                            key: 'all' as const,
+                            label: t('progress.filters.all'),
+                            count: subcategoryTrackedItems.length,
+                          },
+                          {
+                            key: 'in_progress' as const,
+                            label: t('map.status.inProgress'),
+                            count: mobileInProgressCount,
+                          },
+                          {
+                            key: 'completed' as const,
+                            label: t('map.status.completed'),
+                            count: mobileCompletedCount,
+                          },
+                        ] as const
+                      ).map((tab) => {
+                        const active = statusFilter === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setStatusFilter(tab.key)}
+                            aria-pressed={active}
+                            className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                              active
+                                ? 'border-teal-ink/35 bg-background/30 text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_12%,transparent)]'
+                                : 'border-teal-ink/15 bg-surface text-foreground/75 hover:border-teal-ink/30 hover:text-emerald-ink'
+                            }`}
+                          >
+                            <span>{tab.label}</span>
+                            <span className="tabular-nums text-teal-ink">
+                              {tab.count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {mobileVisibleItems.length === 0 ? (
+                      <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
+                        <h2 className="text-base font-bold text-emerald-ink">
+                          {subcategoryTrackedItems.length === 0 &&
+                          selectedSubcategory
+                            ? t('progress.empty.subcategoryTitle', {
+                                title: selectedSubcategory.title,
+                              })
+                            : t('progress.empty.filteredTitle')}
+                        </h2>
+                        <p className="mt-1.5 text-xs leading-relaxed text-foreground/70">
+                          {subcategoryTrackedItems.length === 0
+                            ? t('progress.empty.subcategoryDescription')
+                            : t('progress.empty.filteredDescription')}
+                        </p>
+                        <Link
+                          to="/map"
+                          className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-teal-ink/20 bg-teal-ink px-4 py-2 text-xs font-semibold text-surface"
+                        >
+                          <Compass
+                            size={14}
+                            {...ICON_STROKE}
+                            aria-hidden="true"
+                          />
+                          <span>{t('progress.empty.openMap')}</span>
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="flex flex-col gap-3">
+                        {mobileVisibleItems.map((item) => {
+                          const isCompleted = item.status === 'completed';
+                          const formattedDate = formatStepDate(
+                            item.updatedAt,
+                            i18n.language,
+                          );
+                          const statusStyle = SERVICE_STATUS_STYLES[item.status];
+
+                          return (
+                            <li key={item.service.id}>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedNodeId(item.service.id)}
+                                className={`flex w-full cursor-pointer flex-col rounded-2xl border p-4 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                                  isCompleted
+                                    ? 'border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]'
+                                    : 'border-teal-ink/20 bg-background/20 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                      isCompleted
+                                        ? 'border-teal-ink bg-teal-ink text-surface'
+                                        : statusStyle.chip
+                                    }`}
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className={`h-1.5 w-1.5 rounded-full ${
+                                        isCompleted ? 'bg-background' : 'bg-teal-ink'
+                                      }`}
+                                    />
+                                    {t(statusStyle.labelKey)}
+                                  </span>
+                                  {formattedDate && (
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground/55">
+                                      <Clock
+                                        size={11}
+                                        {...ICON_STROKE}
+                                        aria-hidden="true"
+                                      />
+                                      <span>{formattedDate}</span>
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug text-emerald-ink">
+                                  {item.service.title}
+                                </span>
+                                {item.service.description && (
+                                  <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/75">
+                                    {item.service.description}
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </>
