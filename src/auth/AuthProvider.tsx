@@ -1,5 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { requestLogin, requestVerifyEmail } from '../api/authApi';
+import {
+  AuthApiError,
+  requestLogin,
+  requestLogout,
+  requestRefresh,
+  requestVerifyEmail,
+} from '../api/authApi';
 import { AuthContext, type AuthUser } from './authContext';
 import { clearStoredToken, getStoredToken, storeToken } from './tokenStorage';
 
@@ -41,8 +47,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = token ? decodeToken(token) : null;
 
-  // The token is shared between tabs through localStorage. When another tab
-  // logs in or out, the browser tells this tab, and we follow.
+  const [isLoading, setIsLoading] = useState(token === null);
+
+  useEffect(() => {
+    if (!isLoading) return;
+
+    requestRefresh()
+      .then(({ accessToken }) => {
+        storeToken(accessToken);
+        setToken(accessToken);
+      })
+      .catch((error: unknown) => {
+       
+        if (!(error instanceof AuthApiError && error.status === 401)) {
+          console.error('Could not refresh the session', error);
+        }
+      })
+      .finally(() => setIsLoading(false));
+  }, [isLoading]);
+
   useEffect(() => {
     function handleStorage() {
       setToken(loadValidToken());
@@ -57,7 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(newToken);
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await requestLogout();
+    } catch (error) {
+      console.error('Logout request failed', error);
+    }
     clearStoredToken();
     setToken(null);
   }
@@ -78,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         user,
         isAuthenticated: user !== null,
+        isLoading,
         login,
         verifyEmail,
         logout,

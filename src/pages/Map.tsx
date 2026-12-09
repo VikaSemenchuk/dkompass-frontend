@@ -1,4 +1,5 @@
 import { ServiceNavigator, type UserProfile } from '../components/service-navigator';
+import { useAuth } from '../auth/useAuth';
 
 const DEFAULT_PROFILE: UserProfile = {
   city: 'Hamburg',
@@ -8,6 +9,10 @@ const DEFAULT_PROFILE: UserProfile = {
 };
 
 export function Map() {
+  const { isLoading } = useAuth();
+
+  if (isLoading) return null;
+
   return <ServiceNavigator profile={DEFAULT_PROFILE} />;
 }
 
