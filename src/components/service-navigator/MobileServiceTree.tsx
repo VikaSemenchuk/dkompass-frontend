@@ -33,6 +33,7 @@ interface MobileServiceTreeProps {
   category: ServiceCategory | ServiceSubcategory;
   layout: ServiceTreeLayout;
   completedStepIds: ReadonlySet<string>;
+  inProgressStepIds: ReadonlySet<string>;
   onSelectNode: (nodeId: string) => void;
 }
 
@@ -43,6 +44,7 @@ export function MobileServiceTree({
   category,
   layout,
   completedStepIds,
+  inProgressStepIds,
   onSelectNode,
 }: MobileServiceTreeProps) {
   const { t } = useTranslation();
@@ -143,6 +145,7 @@ export function MobileServiceTree({
                   graphHeight={graphHeight}
                   width={graphWidth}
                   completedStepIds={completedStepIds}
+                  inProgressStepIds={inProgressStepIds}
                   levelGap={MOBILE_LEVEL_GAP}
                   nodeBottomOffset={MOBILE_BUTTON_SIZE}
                   strokeWidth={1.75}
@@ -153,7 +156,11 @@ export function MobileServiceTree({
 
                 {layout.nodes.map((positionedNode) => {
                   const { node, depth } = positionedNode;
-                  const status = getServiceStatus(node, completedStepIds);
+                  const status = getServiceStatus(
+                    node,
+                    completedStepIds,
+                    inProgressStepIds,
+                  );
                   const statusStyle = SERVICE_STATUS_STYLES[status];
                   const centerX = getLeafCenter(positionedNode, layout.leafCount) * graphWidth;
                   const Icon = node.icon;

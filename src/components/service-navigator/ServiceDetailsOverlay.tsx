@@ -17,6 +17,7 @@ import {
   LogIn,
   Maximize2,
   Minimize2,
+  Play,
   RotateCcw,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import type { UserStepStatus } from '../../api/progressApi';
 import type { ServiceNode, ServiceStatus } from './serviceData';
 import {
   getServiceDocuments,
@@ -48,7 +50,7 @@ interface ServiceDetailsOverlayProps {
   isAuthenticated?: boolean;
   onRetryDetails?: () => void;
   onClose: () => void;
-  onToggleCompleted: (node: ServiceNode) => void;
+  onChangeStepStatus: (node: ServiceNode, status: UserStepStatus) => void;
 }
 
 function formatFetchedAt(value: string | undefined, locale: string): string | null {
@@ -77,7 +79,7 @@ export function ServiceDetailsOverlay({
   isAuthenticated = false,
   onRetryDetails,
   onClose,
-  onToggleCompleted,
+  onChangeStepStatus,
 }: ServiceDetailsOverlayProps) {
   const { t, i18n } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -763,24 +765,68 @@ export function ServiceDetailsOverlay({
                     <span>{t('map.details.loginToSaveProgress')}</span>
                   </Link>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => onToggleCompleted(node)}
-                    className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                      status === 'completed'
-                        ? 'border-teal-ink/15 bg-background-soft text-foreground/80 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink'
-                        : 'border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] hover:bg-emerald-ink'
-                    }`}
-                  >
-                    {status === 'completed' ? (
-                      <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                    ) : (
-                      <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    {status === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'in_progress')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Play size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.startWorking')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'completed')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-background/25 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-all duration-150 hover:bg-background/40 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markCompleted')}</span>
+                        </button>
+                      </>
                     )}
-                    {status === 'completed'
-                      ? t('map.details.markNotCompleted')
-                      : t('map.details.markCompleted')}
-                  </button>
+                    {status === 'in_progress' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'completed')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markCompleted')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'not_started')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-background-soft px-5 py-2.5 text-sm font-semibold text-foreground/80 transition-all duration-150 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.removeFromInProgress')}</span>
+                        </button>
+                      </>
+                    )}
+                    {status === 'completed' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'in_progress')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-background/25 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-all duration-150 hover:bg-background/40 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Play size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.moveToInProgress')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'not_started')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-background-soft px-5 py-2.5 text-sm font-semibold text-foreground/80 transition-all duration-150 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markNotCompleted')}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 )}
               </footer>
             )}

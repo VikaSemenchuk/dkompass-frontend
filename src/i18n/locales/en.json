@@ -107,6 +107,9 @@
       "dataAsOf": "Data as of: {{date}}",
       "markNotCompleted": "Mark as not completed",
       "markCompleted": "Mark as completed",
+      "startWorking": "Start working",
+      "removeFromInProgress": "Remove from in progress",
+      "moveToInProgress": "Move back to in progress",
       "loginToSaveProgress": "Log in to save progress",
       "resizeWindow": "Resize service details window",
       "sections": {
@@ -180,5 +183,78 @@
     },
     "aiNotice": "AI translation – may contain errors. The official sources are authoritative.",
     "translationMissing": "No translation is available for this language yet. German is shown."
+  },
+  "progress": {
+    "header": {
+      "title": "My progress"
+    },
+    "guest": {
+      "badge": "Personal overview",
+      "title": "Keep track of your bureaucracy steps",
+      "description": "Log in to mark services as in progress, save completed steps, and track your journey across all life situations.",
+      "loginCta": "Log in now",
+      "exploreMapCta": "Explore service map"
+    },
+    "loading": {
+      "label": "Loading progress",
+      "title": "Preparing your overview…"
+    },
+    "errors": {
+      "loadFailed": "Your progress could not be loaded.",
+      "loadFailedTitle": "Progress could not be loaded"
+    },
+    "hero": {
+      "eyebrow": "Personal dashboard",
+      "title": "Your progress at a glance",
+      "description": "Review all services you are currently working on or have already completed across every life situation."
+    },
+    "categories": {
+      "aria": "Progress by life situation",
+      "heading": "Progress by life situation",
+      "inProgressBadge": "{{count}} in progress",
+      "completedLabel": "{{completed}} of {{total}} done"
+    },
+    "filters": {
+      "aria": "Filter by status",
+      "all": "All",
+      "allCategories": "All life situations",
+      "filteredBy": "Filtered by: {{category}}",
+      "resetFilters": "Reset filters"
+    },
+    "sections": {
+      "inProgress": "In progress",
+      "completed": "Completed"
+    },
+    "card": {
+      "updatedAt": "Updated {{date}}"
+    },
+    "actions": {
+      "remove": "Remove",
+      "removeAria": "Remove “{{title}}” from in progress",
+      "reset": "Reset",
+      "resetAria": "Reset status for “{{title}}”",
+      "openOnMap": "On map",
+      "openOnMapAria": "Open “{{title}}” on the service map"
+    },
+    "empty": {
+      "title": "No steps started yet",
+      "description": "Open the service map to start working on your first step or mark one as completed.",
+      "filteredTitle": "No matching steps",
+      "filteredDescription": "There are no in-progress or completed services matching your current filter.",
+      "subcategoryTitle": "No tracked steps in “{{title}}”",
+      "subcategoryDescription": "Pick another area on the left or start a service on the service map.",
+      "openMap": "Open service map"
+    },
+    "tree": {
+      "heading": "Your progress branch",
+      "activeCount": "{{active}} of {{total}} active or done",
+      "emptyTitle": "No steps tracked in this area yet",
+      "emptyDescription": "Open the service map to start or complete a step so your personal branch appears here.",
+      "selectHint": "Select a card or tree node to highlight it."
+    },
+    "mobile": {
+      "cardsTab": "Cards",
+      "treeTab": "Tree"
+    }
   }
 }

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import i18n from '../../i18n';
 import {
   fetchCatalogGraph,
@@ -26,7 +26,8 @@ import {
   fetchUserProgress,
   ProgressApiError,
   saveNavigationSelection,
-  setStepCompleted,
+  setStepStatus,
+  type UserStepStatus,
 } from '../../api/progressApi';
 import { useAuth } from '../../auth/useAuth';
 import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
@@ -60,9 +61,50 @@ export interface ServiceNavigatorProps {
 
 const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
 
+function isWideDesktop(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 1280px)').matches
+  );
+}
+
+function findServiceLocation(
+  categories: readonly ServiceCategory[],
+  serviceId: string,
+) {
+  for (const category of categories) {
+    for (const subcategory of category.subcategories) {
+      const matchedNode = subcategory.nodes.find(
+        (node) => node.kind === 'service' && node.id === serviceId,
+      );
+      if (!matchedNode) continue;
+
+      const groupIds = new Set(
+        subcategory.nodes
+          .filter((node) => node.kind === 'group')
+          .map((node) => node.id),
+      );
+      const targetGroupId =
+        matchedNode.parentId && groupIds.has(matchedNode.parentId)
+          ? matchedNode.parentId
+          : null;
+
+      return {
+        categoryId: category.id,
+        subcategoryId: subcategory.id,
+        groupId: targetGroupId,
+        nodeId: matchedNode.id,
+      };
+    }
+  }
+  return null;
+}
+
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
   const { t } = useTranslation();
   const { token, isAuthenticated, logout } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const serviceParam = searchParams.get('service');
   // useTranslation re-renders this component when the language changes.
   const lang = i18n.language as CatalogLang;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -78,6 +120,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [progressState, setProgressState] = useState<{
     token: string;
     completedStepIds: ReadonlySet<string>;
+    inProgressStepIds: ReadonlySet<string>;
   } | null>(null);
 
   const [detailsByMongoId, setDetailsByMongoId] = useState<
@@ -93,17 +136,20 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [isDetailsSidebarOpen, setIsDetailsSidebarOpen] = useState(false);
   const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
 
+  const isMobile = useIsMobile();
+  const prefersReducedMotion = useReducedMotion();
+
   const categoriesRef = useRef<ServiceCategory[]>([]);
   const tokenRef = useRef<string | null>(token);
   const logoutRef = useRef(logout);
+  const isMobileRef = useRef(isMobile);
+  const serviceParamRef = useRef(serviceParam);
+  const hasDeepLinkRef = useRef(Boolean(serviceParam));
   const pendingSavedNavRef = useRef<{
     token: string;
     lastSituationKey: string | null;
     lastCategoryKey: string | null;
   } | null>(null);
-
-  const isMobile = useIsMobile();
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     tokenRef.current = token;
@@ -113,10 +159,29 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     logoutRef.current = logout;
   }, [logout]);
 
+  useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
+
+  useEffect(() => {
+    serviceParamRef.current = serviceParam;
+    if (serviceParam) {
+      hasDeepLinkRef.current = true;
+    }
+  }, [serviceParam]);
+
   const completedStepIds = useMemo(
     () =>
       token && progressState?.token === token
         ? progressState.completedStepIds
+        : EMPTY_STEP_SET,
+    [token, progressState],
+  );
+
+  const inProgressStepIds = useMemo(
+    () =>
+      token && progressState?.token === token
+        ? progressState.inProgressStepIds
         : EMPTY_STEP_SET,
     [token, progressState],
   );
@@ -170,11 +235,39 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             : null;
         pendingSavedNavRef.current = null;
 
-        applySelection(
-          nextCategories,
-          pending?.lastSituationKey ?? null,
-          pending?.lastCategoryKey ?? null,
-        );
+        const targetServiceId = serviceParamRef.current;
+        const deepLinked = targetServiceId
+          ? findServiceLocation(nextCategories, targetServiceId)
+          : null;
+
+        if (deepLinked) {
+          setSelectedCategoryId(deepLinked.categoryId);
+          setSelectedSubcategoryId(deepLinked.subcategoryId);
+          setExpandedGroupId(deepLinked.groupId);
+          setSelectedNodeId(deepLinked.nodeId);
+          setIsMobileInfoOpen(false);
+          if (!isMobileRef.current) {
+            setIsDetailsSidebarOpen(true);
+            if (!isWideDesktop()) {
+              setIsSidebarPinned(false);
+            }
+          }
+          serviceParamRef.current = null;
+          setSearchParams(
+            (currentParams) => {
+              const nextParams = new URLSearchParams(currentParams);
+              nextParams.delete('service');
+              return nextParams;
+            },
+            { replace: true },
+          );
+        } else if (!hasDeepLinkRef.current) {
+          applySelection(
+            nextCategories,
+            pending?.lastSituationKey ?? null,
+            pending?.lastCategoryKey ?? null,
+          );
+        }
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -191,7 +284,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey, lang, applySelection]);
+  }, [graphReloadKey, lang, applySelection, setSearchParams]);
 
   useEffect(() => {
     if (!token) {
@@ -206,8 +299,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         setProgressState({
           token,
           completedStepIds: new Set(progress.completedSteps),
+          inProgressStepIds: new Set(progress.inProgressSteps),
         });
         setProgressSaveError(null);
+
+        if (hasDeepLinkRef.current) {
+          pendingSavedNavRef.current = null;
+          return;
+        }
 
         if (categoriesRef.current.length > 0) {
           pendingSavedNavRef.current = null;
@@ -264,29 +363,39 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     [visibleNodes],
   );
   const groupStats = useMemo(() => {
-    const stats = new Map<string, { total: number; completed: number }>();
+    const stats = new Map<
+      string,
+      { total: number; completed: number; inProgress: number }
+    >();
     if (!selectedSubcategory) return stats;
 
     for (const node of selectedSubcategory.nodes) {
       if (node.kind === 'group') {
-        stats.set(node.id, { total: 0, completed: 0 });
+        stats.set(node.id, { total: 0, completed: 0, inProgress: 0 });
       }
     }
     for (const node of selectedSubcategory.nodes) {
       if (node.kind === 'service' && node.parentId && stats.has(node.parentId)) {
         const entry = stats.get(node.parentId)!;
         entry.total += 1;
-        if (getServiceStatus(node, completedStepIds) === 'completed') {
+        const nodeStatus = getServiceStatus(
+          node,
+          completedStepIds,
+          inProgressStepIds,
+        );
+        if (nodeStatus === 'completed') {
           entry.completed += 1;
+        } else if (nodeStatus === 'in_progress') {
+          entry.inProgress += 1;
         }
       }
     }
     return stats;
-  }, [selectedSubcategory, completedStepIds]);
+  }, [selectedSubcategory, completedStepIds, inProgressStepIds]);
   const selectedNode =
     selectedSubcategory?.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const selectedStatus = selectedNode
-    ? getServiceStatus(selectedNode, completedStepIds)
+    ? getServiceStatus(selectedNode, completedStepIds, inProgressStepIds)
     : null;
   const selectedServiceMongoId =
     selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
@@ -352,10 +461,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       attention_required: 0,
     };
     for (const node of selectedSubcategory?.nodes ?? []) {
-      if (node.kind === 'service') counts[getServiceStatus(node, completedStepIds)] += 1;
+      if (node.kind === 'service') {
+        counts[getServiceStatus(node, completedStepIds, inProgressStepIds)] += 1;
+      }
     }
     return counts;
-  }, [selectedSubcategory, completedStepIds]);
+  }, [selectedSubcategory, completedStepIds, inProgressStepIds]);
 
   useEffect(() => {
     if (!isMobile || !selectedNodeId) return;
@@ -391,10 +502,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, [isSidebarPinned, isDetailsSidebarOpen]);
-
-  const isWideDesktop = () =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(min-width: 1280px)').matches;
 
   const handleToggleLeftSidebar = () => {
     setIsSidebarPinned((pinned) => {
@@ -478,28 +585,48 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     }
   };
 
-  const toggleCompleted = (node: ServiceNode) => {
+  const changeStepStatus = (node: ServiceNode, nextStatus: UserStepStatus) => {
     if (!isAuthenticated || !token) return;
 
-    const nextCompleted = !completedStepIds.has(node.id);
+    const prevCompleted = new Set(completedStepIds);
+    const prevInProgress = new Set(inProgressStepIds);
+
     setProgressSaveError(null);
     setProgressState((current) => {
-      const base =
+      const baseCompleted =
         current?.token === token ? current.completedStepIds : EMPTY_STEP_SET;
-      const next = new Set(base);
-      if (nextCompleted) next.add(node.id);
-      else next.delete(node.id);
-      return { token, completedStepIds: next };
+      const baseInProgress =
+        current?.token === token ? current.inProgressStepIds : EMPTY_STEP_SET;
+      const nextCompleted = new Set(baseCompleted);
+      const nextInProgress = new Set(baseInProgress);
+      nextCompleted.delete(node.id);
+      nextInProgress.delete(node.id);
+      if (nextStatus === 'completed') nextCompleted.add(node.id);
+      else if (nextStatus === 'in_progress') nextInProgress.add(node.id);
+      return {
+        token,
+        completedStepIds: nextCompleted,
+        inProgressStepIds: nextInProgress,
+      };
     });
 
-    void setStepCompleted(token, node.id, nextCompleted).catch(
-      (error: unknown) => {
+    void setStepStatus(token, node.id, nextStatus)
+      .then((updated) => {
+        if (tokenRef.current !== token) return;
+        setProgressState({
+          token,
+          completedStepIds: new Set(updated.completedSteps),
+          inProgressStepIds: new Set(updated.inProgressSteps),
+        });
+      })
+      .catch((error: unknown) => {
         setProgressState((current) => {
           if (current?.token !== token) return current;
-          const next = new Set(current.completedStepIds);
-          if (nextCompleted) next.delete(node.id);
-          else next.add(node.id);
-          return { token, completedStepIds: next };
+          return {
+            token,
+            completedStepIds: prevCompleted,
+            inProgressStepIds: prevInProgress,
+          };
         });
         if (error instanceof ProgressApiError && error.status === 401) {
           logoutRef.current();
@@ -507,15 +634,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           return;
         }
         setProgressSaveError(i18n.t('map.errors.progressSaveFailed'));
-      },
-    );
+      });
   };
 
   const subcategoryCompleteCount = (nodes: readonly ServiceNode[]) =>
     nodes.filter(
       (node) =>
         node.kind === 'service' &&
-        getServiceStatus(node, completedStepIds) === 'completed',
+        getServiceStatus(node, completedStepIds, inProgressStepIds) === 'completed',
     ).length;
 
   const categoryCompleteCount = (categoryId: string) => {
@@ -565,29 +691,62 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <span
-              aria-label={t('map.navigator.stepsCompletedAria', {
-                completed: overallCompleted,
-                total: totalServiceCount,
-              })}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
-            >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
-                <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+            {isAuthenticated ? (
+              <Link
+                to="/progress"
+                aria-label={t('map.navigator.stepsCompletedAria', {
+                  completed: overallCompleted,
+                  total: totalServiceCount,
+                })}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink md:hidden"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+              </Link>
+            ) : (
+              <span
+                aria-label={t('map.navigator.stepsCompletedAria', {
+                  completed: overallCompleted,
+                  total: totalServiceCount,
+                })}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
               </span>
-              <span className="font-semibold tabular-nums text-emerald-ink">
-                {overallCompleted}/{totalServiceCount}
+            )}
+            {isAuthenticated ? (
+              <Link
+                to="/progress"
+                className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink lg:inline-flex"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+                <span>{t('map.navigator.stepsDone')}</span>
+              </Link>
+            ) : (
+              <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+                <span>{t('map.navigator.stepsDone')}</span>
               </span>
-            </span>
-            <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
-                <Check size={12} strokeWidth={2.25} aria-hidden="true" />
-              </span>
-              <span className="font-semibold tabular-nums text-emerald-ink">
-                {overallCompleted}/{totalServiceCount}
-              </span>
-              <span>{t('map.navigator.stepsDone')}</span>
-            </span>
+            )}
             <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
               <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
               <span className="max-w-19.5 truncate sm:max-w-none">{profile.city}</span>
@@ -752,6 +911,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         category={selectedSubcategory}
                         layout={treeLayout}
                         completedStepIds={completedStepIds}
+                        inProgressStepIds={inProgressStepIds}
                         selectedNodeId={selectedNodeId}
                         expandedGroupId={expandedGroupId}
                         groupStats={groupStats}
@@ -791,7 +951,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                   setDetailsErrorState(null);
                   setDetailsRetryKey((key) => key + 1);
                 }}
-                onToggleCompleted={toggleCompleted}
+                onChangeStepStatus={changeStepStatus}
               />
             </div>
           </div>
@@ -1013,6 +1173,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                           category={selectedSubcategory}
                           layout={treeLayout}
                           completedStepIds={completedStepIds}
+                          inProgressStepIds={inProgressStepIds}
                           onSelectNode={handleSelectNode}
                         />
 
@@ -1046,7 +1207,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             setDetailsRetryKey((key) => key + 1);
           }}
           onClose={() => setSelectedNodeId(null)}
-          onToggleCompleted={toggleCompleted}
+          onChangeStepStatus={changeStepStatus}
         />
       )}
         </>

@@ -1,5 +1,15 @@
+export type UserStepStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface ApiStepProgress {
+  pvogId: string;
+  status: 'in_progress' | 'completed';
+  updatedAt: string | null;
+}
+
 export interface ApiUserProgress {
   completedSteps: string[];
+  inProgressSteps: string[];
+  steps: ApiStepProgress[];
   lastSituationKey: string | null;
   lastCategoryKey: string | null;
   updatedAt: string | null;
@@ -18,6 +28,27 @@ export class ProgressApiError extends Error {
 const API_BASE_URL = (
   import.meta.env.VITE_API_URL || 'http://localhost:5001'
 ).replace(/\/+$/, '');
+
+function normalizeProgressResponse(
+  raw: Partial<ApiUserProgress> | null | undefined,
+): ApiUserProgress {
+  const completedSteps = Array.isArray(raw?.completedSteps)
+    ? raw.completedSteps
+    : [];
+  const inProgressSteps = Array.isArray(raw?.inProgressSteps)
+    ? raw.inProgressSteps
+    : [];
+  const steps = Array.isArray(raw?.steps) ? raw.steps : [];
+
+  return {
+    completedSteps,
+    inProgressSteps,
+    steps,
+    lastSituationKey: raw?.lastSituationKey ?? null,
+    lastCategoryKey: raw?.lastCategoryKey ?? null,
+    updatedAt: raw?.updatedAt ?? null,
+  };
+}
 
 async function requestProgress(
   token: string,
@@ -49,7 +80,8 @@ async function requestProgress(
     throw new ProgressApiError(response.status, message);
   }
 
-  return (await response.json()) as ApiUserProgress;
+  const data = (await response.json()) as Partial<ApiUserProgress>;
+  return normalizeProgressResponse(data);
 }
 
 export function fetchUserProgress(
@@ -62,19 +94,27 @@ export function fetchUserProgress(
   });
 }
 
-export function setStepCompleted(
+export function setStepStatus(
   token: string,
   pvogId: string,
-  completed: boolean,
+  status: UserStepStatus,
 ): Promise<ApiUserProgress> {
   return requestProgress(
     token,
     `/api/progress/steps/${encodeURIComponent(pvogId)}`,
     {
       method: 'PATCH',
-      body: JSON.stringify({ completed }),
+      body: JSON.stringify({ status }),
     },
   );
+}
+
+export function setStepCompleted(
+  token: string,
+  pvogId: string,
+  completed: boolean,
+): Promise<ApiUserProgress> {
+  return setStepStatus(token, pvogId, completed ? 'completed' : 'not_started');
 }
 
 export function saveNavigationSelection(
