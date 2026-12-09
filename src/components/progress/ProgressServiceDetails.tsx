@@ -67,15 +67,17 @@ export function ProgressServiceDetails({
     <motion.section
       key={node.id}
       aria-labelledby="progress-details-title"
-      initial={prefersReducedMotion ? false : { opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
+      initial={prefersReducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
       exit={
         prefersReducedMotion
           ? undefined
-          : { opacity: 0, x: -12, transition: { duration: 0.16 } }
+          : { opacity: 0, transition: { duration: 0.16 } }
       }
       transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: PANEL_EASE }}
-      className="flex flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]"
+      className={`flex flex-col overflow-x-clip rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] ${
+        isMobile ? '' : 'h-full'
+      }`}
     >
       {/* ───────────── Header ───────────── */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
@@ -119,7 +121,9 @@ export function ProgressServiceDetails({
       {/* ───────────── Scrollable body ───────────── */}
       <div
         className={`scrollbar-ink px-5 py-5 sm:px-6 ${
-          isMobile ? '' : 'max-h-[calc(100vh-19rem)] overflow-y-auto'
+          isMobile
+            ? ''
+            : 'min-h-0 flex-1 max-h-[calc(100vh-19rem)] overflow-y-auto xl:h-0 xl:min-h-[calc(100vh-19rem)] xl:max-h-none'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -299,7 +303,7 @@ export function ProgressServiceDetails({
       </div>
 
       {/* ───────────── Footer actions ───────────── */}
-      <footer className="border-t border-teal-ink/10 bg-surface px-5 py-3.5 sm:px-6">
+      <footer className="sticky bottom-0 z-10 mt-auto shrink-0 rounded-b-3xl border-t border-teal-ink/10 bg-surface/95 px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6 sm:pb-3.5">
         <div className="flex flex-wrap items-center gap-2">
           {status === 'pending' && (
             <>

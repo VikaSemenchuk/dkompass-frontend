@@ -267,7 +267,8 @@
     },
     "details": {
       "close": "Close details",
-      "backToList": "Back to overview"
+      "backToList": "Back to overview",
+      "resizePanels": "Resize panels (double-click to reset)"
     }
   }
 }

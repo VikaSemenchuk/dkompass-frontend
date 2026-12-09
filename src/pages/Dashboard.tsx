@@ -14,7 +14,15 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
@@ -40,10 +48,7 @@ import {
   type TrackedServiceItem,
 } from '../components/progress/ProgressSidebar';
 import { DesktopServiceTree } from '../components/service-navigator/DesktopServiceTree';
-import {
-  BrandMark,
-  ProgressBar,
-} from '../components/service-navigator/MapChrome';
+import { BrandMark } from '../components/service-navigator/MapChrome';
 import { MobileServiceTree } from '../components/service-navigator/MobileServiceTree';
 import {
   buildServiceCategoriesFromGraph,
@@ -231,6 +236,44 @@ export function Dashboard() {
 
   const tokenRef = useRef<string | null>(token);
   const logoutRef = useRef(logout);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+  const [splitPercent, setSplitPercent] = useState(50);
+  const [isResizingSplit, setIsResizingSplit] = useState(false);
+
+  const handleSplitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsResizingSplit(true);
+  };
+
+  const handleSplitPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!isResizingSplit || !splitContainerRef.current) return;
+    const rect = splitContainerRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const rawPercent = ((event.clientX - rect.left) / rect.width) * 100;
+    const clamped = Math.round(Math.min(70, Math.max(30, rawPercent)) * 10) / 10;
+    setSplitPercent(clamped);
+  };
+
+  const handleSplitPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setIsResizingSplit(false);
+  };
+
+  const handleSplitKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setSplitPercent((prev) => Math.max(30, prev - 5));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setSplitPercent((prev) => Math.min(70, prev + 5));
+    } else if (event.key === 'Home' || event.key === 'Enter') {
+      event.preventDefault();
+      setSplitPercent(50);
+    }
+  };
 
   useEffect(() => {
     tokenRef.current = token;
@@ -933,119 +976,79 @@ export function Dashboard() {
             />
 
             <div className="flex min-w-0 flex-1 flex-col gap-5">
-              {/* ───────────── Breadcrumb & summary header ───────────── */}
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div className="min-w-0 max-w-3xl">
-                  <nav
-                    aria-label={t('progress.cabinet.title')}
-                    className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/60"
-                  >
-                    <span>{t('progress.cabinet.title')}</span>
-                    {selectedCategory && (
-                      <>
-                        <ChevronRight
-                          size={14}
-                          {...ICON_STROKE}
-                          aria-hidden="true"
-                          className="text-foreground/35"
-                        />
-                        <span>{selectedCategory.title}</span>
-                      </>
-                    )}
-                    {selectedSubcategory && (
-                      <>
-                        <ChevronRight
-                          size={14}
-                          {...ICON_STROKE}
-                          aria-hidden="true"
-                          className="text-foreground/35"
-                        />
-                        <span className="text-teal-ink">
-                          {selectedSubcategory.title}
-                        </span>
-                      </>
-                    )}
-                    {resolvedSelectedNode && (
-                      <>
-                        <ChevronRight
-                          size={14}
-                          {...ICON_STROKE}
-                          aria-hidden="true"
-                          className="text-foreground/35"
-                        />
-                        <span className="max-w-xs truncate font-semibold text-emerald-ink">
-                          {resolvedSelectedNode.title}
-                        </span>
-                      </>
-                    )}
-                  </nav>
-
-                  <h1 className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance">
-                    {resolvedSelectedNode?.title ??
-                      selectedSubcategory?.title ??
-                      t('progress.hero.title')}
-                  </h1>
-                  <p className="mt-1.5 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
-                    {resolvedSelectedNode
-                      ? t('progress.hero.description')
-                      : t('progress.cabinet.selectServiceHint')}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-2.5 xl:items-end">
-                  <ul className="flex flex-wrap items-center gap-2">
-                    <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                      <span
+              {/* ───────────── Breadcrumb header ───────────── */}
+              <div className="min-w-0 max-w-3xl">
+                <nav
+                  aria-label={t('progress.cabinet.title')}
+                  className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/60"
+                >
+                  <span>{t('progress.cabinet.title')}</span>
+                  {selectedCategory && (
+                    <>
+                      <ChevronRight
+                        size={14}
+                        {...ICON_STROKE}
                         aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-teal-ink"
+                        className="text-foreground/35"
                       />
-                      <span>{t('map.status.completed')}</span>
-                      <span className="font-semibold tabular-nums text-emerald-ink">
-                        {overallCompletedCount}
-                      </span>
-                    </li>
-                    <li className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                      <span
+                      <span>{selectedCategory.title}</span>
+                    </>
+                  )}
+                  {selectedSubcategory && (
+                    <>
+                      <ChevronRight
+                        size={14}
+                        {...ICON_STROKE}
                         aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-background ring-1 ring-teal-ink/30"
+                        className="text-foreground/35"
                       />
-                      <span>{t('map.status.inProgress')}</span>
-                      <span className="font-semibold tabular-nums text-emerald-ink">
-                        {overallInProgressCount}
+                      <span className="text-teal-ink">
+                        {selectedSubcategory.title}
                       </span>
-                    </li>
-                    <li className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3 py-1.5 text-xs font-semibold tabular-nums text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                      <span>
-                        {overallCompletedCount}/{totalServiceCount}
+                    </>
+                  )}
+                  {resolvedSelectedNode && (
+                    <>
+                      <ChevronRight
+                        size={14}
+                        {...ICON_STROKE}
+                        aria-hidden="true"
+                        className="text-foreground/35"
+                      />
+                      <span className="max-w-xs truncate font-semibold text-emerald-ink">
+                        {resolvedSelectedNode.title}
                       </span>
-                      <span className="font-medium text-foreground/65">
-                        {t('map.navigator.stepsDone')}
-                      </span>
-                    </li>
-                  </ul>
-                  <ProgressBar
-                    value={overallCompletedCount}
-                    total={totalServiceCount}
-                    label={t('map.sidebar.overallProgress')}
-                    className="w-full xl:w-72"
-                  />
-                </div>
+                    </>
+                  )}
+                </nav>
+
+                <h1 className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance">
+                  {resolvedSelectedNode?.title ??
+                    selectedSubcategory?.title ??
+                    t('progress.hero.title')}
+                </h1>
+                <p className="mt-1.5 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
+                  {resolvedSelectedNode
+                    ? t('progress.hero.description')
+                    : t('progress.cabinet.selectServiceHint')}
+                </p>
               </div>
 
-              {/* ───────────── Main area: optional middle details + shifting tree ───────────── */}
-              <div className="flex min-w-0 flex-1 flex-col gap-6 xl:flex-row xl:items-start">
+              {/* ───────────── Main area: optional middle details + resize handle + shifting tree ───────────── */}
+              <div
+                ref={splitContainerRef}
+                style={{ '--details-split': `${splitPercent}%` } as CSSProperties}
+                className={`flex min-w-0 flex-1 flex-col gap-6 xl:flex-row xl:items-stretch xl:gap-0 ${
+                  isResizingSplit ? 'select-none' : ''
+                }`}
+              >
                 <AnimatePresence initial={false}>
                   {resolvedSelectedNode &&
                     selectedStatus &&
                     selectedSubcategory && (
-                      <motion.div
+                      <div
                         key="progress-middle-details"
-                        layout={!prefersReducedMotion}
-                        transition={{
-                          duration: prefersReducedMotion ? 0 : 0.24,
-                          ease: WORKSPACE_EASE,
-                        }}
-                        className="min-w-0 xl:flex-[1.2]"
+                        className="min-w-0 w-full xl:w-[calc(var(--details-split)-10px)] xl:shrink-0"
                       >
                         <ProgressServiceDetails
                           node={resolvedSelectedNode}
@@ -1061,74 +1064,82 @@ export function Dashboard() {
                           onClose={() => setSelectedNodeId(null)}
                           onChangeStepStatus={handleChangeStatus}
                         />
-                      </motion.div>
+                      </div>
                     )}
                 </AnimatePresence>
 
+                {resolvedSelectedNode &&
+                  selectedStatus &&
+                  selectedSubcategory && (
+                    <div
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label={t('progress.details.resizePanels')}
+                      title={t('progress.details.resizePanels')}
+                      aria-valuenow={Math.round(splitPercent)}
+                      aria-valuemin={30}
+                      aria-valuemax={70}
+                      tabIndex={0}
+                      onPointerDown={handleSplitPointerDown}
+                      onPointerMove={handleSplitPointerMove}
+                      onPointerUp={handleSplitPointerEnd}
+                      onPointerCancel={handleSplitPointerEnd}
+                      onDoubleClick={() => setSplitPercent(50)}
+                      onKeyDown={handleSplitKeyDown}
+                      style={{ touchAction: 'none' }}
+                      className="group hidden w-5 shrink-0 cursor-col-resize items-center justify-center focus-visible:outline-none xl:flex"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-14 w-1.5 rounded-full transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-teal-ink group-focus-visible:ring-offset-2 ${
+                          isResizingSplit
+                            ? 'bg-teal-ink'
+                            : 'bg-teal-ink/20 group-hover:bg-teal-ink/55'
+                        }`}
+                      />
+                    </div>
+                  )}
+
                 <motion.section
-                  layout={!prefersReducedMotion}
+                  layout={!prefersReducedMotion && !isResizingSplit}
                   transition={{
                     duration: prefersReducedMotion ? 0 : 0.28,
                     ease: WORKSPACE_EASE,
                   }}
                   aria-label={t('progress.tree.heading')}
-                  className="min-w-0 flex-1"
+                  className="flex min-w-0 flex-1 flex-col"
                 >
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <GitBranch
-                        size={15}
-                        {...ICON_STROKE}
-                        aria-hidden="true"
-                        className="text-teal-ink"
-                      />
-                      <h2 className="text-sm font-semibold text-emerald-ink">
-                        {t('progress.tree.heading')}
-                      </h2>
-                    </div>
-                    {selectedSubcategory && (
-                      <span className="rounded-full border border-teal-ink/15 bg-surface px-3 py-1 text-xs font-medium tabular-nums text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]">
-                        {t('progress.tree.activeCount', {
-                          active: subcategoryTrackedItems.length,
-                          total: selectedSubcategory.serviceCount,
-                        })}
-                      </span>
-                    )}
-                  </div>
-
                   {selectedSubcategory && personalTreeLayout ? (
-                    <div className="flex flex-col">
-                      <div className="relative rounded-3xl border border-teal-ink/15 bg-surface px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
-                        <DesktopServiceTree
-                          category={selectedSubcategory}
-                          layout={personalTreeLayout}
-                          completedStepIds={completedStepIds}
-                          inProgressStepIds={inProgressStepIds}
-                          selectedNodeId={selectedNodeId}
-                          minTreeWidth={
-                            resolvedSelectedNode
-                              ? Math.max(
-                                  360,
-                                  personalTreeLayout.leafCount * 225,
-                                )
-                              : undefined
-                          }
-                          onSelectNode={handleSelectTreeNode}
-                        />
-                      </div>
+                    <div className="relative flex flex-1 flex-col rounded-3xl border border-teal-ink/15 bg-surface px-4 pb-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
+                      <DesktopServiceTree
+                        category={selectedSubcategory}
+                        layout={personalTreeLayout}
+                        completedStepIds={completedStepIds}
+                        inProgressStepIds={inProgressStepIds}
+                        selectedNodeId={selectedNodeId}
+                        minTreeWidth={
+                          resolvedSelectedNode
+                            ? Math.max(
+                                360,
+                                personalTreeLayout.leafCount * 225,
+                              )
+                            : undefined
+                        }
+                        onSelectNode={handleSelectTreeNode}
+                      />
 
-                      <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground/55">
+                      <p className="mt-auto flex items-center gap-2 border-t border-teal-ink/10 pt-3 text-xs font-medium text-foreground/55">
                         <MousePointerClick
                           size={14}
                           {...ICON_STROKE}
                           aria-hidden="true"
-                          className="text-teal-ink/70"
+                          className="shrink-0 text-teal-ink/70"
                         />
                         <span>{t('progress.tree.selectHint')}</span>
                       </p>
                     </div>
                   ) : (
-                    <div className="rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                         <GitBranch
                           size={ICON_SIZE.lg}

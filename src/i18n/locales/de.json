@@ -267,7 +267,8 @@
     },
     "details": {
       "close": "Details schließen",
-      "backToList": "Zurück zur Übersicht"
+      "backToList": "Zurück zur Übersicht",
+      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)"
     }
   }
 }
