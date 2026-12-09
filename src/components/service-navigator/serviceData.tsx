@@ -20,6 +20,7 @@ import type {
   ApiGraphService,
   ApiServiceDetail,
   ApiServiceDetails,
+  ApiTreeNode,
 } from '../../api/catalogApi';
 import i18n from '../../i18n';
 
@@ -86,7 +87,7 @@ export interface ServiceCategory {
 
 const SITUATION_ICONS: Record<string, { icon: LucideIcon; accent: string }> = {
   'situation.umzug-wohnen': { icon: House, accent: 'blue' },
-  'situation.aufenthalt': { icon: ShieldCheck, accent: 'emerald' },
+  'situation.migration-integration': { icon: ShieldCheck, accent: 'emerald' },
   'situation.arbeit': { icon: BriefcaseBusiness, accent: 'amber' },
   'situation.familie': { icon: Baby, accent: 'rose' },
   'situation.fahrzeug': { icon: Car, accent: 'violet' },
@@ -99,67 +100,12 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'category.haushalt-weitere': Home,
 };
 
-type GroupTextKey =
-  | 'map.groups.finanzen.title'
-  | 'map.groups.finanzen.description'
-  | 'map.groups.immobilien.title'
-  | 'map.groups.immobilien.description'
-  | 'map.groups.abfall.title'
-  | 'map.groups.abfall.description'
-  | 'map.groups.eu.title'
-  | 'map.groups.eu.description';
-
-interface ServiceGroupConfig {
-  id: string;
-  titleKey: GroupTextKey;
-  descriptionKey: GroupTextKey;
-  icon: LucideIcon;
-  serviceIds: readonly string[];
-}
-
-const HAUSHALT_SERVICE_GROUPS: readonly ServiceGroupConfig[] = [
-  {
-    id: 'group.haushalt.finanzen',
-    titleKey: 'map.groups.finanzen.title',
-    descriptionKey: 'map.groups.finanzen.description',
-    icon: Wallet,
-    serviceIds: [
-      'B100019.LB.102713899',
-      'L100039.LB.288062960',
-      'B100019.LB.581678',
-      'B100019.LB.104579298',
-    ],
-  },
-  {
-    id: 'group.haushalt.immobilien',
-    titleKey: 'map.groups.immobilien.title',
-    descriptionKey: 'map.groups.immobilien.description',
-    icon: House,
-    serviceIds: [
-      'B100019.LB.644070',
-      'L100039.LB.229939678',
-      'L100039.LB.345968810',
-    ],
-  },
-  {
-    id: 'group.haushalt.abfall',
-    titleKey: 'map.groups.abfall.title',
-    descriptionKey: 'map.groups.abfall.description',
-    icon: Trash2,
-    serviceIds: ['L100039.LB.314196503', 'L100039.LB.8964020'],
-  },
-  {
-    id: 'group.haushalt.eu',
-    titleKey: 'map.groups.eu.title',
-    descriptionKey: 'map.groups.eu.description',
-    icon: Globe,
-    serviceIds: [
-      'B100019.LB.102837924',
-      'B100019.LB.103710701',
-      'B100019.LB.102998738',
-    ],
-  },
-];
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  'group.haushalt.finanzen': Wallet,
+  'group.haushalt.immobilien': House,
+  'group.haushalt.abfall': Trash2,
+  'group.haushalt.eu': Globe,
+};
 
 function htmlToText(value?: string): string {
   if (!value) return '';
@@ -312,28 +258,65 @@ export function mergeServiceDetails(
   };
 }
 
+function collectServices(children: ApiTreeNode[]): ApiGraphService[] {
+  return children.flatMap((child) =>
+    child.type === 'service' ? [child.service] : collectServices(child.children),
+  );
+}
+
+// Turns the tree from the backend into flat ServiceNode list.
+// Groups can contain other groups, so this function calls itself.
+function buildNodes(
+  children: ApiTreeNode[],
+  parentId: string,
+  categoryKey: string,
+  categoryServiceIds: ReadonlySet<string>,
+): ServiceNode[] {
+  return children.flatMap((child): ServiceNode[] => {
+    if (child.type === 'group') {
+      const description = child.description ?? '';
+      const groupNode: ServiceNode = {
+        id: child.key,
+        kind: 'group',
+        title: child.name,
+        description,
+        details: description,
+        icon: GROUP_ICONS[child.key] ?? FolderKanban,
+        status: 'pending',
+        parentId,
+        shortTitle: child.name,
+      };
+
+      return [
+        groupNode,
+        ...buildNodes(child.children, child.key, categoryKey, categoryServiceIds),
+      ];
+    }
+
+    const serviceNode = buildGraphServiceNode(
+      child.service,
+      categoryKey,
+      categoryServiceIds,
+    );
+
+    return [{ ...serviceNode, parentId: serviceNode.previousStepId ?? parentId }];
+  });
+}
+
 export function buildServiceCategoriesFromGraph(
   graph: ApiGraphResponse,
 ): ServiceCategory[] {
-  const { situations, categories, services } = graph;
-
-  return situations.map((situation) => {
+  return graph.tree.map((situation) => {
     const meta = SITUATION_ICONS[situation.key] ?? {
       icon: Compass,
       accent: 'blue',
     };
 
-    const childCategories = categories.filter(
-      (category) => String(category.situationId) === String(situation._id),
-    );
-
-    const subcategories: ServiceSubcategory[] = childCategories.map(
+    const subcategories: ServiceSubcategory[] = situation.categories.map(
       (category) => {
-        const categoryServices = services.filter(
-          (service) => String(service.categoryId) === String(category._id),
-        );
+        const categoryServices = collectServices(category.children);
         const categoryServiceIds = new Set(
-          categoryServices.map((s) => s.pvogId),
+          categoryServices.map((service) => service.pvogId),
         );
         const icon = CATEGORY_ICONS[category.key] ?? FolderKanban;
         const categoryDescription = category.description ?? '';
@@ -350,43 +333,6 @@ export function buildServiceCategoriesFromGraph(
           intentExamples: category.intentExamples,
         };
 
-        const serviceNodes = categoryServices.map((service) =>
-          buildGraphServiceNode(service, category.key, categoryServiceIds),
-        );
-
-        let nodes: ServiceNode[] = [rootNode, ...serviceNodes];
-
-        if (category.key === 'category.haushalt-weitere') {
-          const groupByServiceId = new Map<string, string>();
-          for (const group of HAUSHALT_SERVICE_GROUPS) {
-            for (const serviceId of group.serviceIds) {
-              groupByServiceId.set(serviceId, group.id);
-            }
-          }
-
-          const groupNodes: ServiceNode[] = HAUSHALT_SERVICE_GROUPS.map(
-            (group) => ({
-              id: group.id,
-              kind: 'group',
-              title: i18n.t(group.titleKey),
-              description: i18n.t(group.descriptionKey),
-              details: i18n.t(group.descriptionKey),
-              icon: group.icon,
-              status: 'pending',
-              parentId: category.key,
-              shortTitle: i18n.t(group.titleKey),
-            }),
-          );
-
-          const groupedServiceNodes = serviceNodes.map((serviceNode) => {
-            if (serviceNode.previousStepId) return serviceNode;
-            const groupId = groupByServiceId.get(serviceNode.id);
-            return groupId ? { ...serviceNode, parentId: groupId } : serviceNode;
-          });
-
-          nodes = [rootNode, ...groupNodes, ...groupedServiceNodes];
-        }
-
         return {
           id: category.key,
           parentId: situation.key,
@@ -394,14 +340,22 @@ export function buildServiceCategoriesFromGraph(
           description: categoryDescription,
           icon,
           intentExamples: category.intentExamples,
-          serviceCount: serviceNodes.length,
-          nodes,
+          serviceCount: categoryServices.length,
+          nodes: [
+            rootNode,
+            ...buildNodes(
+              category.children,
+              category.key,
+              category.key,
+              categoryServiceIds,
+            ),
+          ],
         };
       },
     );
 
     const totalServiceCount = subcategories.reduce(
-      (sum, sub) => sum + sub.serviceCount,
+      (sum, subcategory) => sum + subcategory.serviceCount,
       0,
     );
 

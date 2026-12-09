@@ -43,19 +43,40 @@ export interface ApiGraphService {
   pvogId: string;
   name: string;
   teaser?: string;
-  categoryId: string;
+  categoryIds: string[];
   previousStep?: string | string[] | null;
   mayBeRelevant?: string[];
   fetchedAt?: string;
+}
+
+export interface ApiTreeServiceNode {
+  type: 'service';
+  service: ApiGraphService;
+}
+
+export interface ApiTreeGroupNode {
+  type: 'group';
+  key: string;
+  name: string;
+  description?: string | null;
+  children: ApiTreeNode[];
+}
+
+export type ApiTreeNode = ApiTreeGroupNode | ApiTreeServiceNode;
+
+export interface ApiTreeCategory extends ApiCategory {
+  children: ApiTreeNode[];
+}
+
+export interface ApiTreeSituation extends ApiSituation {
+  categories: ApiTreeCategory[];
 }
 
 export interface ApiGraphResponse {
   lang: CatalogLang;
   isAiTranslated: boolean;
   translationMissing?: boolean;
-  situations: ApiSituation[];
-  categories: ApiCategory[];
-  services: ApiGraphService[];
+  tree: ApiTreeSituation[];
 }
 
 export interface ApiServiceDetails extends ApiGraphService {
