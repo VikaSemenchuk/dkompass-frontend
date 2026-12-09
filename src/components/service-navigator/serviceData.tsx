@@ -21,6 +21,7 @@ import type {
   ApiServiceDetail,
   ApiServiceDetails,
 } from '../../api/catalogApi';
+import i18n from '../../i18n';
 
 export type ServiceStatus =
   | 'completed'
@@ -98,10 +99,20 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'category.haushalt-weitere': Home,
 };
 
+type GroupTextKey =
+  | 'map.groups.finanzen.title'
+  | 'map.groups.finanzen.description'
+  | 'map.groups.immobilien.title'
+  | 'map.groups.immobilien.description'
+  | 'map.groups.abfall.title'
+  | 'map.groups.abfall.description'
+  | 'map.groups.eu.title'
+  | 'map.groups.eu.description';
+
 interface ServiceGroupConfig {
   id: string;
-  title: string;
-  description: string;
+  titleKey: GroupTextKey;
+  descriptionKey: GroupTextKey;
   icon: LucideIcon;
   serviceIds: readonly string[];
 }
@@ -109,8 +120,8 @@ interface ServiceGroupConfig {
 const HAUSHALT_SERVICE_GROUPS: readonly ServiceGroupConfig[] = [
   {
     id: 'group.haushalt.finanzen',
-    title: 'Finanzen & Zuschüsse',
-    description: 'Einmalige Leistungen, Pflegezuschüsse und steuerliche Wohnförderung.',
+    titleKey: 'map.groups.finanzen.title',
+    descriptionKey: 'map.groups.finanzen.description',
     icon: Wallet,
     serviceIds: [
       'B100019.LB.102713899',
@@ -121,8 +132,8 @@ const HAUSHALT_SERVICE_GROUPS: readonly ServiceGroupConfig[] = [
   },
   {
     id: 'group.haushalt.immobilien',
-    title: 'Haushalt & Immobilien',
-    description: 'Haushaltshilfe auf Minijob-Basis, Grundsteuer und Grubenbild.',
+    titleKey: 'map.groups.immobilien.title',
+    descriptionKey: 'map.groups.immobilien.description',
     icon: House,
     serviceIds: [
       'B100019.LB.644070',
@@ -132,15 +143,15 @@ const HAUSHALT_SERVICE_GROUPS: readonly ServiceGroupConfig[] = [
   },
   {
     id: 'group.haushalt.abfall',
-    title: 'Abfall & Entsorgung',
-    description: 'Verpackungsabfälle abgeben und Abfallberatung anfragen.',
+    titleKey: 'map.groups.abfall.title',
+    descriptionKey: 'map.groups.abfall.description',
     icon: Trash2,
     serviceIds: ['L100039.LB.314196503', 'L100039.LB.8964020'],
   },
   {
     id: 'group.haushalt.eu',
-    title: 'EU & Verbraucherrechte',
-    description: 'Umzug in EU-Staaten, Gleichbehandlungsstelle und Geoblocking.',
+    titleKey: 'map.groups.eu.title',
+    descriptionKey: 'map.groups.eu.description',
     icon: Globe,
     serviceIds: [
       'B100019.LB.102837924',
@@ -261,13 +272,13 @@ export function mergeServiceDetails(
   const documents = docsDetail ? extractListItemsFromHtml(docsDetail.text) : [];
 
   const extraSections: ServiceExtraSection[] = [];
-  for (const code of ['09', '98', '97']) {
+  for (const code of ['09', '98', '97'] as const) {
     const detail = visibleDetails.find((d) => d.code === code);
     if (!detail) continue;
     const content = extractDetailText(detail);
     if (content) {
       extraSections.push({
-        title: detail.title || detail.xZufiCategory || 'Details',
+        title: i18n.t(`map.details.sections.${code}`),
         content,
       });
     }
@@ -278,7 +289,7 @@ export function mergeServiceDetails(
       Boolean(link?.uri && /^https?:\/\//i.test(link.uri)),
     )
     .map((link) => ({
-      title: link.title || 'Online-Dienst öffnen',
+      title: link.title || i18n.t('map.details.openOnlineService'),
       uri: link.uri,
     }));
 
@@ -357,13 +368,13 @@ export function buildServiceCategoriesFromGraph(
             (group) => ({
               id: group.id,
               kind: 'group',
-              title: group.title,
-              description: group.description,
-              details: group.description,
+              title: i18n.t(group.titleKey),
+              description: i18n.t(group.descriptionKey),
+              details: i18n.t(group.descriptionKey),
               icon: group.icon,
               status: 'in_progress',
               parentId: category.key,
-              shortTitle: group.title,
+              shortTitle: i18n.t(group.titleKey),
             }),
           );
 
@@ -399,8 +410,11 @@ export function buildServiceCategoriesFromGraph(
       title: situation.name,
       subtitle:
         subcategories.length > 0
-          ? `${subcategories.length} Bereiche · ${totalServiceCount} Dienste`
-          : 'Lebenslage',
+          ? i18n.t('map.navigator.subtitle', {
+              areas: subcategories.length,
+              services: totalServiceCount,
+            })
+          : i18n.t('map.navigator.situationFallback'),
       description: situation.description ?? '',
       icon: meta.icon,
       accent: meta.accent,

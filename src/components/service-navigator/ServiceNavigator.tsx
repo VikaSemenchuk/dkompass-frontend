@@ -6,17 +6,21 @@ import {
   Check,
   ChevronRight,
   Info,
+  Languages,
   MapPin,
   MousePointerClick,
   RotateCcw,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import i18n from '../../i18n';
 import {
   fetchCatalogGraph,
   fetchServiceDetails,
   type ApiServiceDetails,
+  type CatalogLang,
 } from '../../api/catalogApi';
 import {
   fetchUserProgress,
@@ -26,6 +30,8 @@ import {
 import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
+import { UserMenu } from '../auth/UserMenu';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 import { BrandMark, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
@@ -51,10 +57,14 @@ export interface ServiceNavigatorProps {
 }
 
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
+  const { t } = useTranslation();
+  // useTranslation re-renders this component when the language changes.
+  const lang = i18n.language as CatalogLang;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [isLoadingGraph, setIsLoadingGraph] = useState(true);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [graphReloadKey, setGraphReloadKey] = useState(0);
+  const [graphNotice, setGraphNotice] = useState<'ai' | 'missing' | null>(null);
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
@@ -92,10 +102,13 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       },
     );
 
-    Promise.all([fetchCatalogGraph('de', controller.signal), progressPromise])
+    Promise.all([fetchCatalogGraph(lang, controller.signal), progressPromise])
       .then(([graph, progress]) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
         setCategories(nextCategories);
+        setGraphNotice(
+          graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
+        );
 
         if (progress) {
           setCompletedStepIds(new Set(progress.completedSteps));
@@ -129,7 +142,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         const message =
           error instanceof Error
             ? error.message
-            : 'Die Dienste konnten nicht geladen werden.';
+            : i18n.t('map.errors.servicesLoadFailed');
         setGraphError(message);
       })
       .finally(() => {
@@ -139,7 +152,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey]);
+  }, [graphReloadKey, lang]);
 
   const totalServiceCount = useMemo(
     () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
@@ -196,22 +209,26 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     : null;
   const selectedServiceMongoId =
     selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
+ 
+  const detailsCacheKey = selectedServiceMongoId
+    ? `${lang}:${selectedServiceMongoId}`
+    : null;
 
   useEffect(() => {
-    if (!selectedServiceMongoId || detailsByMongoId[selectedServiceMongoId]) {
+    if (!selectedServiceMongoId || !detailsCacheKey || detailsByMongoId[detailsCacheKey]) {
       return;
     }
 
     const controller = new AbortController();
 
-    fetchServiceDetails(selectedServiceMongoId, 'de', controller.signal)
+    fetchServiceDetails(selectedServiceMongoId, lang, controller.signal)
       .then((details) => {
         setDetailsErrorState((current) =>
           current?.mongoId === selectedServiceMongoId ? null : current,
         );
         setDetailsByMongoId((current) => ({
           ...current,
-          [selectedServiceMongoId]: details,
+          [detailsCacheKey]: details,
         }));
       })
       .catch((error: unknown) => {
@@ -219,20 +236,20 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         const message =
           error instanceof Error
             ? error.message
-            : 'Details konnten nicht geladen werden.';
+            : i18n.t('map.errors.detailsLoadFailed');
         setDetailsErrorState({ mongoId: selectedServiceMongoId, message });
       });
 
     return () => controller.abort();
-  }, [selectedServiceMongoId, detailsByMongoId, detailsRetryKey]);
+  }, [selectedServiceMongoId, detailsCacheKey, lang, detailsByMongoId, detailsRetryKey]);
 
   const detailsError =
     selectedServiceMongoId && detailsErrorState?.mongoId === selectedServiceMongoId
       ? detailsErrorState.message
       : null;
   const isLoadingDetails = Boolean(
-    selectedServiceMongoId &&
-      !detailsByMongoId[selectedServiceMongoId] &&
+    detailsCacheKey &&
+      !detailsByMongoId[detailsCacheKey] &&
       !detailsError,
   );
 
@@ -241,9 +258,9 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     if (selectedNode.kind !== 'service' || !selectedNode.mongoId) {
       return selectedNode;
     }
-    const cached = detailsByMongoId[selectedNode.mongoId];
+    const cached = detailsByMongoId[`${lang}:${selectedNode.mongoId}`];
     return cached ? mergeServiceDetails(selectedNode, cached) : selectedNode;
-  }, [selectedNode, detailsByMongoId]);
+  }, [selectedNode, detailsByMongoId, lang]);
 
   // Presentation-only tally for the status legend of the open pathway.
   const pathwayStatusCounts = useMemo(() => {
@@ -378,7 +395,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         return next;
       });
       setProgressSaveError(
-        'Fortschritt konnte nicht gespeichert werden. Bitte erneut versuchen.',
+        i18n.t('map.errors.progressSaveFailed'),
       );
     });
   };
@@ -421,7 +438,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         <div className="flex h-14 w-full items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:h-16 lg:px-8">
           <Link
             to="/"
-            aria-label="dkompass home"
+            aria-label={t('map.navigator.home')}
             className="group flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
             <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
@@ -431,14 +448,17 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               </span>
               <span className="hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block" aria-hidden="true" />
               <span className="hidden text-xs font-medium leading-none text-foreground/60 sm:inline">
-                Service map
+                {t('map.navigator.serviceMap')}
               </span>
             </span>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             <span
-              aria-label={`${overallCompleted} of ${totalServiceCount} steps completed`}
+              aria-label={t('map.navigator.stepsCompletedAria', {
+                completed: overallCompleted,
+                total: totalServiceCount,
+              })}
               className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
             >
               <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
@@ -455,12 +475,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               <span className="font-semibold tabular-nums text-emerald-ink">
                 {overallCompleted}/{totalServiceCount}
               </span>
-              <span>steps done</span>
+              <span>{t('map.navigator.stepsDone')}</span>
             </span>
             <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
               <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
-              <span className="max-w-[78px] truncate sm:max-w-none">{profile.city}</span>
+              <span className="max-w-19.5 truncate sm:max-w-none">{profile.city}</span>
             </span>
+            {/* Static initials, replaced by <UserMenu /> (login / logout and user icon).
+            Later the icon becomes the initials from the user profile.
             <span
               role="img"
               aria-label="Your profile"
@@ -468,9 +490,22 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             >
               JD
             </span>
+            */}
+            <LanguageSwitcher />
+            <UserMenu />
           </div>
         </div>
       </header>
+
+      {graphNotice && (
+        <p
+          role="status"
+          className="pointer-events-none fixed right-3 top-[3.75rem] z-30 flex max-w-[16rem] items-start gap-2 rounded-2xl border border-teal-ink/15 bg-acid-yellow/50 px-3 py-2 text-xs font-medium leading-snug text-emerald-ink shadow-[0_4px_16px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] backdrop-blur-sm sm:max-w-xs md:right-6 md:top-[4.5rem]"
+        >
+          <Languages size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-ink" />
+          <span>{graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}</span>
+        </p>
+      )}
 
       {progressSaveError && (
         <div
@@ -485,7 +520,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             <button
               type="button"
               onClick={() => setProgressSaveError(null)}
-              aria-label="Fehlermeldung schließen"
+              aria-label={t('map.navigator.closeError')}
               className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
             >
               <X size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
@@ -502,13 +537,13 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         >
           <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:p-8">
             <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/75">
-              Loading roadmap
+              {t('map.navigator.loadingLabel')}
             </p>
             <h1 className="mt-1.5 text-2xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink sm:text-3xl">
-              Dienste werden geladen…
+              {t('map.navigator.loadingTitle')}
             </h1>
             <p className="mt-2 text-sm font-normal text-foreground/70">
-              Wir holen die aktuellen Lebenslagen und Behördenschritte aus der Datenbank.
+              {t('map.navigator.loadingText')}
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               {[0, 1, 2].map((item) => (
@@ -528,10 +563,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:p-8">
             <span className="inline-flex items-center gap-2 rounded-full border border-teal-ink/15 bg-amber-soft/50 px-3 py-1 text-xs font-semibold text-emerald-ink">
               <AlertTriangle size={14} {...ICON_STROKE} aria-hidden="true" />
-              Verbindungsfehler
+              {t('map.navigator.connectionError')}
             </span>
             <h1 className="mt-4 text-2xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink">
-              Dienstekarte konnte nicht geladen werden
+              {t('map.navigator.mapLoadError')}
             </h1>
             <p className="mt-2 text-sm font-normal leading-relaxed text-foreground/75">
               {graphError}
@@ -546,7 +581,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-teal-ink/20 bg-background/30 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background/45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
             >
               <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-              Erneut versuchen
+              {t('map.navigator.retry')}
             </button>
           </div>
         </section>
@@ -561,12 +596,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     <span>{selectedCategory?.title}</span>
                     <ChevronRight size={14} {...ICON_STROKE} aria-hidden="true" className="text-foreground/35" />
                     <span className="tabular-nums text-teal-ink">
-                      {selectedSubcategory.serviceCount} Dienste
+                      {t('map.navigator.servicesCount', { value: selectedSubcategory.serviceCount })}
                     </span>
                   </p>
                   <h1
                     id="desktop-pathway-heading"
-                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-[-0.025em] text-emerald-ink [text-wrap:balance]"
+                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance"
                   >
                     {selectedSubcategory.title}
                   </h1>
@@ -615,7 +650,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 
                     <p className="mt-3 flex items-center gap-2 text-xs font-medium text-foreground/55">
                       <MousePointerClick size={14} {...ICON_STROKE} aria-hidden="true" className="text-teal-ink/70" />
-                      Select a step to see required documents and online services.
+                    {t('map.navigator.selectStepHint')}
                     </p>
                   </div>
                 ) : selectedCategory ? (
@@ -651,9 +686,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 
       {/* ───────────── Mobile: compact tree-first ───────────── */}
       <div className="px-4 pb-8 md:hidden">
-        <h1 className="sr-only">Service map — {profile.city}</h1>
+        <h1 className="sr-only">
+          {t('map.navigator.srMapTitle', { city: profile.city })}
+        </h1>
 
-        <section className="pt-3" aria-label="Explore by category">
+        <section className="pt-3" aria-label={t('map.navigator.exploreByCategory')}>
           <ul className="grid grid-cols-5 gap-1.5">
             {categories.map((category, index) => {
               const Icon = category.icon;
@@ -680,7 +717,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     </span>
                     <span
                       lang="de"
-                      className={`w-full hyphens-auto break-words text-[10.5px] leading-tight ${
+                      className={`w-full hyphens-auto wrap-break-word text-[10.5px] leading-tight ${
                         active
                           ? 'font-semibold text-emerald-ink'
                           : hasServices
@@ -691,8 +728,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                       {category.title}
                     </span>
                     <span className="sr-only">
-                      Category {index + 1} of {categories.length}
-                      {hasServices ? '' : ', coming soon'}
+                      {t('map.navigator.categoryPosition', {
+                        index: index + 1,
+                        total: categories.length,
+                      })}
+                      {hasServices ? '' : t('map.navigator.comingSoonSr')}
                     </span>
                   </button>
                 </li>
@@ -711,9 +751,9 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             >
               {selectedCategory.subcategories.length > 0 ? (
                 <>
-                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
                     <ul
-                      aria-label={`${selectedCategory.title} Bereiche`}
+                      aria-label={t('map.navigator.areasAria', { title: selectedCategory.title })}
                       className="flex w-max snap-x snap-proximity items-center gap-2"
                     >
                       {selectedCategory.subcategories.map((subcategory) => {
@@ -794,8 +834,8 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                             aria-controls="mobile-path-info"
                             aria-label={
                               isMobileInfoOpen
-                                ? 'Hide category and pathway description'
-                                : 'Show category and pathway description'
+                                ? t('map.navigator.hideInfo')
+                                : t('map.navigator.showInfo')
                             }
                             className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
                               isMobileInfoOpen
@@ -865,7 +905,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         />
 
                         <p className="mt-2.5 text-xs font-medium text-foreground/60">
-                          Tap a step to see required documents and details.
+                          {t('map.navigator.tapStepHint')}
                         </p>
                       </motion.div>
                     )}
@@ -903,15 +943,17 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 }
 
 function EmptyCategory({ title, className = '' }: { title: string; className?: string }) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={`rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] ${className}`}
     >
       <p className="text-xs font-semibold tracking-[0.04em] text-teal-ink/80">
-        Coming soon
+        {t('map.navigator.emptyTitle')}
       </p>
       <p className="mt-1.5 text-[15px] font-normal leading-relaxed text-foreground/75">
-        Für „{title}“ sind derzeit noch keine Dienste hinterlegt.
+        {t('map.navigator.emptyText', { title })}
       </p>
     </div>
   );

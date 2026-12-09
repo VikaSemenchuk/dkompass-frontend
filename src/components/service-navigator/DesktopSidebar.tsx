@@ -8,6 +8,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ServiceCategory, ServiceNode } from './serviceData';
 
 const COLLAPSED_WIDTH = 72;
@@ -301,6 +302,7 @@ export function DesktopSidebar({
   getCategoryCompleteCount,
   getSubcategoryCompleteCount,
 }: DesktopSidebarProps) {
+  const { t } = useTranslation();
   const prefersReducedMotion = useReducedMotion();
   const expandedWidth = useExpandedSidebarWidth();
   const asideRef = useRef<HTMLElement>(null);
@@ -364,8 +366,8 @@ export function DesktopSidebar({
         type="button"
         onClick={handleToggle}
         aria-expanded={isExpanded}
-        aria-label={isExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
-        title={isExpanded ? 'Seitenleiste einklappen' : 'Seitenleiste ausklappen'}
+        aria-label={isExpanded ? t('map.sidebar.collapse') : t('map.sidebar.expand')}
+        title={isExpanded ? t('map.sidebar.collapse') : t('map.sidebar.expand')}
         className="absolute -right-3.5 top-5 z-30 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] transition-all duration-150 hover:border-teal-ink/35 hover:bg-background-soft hover:text-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
       >
         {isExpanded ? (
@@ -411,10 +413,10 @@ export function DesktopSidebar({
             }`}
           >
             <h2 className="truncate whitespace-nowrap text-[15px] font-bold leading-tight tracking-[-0.015em] text-emerald-ink">
-              Lebenslagen
+              {t('map.sidebar.heading')}
             </h2>
             <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-foreground/60">
-              <span>Service roadmap</span>
+              <span>{t('map.sidebar.subheading')}</span>
               <span aria-hidden="true" className="text-foreground/30">
                 ·
               </span>
@@ -429,7 +431,7 @@ export function DesktopSidebar({
 
         {/* ───────────── Categories & Subcategories ───────────── */}
         <nav
-          aria-label="Service categories"
+          aria-label={t('map.sidebar.categoriesAria')}
           onScroll={() => setHoveredTooltip(null)}
           className="scrollbar-ink flex-1 overflow-y-auto overflow-x-hidden px-3 py-3"
         >
@@ -443,7 +445,7 @@ export function DesktopSidebar({
             transition={textTransition}
             className="overflow-hidden whitespace-nowrap px-2.5 text-[11px] font-semibold tracking-[0.03em] text-foreground/45"
           >
-            Kategorien
+            {t('map.sidebar.categories')}
           </motion.p>
 
           <ul className="flex flex-col gap-1">
@@ -454,7 +456,7 @@ export function DesktopSidebar({
               const completed = getCategoryCompleteCount(category.id);
               const tooltipLabel = hasServices
                 ? category.title
-                : `${category.title} · Coming soon`;
+                : t('map.sidebar.comingSoonTooltip', { title: category.title });
 
               return (
                 <li key={category.id}>
@@ -528,13 +530,17 @@ export function DesktopSidebar({
                         </span>
                       ) : (
                         <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-foreground/40">
-                          Bald
+                          {t('map.sidebar.soon')}
                         </span>
                       )}
                     </motion.span>
 
                     <span className="sr-only">
-                      {category.title} — Category {index + 1} of {categories.length}
+                      {t('map.sidebar.categoryPosition', {
+                        title: category.title,
+                        index: index + 1,
+                        total: categories.length,
+                      })}
                     </span>
                   </button>
 
@@ -612,7 +618,7 @@ export function DesktopSidebar({
         <div className="flex shrink-0 items-center gap-3 px-[15px] py-3.5">
           <div
             role="progressbar"
-            aria-label="Overall progress"
+            aria-label={t('map.sidebar.overallProgress')}
             aria-valuemin={0}
             aria-valuemax={totalServiceCount}
             aria-valuenow={overallCompleted}
@@ -683,7 +689,7 @@ export function DesktopSidebar({
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="whitespace-nowrap font-semibold text-foreground/75">
-                Gesamtfortschritt
+                {t('map.sidebar.overallProgress')}
               </span>
               <span className="whitespace-nowrap font-bold tabular-nums text-emerald-ink">
                 {overallCompleted}

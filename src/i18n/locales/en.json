@@ -1,0 +1,183 @@
+{
+  "common": {
+    "languageSwitcher": "Select language"
+  },
+  "auth": {
+    "nav": {
+      "login": "Log in",
+      "register": "Sign up",
+      "logout": "Log out",
+      "profile": "Your profile"
+    },
+    "fields": {
+      "email": "Email address",
+      "password": "Password",
+      "passwordRepeat": "Repeat password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "register": {
+      "title": "Create account",
+      "submit": "Sign up",
+      "submitting": "Sending…",
+      "hasAccount": "Already have an account?",
+      "toLogin": "Go to log in"
+    },
+    "registerSent": {
+      "title": "Please check your inbox",
+      "text": "We have sent an email to {{email}}. Open the link in it to complete your registration. Check your spam folder too. If you already have an account, just log in.",
+      "resend": "Resend email",
+      "resending": "Sending…",
+      "resent": "The email has been sent again.",
+      "toLogin": "Go to log in"
+    },
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account yet?",
+      "toRegister": "Sign up now"
+    },
+    "verifyEmail": {
+      "title": "Confirm email address",
+      "verifying": "Confirming your email address…",
+      "missingToken": "The confirmation link is incomplete. Please open the link from the email again.",
+      "toRegister": "Go to sign up"
+    },
+    "validation": {
+      "emailRequired": "Please enter an email address.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Please enter a password.",
+      "passwordTooShort": "The password must be at least 8 characters long.",
+      "passwordTooLong": "The password must be at most 72 characters long.",
+      "passwordMismatch": "The passwords do not match."
+    },
+    "errors": {
+      "invalidCredentials": "Email address or password is incorrect.",
+      "emailNotVerified": "Please confirm your email address first.",
+      "tooManyRequests": "Too many attempts. Please try again later.",
+      "invalidRequest": "The request is invalid or the link has expired. Please try again.",
+      "network": "The server cannot be reached. Please check your internet connection.",
+      "sessionExpired": "Your session has expired. Please log in again.",
+      "unknown": "Something went wrong. Please try again later."
+    }
+  },
+  "map": {
+    "status": {
+      "completed": "Completed",
+      "inProgress": "In progress",
+      "attentionRequired": "Action needed",
+      "pending": "Up next"
+    },
+    "legend": {
+      "pathStatus": "Path status"
+    },
+    "tree": {
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "fit": "Fit",
+      "start": "Start",
+      "next": "Next",
+      "mobileMapLabel": "{{title}} – interactive service map",
+      "mapZoomControls": "Map zoom controls",
+      "resetZoom": "Reset zoom",
+      "mobileHint": "Pinch · drag to explore",
+      "desktopTreeLabel": "{{title}} service tree",
+      "treeZoomControls": "Tree zoom controls",
+      "zoomOutTitle": "Zoom out (Ctrl + scroll)",
+      "zoomInTitle": "Zoom in (Ctrl + scroll)",
+      "resetZoomFrom": "Reset zoom from {{percent}}% to 100%",
+      "resetZoomTitle": "Reset to 100%",
+      "fitAria": "Fit entire tree to screen",
+      "fitTitle": "Fit tree to view",
+      "expandGroup": "Expand {{title}}. {{completed}} of {{total}} complete",
+      "collapseGroup": "Collapse {{title}}. {{completed}} of {{total}} complete",
+      "viewService": "View {{title}}. Status: {{status}}"
+    },
+    "details": {
+      "title": "Service details",
+      "close": "Close service details",
+      "restoreWindow": "Restore window size",
+      "expandWindow": "Expand window size",
+      "loading": "Loading details & documents…",
+      "loadError": "Full details could not be loaded.",
+      "retry": "Reload",
+      "documents": "Required documents",
+      "questions": "Typical questions",
+      "dataAsOf": "Data as of: {{date}}",
+      "markNotCompleted": "Mark as not completed",
+      "markCompleted": "Mark as completed",
+      "resizeWindow": "Resize service details window",
+      "sections": {
+        "09": "Requirements",
+        "98": "Costs & fees",
+        "97": "Deadlines"
+      },
+      "openOnlineService": "Open online service"
+    },
+    "sidebar": {
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "heading": "Life situations",
+      "subheading": "Service roadmap",
+      "categoriesAria": "Service categories",
+      "categories": "Categories",
+      "comingSoonTooltip": "{{title}} · Coming soon",
+      "soon": "Soon",
+      "categoryPosition": "{{title}} — Category {{index}} of {{total}}",
+      "overallProgress": "Overall progress"
+    },
+    "navigator": {
+      "home": "dkompass home",
+      "serviceMap": "Service map",
+      "stepsCompletedAria": "{{completed}} of {{total}} steps completed",
+      "stepsDone": "steps done",
+      "closeError": "Close error message",
+      "loadingLabel": "Loading roadmap",
+      "loadingTitle": "Loading services…",
+      "loadingText": "We are fetching the current life situations and official steps from the database.",
+      "connectionError": "Connection error",
+      "mapLoadError": "The service map could not be loaded",
+      "retry": "Try again",
+      "servicesCount": "{{value}} services",
+      "selectStepHint": "Select a step to see required documents and online services.",
+      "tapStepHint": "Tap a step to see required documents and details.",
+      "srMapTitle": "Service map — {{city}}",
+      "exploreByCategory": "Explore by category",
+      "categoryPosition": "Category {{index}} of {{total}}",
+      "comingSoonSr": ", coming soon",
+      "areasAria": "{{title}} areas",
+      "hideInfo": "Hide category and pathway description",
+      "showInfo": "Show category and pathway description",
+      "emptyTitle": "Coming soon",
+      "emptyText": "No services are available for “{{title}}” yet.",
+      "subtitle": "{{areas}} areas · {{services}} services",
+      "situationFallback": "Life situation"
+    },
+    "errors": {
+      "servicesLoadFailed": "The services could not be loaded.",
+      "detailsLoadFailed": "Details could not be loaded.",
+      "progressSaveFailed": "Progress could not be saved. Please try again."
+    },
+    "groups": {
+      "finanzen": {
+        "title": "Finances & subsidies",
+        "description": "One-time benefits, care allowances and tax-based housing support."
+      },
+      "immobilien": {
+        "title": "Household & property",
+        "description": "Household help on a mini-job basis, property tax and mine survey map."
+      },
+      "abfall": {
+        "title": "Waste & disposal",
+        "description": "Hand in packaging waste and request waste advice."
+      },
+      "eu": {
+        "title": "EU & consumer rights",
+        "description": "Moving within EU countries, equal treatment body and geo-blocking."
+      }
+    },
+    "aiNotice": "AI translation – may contain errors. The official sources are authoritative.",
+    "translationMissing": "No translation is available for this language yet. German is shown."
+  }
+}

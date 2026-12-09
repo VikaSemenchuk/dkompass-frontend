@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslation } from 'react-i18next';
 import type { ServiceStatus } from './serviceData';
 import { SERVICE_STATUS_STYLES } from './servicePresentation';
 
@@ -67,8 +68,10 @@ export function StatusLegend({
   counts: Readonly<Record<ServiceStatus, number>>;
   className?: string;
 }) {
+  const { t } = useTranslation();
+
   return (
-    <ul aria-label="Path status" className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <ul aria-label={t('map.legend.pathStatus')} className={`flex flex-wrap items-center gap-2 ${className}`}>
       {LEGEND_ORDER.map((status) => {
         const style = SERVICE_STATUS_STYLES[status];
         const markerClass =
@@ -87,7 +90,7 @@ export function StatusLegend({
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${markerClass}`}
             />
-            <span>{style.label}</span>
+            <span>{t(style.labelKey)}</span>
             <span className="font-semibold tabular-nums text-emerald-ink">
               {counts[status]}
             </span>
