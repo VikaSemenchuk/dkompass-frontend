@@ -693,7 +693,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
             {isAuthenticated ? (
               <Link
-                to="/progress"
+                to="/dashboard"
                 aria-label={t('map.navigator.stepsCompletedAria', {
                   completed: overallCompleted,
                   total: totalServiceCount,
@@ -725,7 +725,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             )}
             {isAuthenticated ? (
               <Link
-                to="/progress"
+                to="/dashboard"
                 className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink lg:inline-flex"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">

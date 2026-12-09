@@ -10,7 +10,7 @@ export function UserMenu() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { isAuthenticated, logout } = useAuth();
-  const isProgressPage = pathname === '/progress';
+  const isDashboardPage = pathname === '/dashboard';
 
   if (!isAuthenticated) {
     return (
@@ -33,14 +33,14 @@ export function UserMenu() {
         <span className="hidden sm:inline">{t('auth.nav.logout')}</span>
       </button>
 
-      {/* Link to personal progress dashboard */}
+      {/* Link to personal dashboard */}
       <Link
-        to="/progress"
+        to="/dashboard"
         aria-label={t('progress.header.title')}
         title={t('progress.header.title')}
-        aria-current={isProgressPage ? 'page' : undefined}
+        aria-current={isDashboardPage ? 'page' : undefined}
         className={`flex h-8 w-8 items-center justify-center rounded-full border border-teal-ink/15 bg-peach/35 text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-all duration-150 hover:border-teal-ink/35 hover:bg-peach/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:h-9 sm:w-9 ${
-          isProgressPage
+          isDashboardPage
             ? 'ring-2 ring-teal-ink/40 ring-offset-1 ring-offset-background-soft'
             : ''
         }`}

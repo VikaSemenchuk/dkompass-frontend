@@ -186,7 +186,7 @@ function pickDefaultCategoryId(
   return categories[0]?.id ?? null;
 }
 
-export function Progress() {
+export function Dashboard() {
   const { t } = useTranslation();
   const { token, isAuthenticated, logout } = useAuth();
   const isMobile = useIsMobile();
@@ -1520,4 +1520,4 @@ export function Progress() {
   );
 }
 
-export default Progress;
+export default Dashboard;
