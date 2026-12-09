@@ -107,6 +107,10 @@
       "dataAsOf": "Datenstand: {{date}}",
       "markNotCompleted": "Als nicht erledigt markieren",
       "markCompleted": "Als erledigt markieren",
+      "startWorking": "In Bearbeitung nehmen",
+      "removeFromInProgress": "Aus Bearbeitung entfernen",
+      "moveToInProgress": "Zurück in Bearbeitung",
+      "loginToSaveProgress": "Anmelden, um Fortschritt zu speichern",
       "resizeWindow": "Fenstergröße ändern",
       "sections": {
         "09": "Voraussetzungen",
@@ -179,5 +183,92 @@
     },
     "aiNotice": "Übersetzung durch KI – kann Fehler enthalten. Maßgeblich sind die offiziellen Quellen.",
     "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt."
+  },
+  "progress": {
+    "header": {
+      "title": "Mein Bereich"
+    },
+    "guest": {
+      "badge": "Persönliche Übersicht",
+      "title": "Behalten Sie Ihre Behördengänge im Blick",
+      "description": "Melden Sie sich an, um Dienste in Bearbeitung zu markieren, erledigte Schritte zu speichern und Ihren Fortschritt über alle Lebenslagen zu verfolgen.",
+      "loginCta": "Jetzt anmelden",
+      "exploreMapCta": "Dienstekarte ansehen"
+    },
+    "loading": {
+      "label": "Fortschritt wird geladen",
+      "title": "Ihre Übersicht wird vorbereitet…"
+    },
+    "errors": {
+      "loadFailed": "Der Fortschritt konnte nicht geladen werden.",
+      "loadFailedTitle": "Fortschritt konnte nicht geladen werden"
+    },
+    "hero": {
+      "eyebrow": "Persönliches Dashboard",
+      "title": "Ihr Fortschritt im Überblick",
+      "description": "Hier sehen Sie alle Dienste, die Sie aktuell bearbeiten oder bereits abgeschlossen haben – gebündelt über alle Lebenslagen."
+    },
+    "categories": {
+      "aria": "Fortschritt nach Lebenslagen",
+      "heading": "Fortschritt nach Lebenslagen",
+      "inProgressBadge": "{{count}} in Bearbeitung",
+      "completedLabel": "{{completed}} von {{total}} erledigt"
+    },
+    "filters": {
+      "aria": "Nach Status filtern",
+      "all": "Alle",
+      "allCategories": "Alle Lebenslagen",
+      "filteredBy": "Gefiltert nach: {{category}}",
+      "resetFilters": "Filter zurücksetzen"
+    },
+    "sections": {
+      "inProgress": "In Bearbeitung",
+      "completed": "Abgeschlossen"
+    },
+    "card": {
+      "updatedAt": "Aktualisiert am {{date}}"
+    },
+    "actions": {
+      "remove": "Entfernen",
+      "removeAria": "„{{title}}“ aus Bearbeitung entfernen",
+      "reset": "Zurücksetzen",
+      "resetAria": "Status für „{{title}}“ zurücksetzen",
+      "openOnMap": "Auf Karte",
+      "openOnMapAria": "„{{title}}“ auf der Dienstekarte öffnen"
+    },
+    "empty": {
+      "title": "Noch keine Schritte gestartet",
+      "description": "Öffnen Sie die Dienstekarte und nehmen Sie einen ersten Schritt in Bearbeitung oder markieren Sie ihn als erledigt.",
+      "filteredTitle": "Keine Einträge für diesen Filter",
+      "filteredDescription": "Für die aktuelle Auswahl gibt es noch keine Dienste in Bearbeitung oder abgeschlossene Schritte.",
+      "subcategoryTitle": "Noch keine Schritte in „{{title}}“",
+      "subcategoryDescription": "Wählen Sie links einen anderen Bereich aus oder starten Sie einen Dienst auf der Dienstekarte.",
+      "openMap": "Dienstekarte öffnen"
+    },
+    "tree": {
+      "heading": "Dein Fortschrittspfad",
+      "activeCount": "{{active}} von {{total}} aktiv oder erledigt",
+      "emptyTitle": "Noch keine Schritte in diesem Bereich",
+      "emptyDescription": "Öffnen Sie die Dienstekarte und nehmen Sie einen Schritt in Bearbeitung oder schließen Sie ihn ab, damit hier Ihr persönlicher Pfad erscheint.",
+      "selectHint": "Klicken Sie auf eine Karte oder einen Knoten im Baum, um sie hervorzuheben."
+    },
+    "mobile": {
+      "cardsTab": "Karten",
+      "treeTab": "Baum"
+    },
+    "cabinet": {
+      "title": "Mein Bereich",
+      "allServicesSubtitle": "Alle aktiven & erledigten",
+      "servicesTab": "Meine Dienste",
+      "checklistsTab": "Meine Checklisten",
+      "checklistsSoonTitle": "Checklisten kommen bald",
+      "checklistsSoonDescription": "Hier können Sie bald Dokumente und eigene Aufgaben pro Dienst abhaken.",
+      "selectServiceHint": "Wählen Sie links einen Dienst oder einen Knoten im Baum aus, um alle Details zu sehen."
+    },
+    "details": {
+      "close": "Details schließen",
+      "backToList": "Zurück zur Übersicht",
+      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)"
+    }
   }
 }

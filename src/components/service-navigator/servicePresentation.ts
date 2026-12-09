@@ -88,10 +88,12 @@ export const ICON_SIZE = { sm: 16, md: 20, lg: 24 } as const;
 export function getServiceStatus(
   service: ServiceNode,
   completedStepIds: ReadonlySet<string>,
+  inProgressStepIds?: ReadonlySet<string>,
 ): ServiceStatus {
-  if (completedStepIds.has(service.id)) return 'completed';
-  if (service.previousStepId && completedStepIds.has(service.previousStepId)) {
-    return 'in_progress';
+  if (service.kind === 'service') {
+    if (completedStepIds.has(service.id)) return 'completed';
+    if (inProgressStepIds?.has(service.id)) return 'in_progress';
+    return 'pending';
   }
   return service.status;
 }
@@ -100,13 +102,26 @@ export function getServiceEdgeStatus(
   parent: ServiceNode,
   child: ServiceNode,
   completedStepIds: ReadonlySet<string>,
+  inProgressStepIds?: ReadonlySet<string>,
 ): ServiceStatus {
-  const parentStatus = getServiceStatus(parent, completedStepIds);
-  const childStatus = getServiceStatus(child, completedStepIds);
+  const parentStatus = getServiceStatus(
+    parent,
+    completedStepIds,
+    inProgressStepIds,
+  );
+  const childStatus = getServiceStatus(
+    child,
+    completedStepIds,
+    inProgressStepIds,
+  );
 
-  if (parentStatus === 'completed' || childStatus === 'completed') return 'completed';
-  if (parentStatus === 'pending' && childStatus === 'pending') return 'pending';
-  return 'in_progress';
+  if (parentStatus === 'completed' || childStatus === 'completed') {
+    return 'completed';
+  }
+  if (parentStatus === 'in_progress' || childStatus === 'in_progress') {
+    return 'in_progress';
+  }
+  return 'pending';
 }
 
 export function getServiceDocuments(

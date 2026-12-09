@@ -12,9 +12,9 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import i18n from '../../i18n';
 import {
   fetchCatalogGraph,
@@ -24,9 +24,12 @@ import {
 } from '../../api/catalogApi';
 import {
   fetchUserProgress,
+  ProgressApiError,
   saveNavigationSelection,
-  setStepCompleted,
+  setStepStatus,
+  type UserStepStatus,
 } from '../../api/progressApi';
+import { useAuth } from '../../auth/useAuth';
 import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
@@ -56,8 +59,52 @@ export interface ServiceNavigatorProps {
   className?: string;
 }
 
+const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
+
+function isWideDesktop(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia('(min-width: 1280px)').matches
+  );
+}
+
+function findServiceLocation(
+  categories: readonly ServiceCategory[],
+  serviceId: string,
+) {
+  for (const category of categories) {
+    for (const subcategory of category.subcategories) {
+      const matchedNode = subcategory.nodes.find(
+        (node) => node.kind === 'service' && node.id === serviceId,
+      );
+      if (!matchedNode) continue;
+
+      const groupIds = new Set(
+        subcategory.nodes
+          .filter((node) => node.kind === 'group')
+          .map((node) => node.id),
+      );
+      const targetGroupId =
+        matchedNode.parentId && groupIds.has(matchedNode.parentId)
+          ? matchedNode.parentId
+          : null;
+
+      return {
+        categoryId: category.id,
+        subcategoryId: subcategory.id,
+        groupId: targetGroupId,
+        nodeId: matchedNode.id,
+      };
+    }
+  }
+  return null;
+}
+
 export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
   const { t } = useTranslation();
+  const { token, isAuthenticated, logout } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const serviceParam = searchParams.get('service');
   // useTranslation re-renders this component when the language changes.
   const lang = i18n.language as CatalogLang;
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -70,9 +117,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
-  const [completedStepIds, setCompletedStepIds] = useState<ReadonlySet<string>>(
-    () => new Set(profile.completedSteps),
-  );
+  const [progressState, setProgressState] = useState<{
+    token: string;
+    completedStepIds: ReadonlySet<string>;
+    inProgressStepIds: ReadonlySet<string>;
+  } | null>(null);
 
   const [detailsByMongoId, setDetailsByMongoId] = useState<
     Record<string, ApiServiceDetails>
@@ -90,52 +139,135 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
 
+  const categoriesRef = useRef<ServiceCategory[]>([]);
+  const tokenRef = useRef<string | null>(token);
+  const logoutRef = useRef(logout);
+  const isMobileRef = useRef(isMobile);
+  const serviceParamRef = useRef(serviceParam);
+  const hasDeepLinkRef = useRef(Boolean(serviceParam));
+  const pendingSavedNavRef = useRef<{
+    token: string;
+    lastSituationKey: string | null;
+    lastCategoryKey: string | null;
+  } | null>(null);
+
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
+
+  useEffect(() => {
+    logoutRef.current = logout;
+  }, [logout]);
+
+  useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
+
+  useEffect(() => {
+    serviceParamRef.current = serviceParam;
+    if (serviceParam) {
+      hasDeepLinkRef.current = true;
+    }
+  }, [serviceParam]);
+
+  const completedStepIds = useMemo(
+    () =>
+      token && progressState?.token === token
+        ? progressState.completedStepIds
+        : EMPTY_STEP_SET,
+    [token, progressState],
+  );
+
+  const inProgressStepIds = useMemo(
+    () =>
+      token && progressState?.token === token
+        ? progressState.inProgressStepIds
+        : EMPTY_STEP_SET,
+    [token, progressState],
+  );
+
+  const applySelection = useCallback(
+    (
+      nextCategories: ServiceCategory[],
+      preferredSituationId: string | null,
+      preferredSubId: string | null,
+    ) => {
+      setSelectedCategoryId((currentCategoryId) => {
+        const targetSituationId = preferredSituationId ?? currentCategoryId;
+        const matchedCategory =
+          nextCategories.find((item) => item.id === targetSituationId) ??
+          nextCategories[0] ??
+          null;
+
+        setSelectedSubcategoryId((currentSubId) => {
+          const targetSubId = preferredSubId ?? currentSubId;
+          if (
+            matchedCategory &&
+            targetSubId &&
+            matchedCategory.subcategories.some((sub) => sub.id === targetSubId)
+          ) {
+            return targetSubId;
+          }
+          return matchedCategory?.subcategories[0]?.id ?? null;
+        });
+
+        return matchedCategory?.id ?? null;
+      });
+    },
+    [],
+  );
+
   useEffect(() => {
     const controller = new AbortController();
 
-    const progressPromise = fetchUserProgress(controller.signal).catch(
-      (error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          throw error;
-        }
-        return null;
-      },
-    );
-
-    Promise.all([fetchCatalogGraph(lang, controller.signal), progressPromise])
-      .then(([graph, progress]) => {
+    fetchCatalogGraph(lang, controller.signal)
+      .then((graph) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
+        categoriesRef.current = nextCategories;
         setCategories(nextCategories);
         setGraphNotice(
           graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
         );
 
-        if (progress) {
-          setCompletedStepIds(new Set(progress.completedSteps));
-        }
+        const pending =
+          pendingSavedNavRef.current?.token === tokenRef.current
+            ? pendingSavedNavRef.current
+            : null;
+        pendingSavedNavRef.current = null;
 
-        setSelectedCategoryId((currentCategoryId) => {
-          const preferredSituationId =
-            progress?.lastSituationKey ?? currentCategoryId;
-          const matchedCategory =
-            nextCategories.find((item) => item.id === preferredSituationId) ??
-            nextCategories[0] ??
-            null;
+        const targetServiceId = serviceParamRef.current;
+        const deepLinked = targetServiceId
+          ? findServiceLocation(nextCategories, targetServiceId)
+          : null;
 
-          setSelectedSubcategoryId((currentSubId) => {
-            const preferredSubId = progress?.lastCategoryKey ?? currentSubId;
-            if (
-              matchedCategory &&
-              preferredSubId &&
-              matchedCategory.subcategories.some((sub) => sub.id === preferredSubId)
-            ) {
-              return preferredSubId;
+        if (deepLinked) {
+          setSelectedCategoryId(deepLinked.categoryId);
+          setSelectedSubcategoryId(deepLinked.subcategoryId);
+          setExpandedGroupId(deepLinked.groupId);
+          setSelectedNodeId(deepLinked.nodeId);
+          setIsMobileInfoOpen(false);
+          if (!isMobileRef.current) {
+            setIsDetailsSidebarOpen(true);
+            if (!isWideDesktop()) {
+              setIsSidebarPinned(false);
             }
-            return matchedCategory?.subcategories[0]?.id ?? null;
-          });
-
-          return matchedCategory?.id ?? null;
-        });
+          }
+          serviceParamRef.current = null;
+          setSearchParams(
+            (currentParams) => {
+              const nextParams = new URLSearchParams(currentParams);
+              nextParams.delete('service');
+              return nextParams;
+            },
+            { replace: true },
+          );
+        } else if (!hasDeepLinkRef.current) {
+          applySelection(
+            nextCategories,
+            pending?.lastSituationKey ?? null,
+            pending?.lastCategoryKey ?? null,
+          );
+        }
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -152,7 +284,55 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey, lang]);
+  }, [graphReloadKey, lang, applySelection, setSearchParams]);
+
+  useEffect(() => {
+    if (!token) {
+      pendingSavedNavRef.current = null;
+      return;
+    }
+
+    const controller = new AbortController();
+
+    fetchUserProgress(token, controller.signal)
+      .then((progress) => {
+        setProgressState({
+          token,
+          completedStepIds: new Set(progress.completedSteps),
+          inProgressStepIds: new Set(progress.inProgressSteps),
+        });
+        setProgressSaveError(null);
+
+        if (hasDeepLinkRef.current) {
+          pendingSavedNavRef.current = null;
+          return;
+        }
+
+        if (categoriesRef.current.length > 0) {
+          pendingSavedNavRef.current = null;
+          applySelection(
+            categoriesRef.current,
+            progress.lastSituationKey,
+            progress.lastCategoryKey,
+          );
+        } else {
+          pendingSavedNavRef.current = {
+            token,
+            lastSituationKey: progress.lastSituationKey,
+            lastCategoryKey: progress.lastCategoryKey,
+          };
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+        }
+      });
+
+    return () => controller.abort();
+  }, [token, applySelection]);
 
   const totalServiceCount = useMemo(
     () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
@@ -183,29 +363,39 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     [visibleNodes],
   );
   const groupStats = useMemo(() => {
-    const stats = new Map<string, { total: number; completed: number }>();
+    const stats = new Map<
+      string,
+      { total: number; completed: number; inProgress: number }
+    >();
     if (!selectedSubcategory) return stats;
 
     for (const node of selectedSubcategory.nodes) {
       if (node.kind === 'group') {
-        stats.set(node.id, { total: 0, completed: 0 });
+        stats.set(node.id, { total: 0, completed: 0, inProgress: 0 });
       }
     }
     for (const node of selectedSubcategory.nodes) {
       if (node.kind === 'service' && node.parentId && stats.has(node.parentId)) {
         const entry = stats.get(node.parentId)!;
         entry.total += 1;
-        if (getServiceStatus(node, completedStepIds) === 'completed') {
+        const nodeStatus = getServiceStatus(
+          node,
+          completedStepIds,
+          inProgressStepIds,
+        );
+        if (nodeStatus === 'completed') {
           entry.completed += 1;
+        } else if (nodeStatus === 'in_progress') {
+          entry.inProgress += 1;
         }
       }
     }
     return stats;
-  }, [selectedSubcategory, completedStepIds]);
+  }, [selectedSubcategory, completedStepIds, inProgressStepIds]);
   const selectedNode =
     selectedSubcategory?.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const selectedStatus = selectedNode
-    ? getServiceStatus(selectedNode, completedStepIds)
+    ? getServiceStatus(selectedNode, completedStepIds, inProgressStepIds)
     : null;
   const selectedServiceMongoId =
     selectedNode?.kind === 'service' ? (selectedNode.mongoId ?? null) : null;
@@ -271,10 +461,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       attention_required: 0,
     };
     for (const node of selectedSubcategory?.nodes ?? []) {
-      if (node.kind === 'service') counts[getServiceStatus(node, completedStepIds)] += 1;
+      if (node.kind === 'service') {
+        counts[getServiceStatus(node, completedStepIds, inProgressStepIds)] += 1;
+      }
     }
     return counts;
-  }, [selectedSubcategory, completedStepIds]);
+  }, [selectedSubcategory, completedStepIds, inProgressStepIds]);
 
   useEffect(() => {
     if (!isMobile || !selectedNodeId) return;
@@ -311,10 +503,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     return () => mql.removeEventListener('change', onChange);
   }, [isSidebarPinned, isDetailsSidebarOpen]);
 
-  const isWideDesktop = () =>
-    typeof window !== 'undefined' &&
-    window.matchMedia('(min-width: 1280px)').matches;
-
   const handleToggleLeftSidebar = () => {
     setIsSidebarPinned((pinned) => {
       const next = !pinned;
@@ -343,6 +531,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const selectCategory = (categoryId: string) => {
+    pendingSavedNavRef.current = null;
     const nextCategory =
       categories.find((category) => category.id === categoryId) ?? null;
     const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
@@ -351,17 +540,36 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     setExpandedGroupId(null);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
-    void saveNavigationSelection(categoryId, nextSubcategoryId).catch(() => {});
+    if (isAuthenticated && token) {
+      void saveNavigationSelection(token, categoryId, nextSubcategoryId).catch(
+        (error: unknown) => {
+          if (error instanceof ProgressApiError && error.status === 401) {
+            logoutRef.current();
+            setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+          }
+        },
+      );
+    }
   };
 
   const selectSubcategory = (subcategoryId: string) => {
+    pendingSavedNavRef.current = null;
     setSelectedSubcategoryId(subcategoryId);
     setExpandedGroupId(null);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
-    void saveNavigationSelection(selectedCategoryId, subcategoryId).catch(
-      () => {},
-    );
+    if (isAuthenticated && token) {
+      void saveNavigationSelection(
+        token,
+        selectedCategoryId,
+        subcategoryId,
+      ).catch((error: unknown) => {
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+        }
+      });
+    }
   };
 
   const handleSelectNode = (nodeId: string) => {
@@ -377,34 +585,63 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     }
   };
 
-  const toggleCompleted = (node: ServiceNode) => {
-    const nextCompleted = !completedStepIds.has(node.id);
+  const changeStepStatus = (node: ServiceNode, nextStatus: UserStepStatus) => {
+    if (!isAuthenticated || !token) return;
+
+    const prevCompleted = new Set(completedStepIds);
+    const prevInProgress = new Set(inProgressStepIds);
+
     setProgressSaveError(null);
-    setCompletedStepIds((current) => {
-      const next = new Set(current);
-      if (nextCompleted) next.add(node.id);
-      else next.delete(node.id);
-      return next;
+    setProgressState((current) => {
+      const baseCompleted =
+        current?.token === token ? current.completedStepIds : EMPTY_STEP_SET;
+      const baseInProgress =
+        current?.token === token ? current.inProgressStepIds : EMPTY_STEP_SET;
+      const nextCompleted = new Set(baseCompleted);
+      const nextInProgress = new Set(baseInProgress);
+      nextCompleted.delete(node.id);
+      nextInProgress.delete(node.id);
+      if (nextStatus === 'completed') nextCompleted.add(node.id);
+      else if (nextStatus === 'in_progress') nextInProgress.add(node.id);
+      return {
+        token,
+        completedStepIds: nextCompleted,
+        inProgressStepIds: nextInProgress,
+      };
     });
 
-    void setStepCompleted(node.id, nextCompleted).catch(() => {
-      setCompletedStepIds((current) => {
-        const next = new Set(current);
-        if (nextCompleted) next.delete(node.id);
-        else next.add(node.id);
-        return next;
+    void setStepStatus(token, node.id, nextStatus)
+      .then((updated) => {
+        if (tokenRef.current !== token) return;
+        setProgressState({
+          token,
+          completedStepIds: new Set(updated.completedSteps),
+          inProgressStepIds: new Set(updated.inProgressSteps),
+        });
+      })
+      .catch((error: unknown) => {
+        setProgressState((current) => {
+          if (current?.token !== token) return current;
+          return {
+            token,
+            completedStepIds: prevCompleted,
+            inProgressStepIds: prevInProgress,
+          };
+        });
+        if (error instanceof ProgressApiError && error.status === 401) {
+          logoutRef.current();
+          setProgressSaveError(i18n.t('auth.errors.sessionExpired'));
+          return;
+        }
+        setProgressSaveError(i18n.t('map.errors.progressSaveFailed'));
       });
-      setProgressSaveError(
-        i18n.t('map.errors.progressSaveFailed'),
-      );
-    });
   };
 
   const subcategoryCompleteCount = (nodes: readonly ServiceNode[]) =>
     nodes.filter(
       (node) =>
         node.kind === 'service' &&
-        getServiceStatus(node, completedStepIds) === 'completed',
+        getServiceStatus(node, completedStepIds, inProgressStepIds) === 'completed',
     ).length;
 
   const categoryCompleteCount = (categoryId: string) => {
@@ -454,29 +691,62 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            <span
-              aria-label={t('map.navigator.stepsCompletedAria', {
-                completed: overallCompleted,
-                total: totalServiceCount,
-              })}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
-            >
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
-                <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+            {isAuthenticated ? (
+              <Link
+                to="/dashboard"
+                aria-label={t('map.navigator.stepsCompletedAria', {
+                  completed: overallCompleted,
+                  total: totalServiceCount,
+                })}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink md:hidden"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+              </Link>
+            ) : (
+              <span
+                aria-label={t('map.navigator.stepsCompletedAria', {
+                  completed: overallCompleted,
+                  total: totalServiceCount,
+                })}
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] md:hidden"
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={10} strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
               </span>
-              <span className="font-semibold tabular-nums text-emerald-ink">
-                {overallCompleted}/{totalServiceCount}
+            )}
+            {isAuthenticated ? (
+              <Link
+                to="/dashboard"
+                className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink lg:inline-flex"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+                <span>{t('map.navigator.stepsDone')}</span>
+              </Link>
+            ) : (
+              <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
+                  <Check size={12} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="font-semibold tabular-nums text-emerald-ink">
+                  {overallCompleted}/{totalServiceCount}
+                </span>
+                <span>{t('map.navigator.stepsDone')}</span>
               </span>
-            </span>
-            <span className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] lg:inline-flex">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
-                <Check size={12} strokeWidth={2.25} aria-hidden="true" />
-              </span>
-              <span className="font-semibold tabular-nums text-emerald-ink">
-                {overallCompleted}/{totalServiceCount}
-              </span>
-              <span>{t('map.navigator.stepsDone')}</span>
-            </span>
+            )}
             <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
               <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
               <span className="max-w-19.5 truncate sm:max-w-none">{profile.city}</span>
@@ -641,6 +911,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                         category={selectedSubcategory}
                         layout={treeLayout}
                         completedStepIds={completedStepIds}
+                        inProgressStepIds={inProgressStepIds}
                         selectedNodeId={selectedNodeId}
                         expandedGroupId={expandedGroupId}
                         groupStats={groupStats}
@@ -672,6 +943,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                 isLoadingDetails={isLoadingDetails}
                 detailsError={detailsError}
                 isExpanded={isDetailsSidebarOpen}
+                isAuthenticated={isAuthenticated}
                 onToggleExpanded={handleToggleDetailsSidebar}
                 onExpand={openDetailsSidebar}
                 onClearSelectedNode={() => setSelectedNodeId(null)}
@@ -679,7 +951,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                   setDetailsErrorState(null);
                   setDetailsRetryKey((key) => key + 1);
                 }}
-                onToggleCompleted={toggleCompleted}
+                onChangeStepStatus={changeStepStatus}
               />
             </div>
           </div>
@@ -901,6 +1173,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                           category={selectedSubcategory}
                           layout={treeLayout}
                           completedStepIds={completedStepIds}
+                          inProgressStepIds={inProgressStepIds}
                           onSelectNode={handleSelectNode}
                         />
 
@@ -928,12 +1201,13 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           status={selectedStatus}
           isLoadingDetails={isLoadingDetails}
           detailsError={detailsError}
+          isAuthenticated={isAuthenticated}
           onRetryDetails={() => {
             setDetailsErrorState(null);
             setDetailsRetryKey((key) => key + 1);
           }}
           onClose={() => setSelectedNodeId(null)}
-          onToggleCompleted={toggleCompleted}
+          onChangeStepStatus={changeStepStatus}
         />
       )}
         </>

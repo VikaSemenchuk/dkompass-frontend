@@ -14,11 +14,14 @@ import {
   ExternalLink,
   FileText,
   GripHorizontal,
+  LogIn,
   Maximize2,
   Minimize2,
+  Play,
   RotateCcw,
   X,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   useEffect,
   useLayoutEffect,
@@ -26,6 +29,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import type { UserStepStatus } from '../../api/progressApi';
 import type { ServiceNode, ServiceStatus } from './serviceData';
 import {
   getServiceDocuments,
@@ -43,9 +47,10 @@ interface ServiceDetailsOverlayProps {
   status: ServiceStatus | null;
   isLoadingDetails?: boolean;
   detailsError?: string | null;
+  isAuthenticated?: boolean;
   onRetryDetails?: () => void;
   onClose: () => void;
-  onToggleCompleted: (node: ServiceNode) => void;
+  onChangeStepStatus: (node: ServiceNode, status: UserStepStatus) => void;
 }
 
 function formatFetchedAt(value: string | undefined, locale: string): string | null {
@@ -71,9 +76,10 @@ export function ServiceDetailsOverlay({
   status,
   isLoadingDetails = false,
   detailsError = null,
+  isAuthenticated = false,
   onRetryDetails,
   onClose,
-  onToggleCompleted,
+  onChangeStepStatus,
 }: ServiceDetailsOverlayProps) {
   const { t, i18n } = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -750,24 +756,78 @@ export function ServiceDetailsOverlay({
 
             {node.kind === 'service' && (
               <footer className="sticky bottom-0 z-10 shrink-0 border-t border-teal-ink/10 bg-surface px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4">
-                <button
-                  type="button"
-                  onClick={() => onToggleCompleted(node)}
-                  className={`flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-all duration-150 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
-                    status === 'completed'
-                      ? 'border-teal-ink/15 bg-background-soft text-foreground/80 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink'
-                      : 'border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] hover:bg-emerald-ink'
-                  }`}
-                >
-                  {status === 'completed' ? (
-                    <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                  ) : (
-                    <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                  )}
-                  {status === 'completed'
-                    ? t('map.details.markNotCompleted')
-                    : t('map.details.markCompleted')}
-                </button>
+                {!isAuthenticated ? (
+                  <Link
+                    to="/login"
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-center text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                  >
+                    <LogIn size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" className="shrink-0" />
+                    <span>{t('map.details.loginToSaveProgress')}</span>
+                  </Link>
+                ) : (
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    {status === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'in_progress')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Play size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.startWorking')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'completed')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-background/25 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-all duration-150 hover:bg-background/40 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markCompleted')}</span>
+                        </button>
+                      </>
+                    )}
+                    {status === 'in_progress' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'completed')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markCompleted')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'not_started')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-background-soft px-5 py-2.5 text-sm font-semibold text-foreground/80 transition-all duration-150 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.removeFromInProgress')}</span>
+                        </button>
+                      </>
+                    )}
+                    {status === 'completed' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'in_progress')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-background/25 px-5 py-2.5 text-sm font-semibold text-emerald-ink transition-all duration-150 hover:bg-background/40 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <Play size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.moveToInProgress')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onChangeStepStatus(node, 'not_started')}
+                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-background-soft px-5 py-2.5 text-sm font-semibold text-foreground/80 transition-all duration-150 hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                        >
+                          <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                          <span>{t('map.details.markNotCompleted')}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </footer>
             )}
 

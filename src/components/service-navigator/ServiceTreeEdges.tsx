@@ -97,6 +97,7 @@ interface ServiceTreeEdgesProps {
   /** Fixed pixel width; when omitted the parent element is measured. */
   width?: number;
   completedStepIds: ReadonlySet<string>;
+  inProgressStepIds?: ReadonlySet<string>;
   activeNodeId?: string | null;
   levelGap: number;
   nodeBottomOffset: number;
@@ -115,6 +116,7 @@ export function ServiceTreeEdges({
   graphHeight,
   width: fixedWidth,
   completedStepIds,
+  inProgressStepIds,
   activeNodeId = null,
   levelGap,
   nodeBottomOffset,
@@ -198,6 +200,7 @@ export function ServiceTreeEdges({
             parent.node,
             positionedNode.node,
             completedStepIds,
+            inProgressStepIds,
           );
           const edgeStyle = SERVICE_STATUS_STYLES[edgeStatus];
           const startX = getLeafCenter(parent, leafCount) * width;

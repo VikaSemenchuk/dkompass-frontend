@@ -32,9 +32,14 @@ interface DesktopServiceTreeProps {
   category: ServiceCategory | ServiceSubcategory;
   layout: ServiceTreeLayout;
   completedStepIds: ReadonlySet<string>;
+  inProgressStepIds: ReadonlySet<string>;
   selectedNodeId?: string | null;
   expandedGroupId?: string | null;
-  groupStats?: ReadonlyMap<string, { total: number; completed: number }>;
+  minTreeWidth?: number;
+  groupStats?: ReadonlyMap<
+    string,
+    { total: number; completed: number; inProgress: number }
+  >;
   onSelectNode: (nodeId: string) => void;
 }
 
@@ -42,8 +47,10 @@ export function DesktopServiceTree({
   category,
   layout,
   completedStepIds,
+  inProgressStepIds,
   selectedNodeId,
   expandedGroupId,
+  minTreeWidth,
   groupStats,
   onSelectNode,
 }: DesktopServiceTreeProps) {
@@ -193,6 +200,9 @@ export function DesktopServiceTree({
           }`}
           style={{
             width: scale > 1 ? `${scale * 100}%` : '100%',
+            minWidth: minTreeWidth
+              ? `${Math.round(minTreeWidth * Math.max(scale, 1))}px`
+              : undefined,
             height: scaledHeight,
           }}
         >
@@ -224,6 +234,7 @@ export function DesktopServiceTree({
             leafCount={layout.leafCount}
             graphHeight={graphHeight}
             completedStepIds={completedStepIds}
+            inProgressStepIds={inProgressStepIds}
             activeNodeId={activeNodeId}
             levelGap={TREE_LEVEL_GAP}
             nodeBottomOffset={TREE_CARD_HEIGHT}
@@ -242,10 +253,32 @@ export function DesktopServiceTree({
               const isRoot = depth === 0;
               const stats = isGroup ? groupStats?.get(node.id) : undefined;
               const isGroupExpanded = isGroup && expandedGroupId === node.id;
-              const status =
-                isGroup && stats && stats.total > 0 && stats.completed === stats.total
+              const allServiceNodes =
+                'nodes' in category
+                  ? category.nodes.filter((item) => item.kind === 'service')
+                  : layout.nodes
+                      .map((item) => item.node)
+                      .filter((item) => item.kind === 'service');
+              const rootStatus =
+                allServiceNodes.length > 0 &&
+                allServiceNodes.every((item) => completedStepIds.has(item.id))
                   ? 'completed'
-                  : getServiceStatus(node, completedStepIds);
+                  : allServiceNodes.some(
+                        (item) =>
+                          completedStepIds.has(item.id) ||
+                          inProgressStepIds.has(item.id),
+                      )
+                    ? 'in_progress'
+                    : 'pending';
+              const status = isRoot
+                ? rootStatus
+                : isGroup && stats
+                  ? stats.total > 0 && stats.completed === stats.total
+                    ? 'completed'
+                    : stats.completed > 0 || stats.inProgress > 0
+                      ? 'in_progress'
+                      : 'pending'
+                  : getServiceStatus(node, completedStepIds, inProgressStepIds);
               const centerX = getLeafCenter(positionedNode, layout.leafCount) * 100;
               const statusStyle = SERVICE_STATUS_STYLES[status];
               const Icon = node.icon;
