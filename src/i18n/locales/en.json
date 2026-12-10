@@ -182,7 +182,8 @@
       }
     },
     "aiNotice": "AI translation – may contain errors. The official sources are authoritative.",
-    "translationMissing": "No translation is available for this language yet. German is shown."
+    "translationMissing": "No translation is available for this language yet. German is shown.",
+    "closeNotice": "Close notice"
   },
   "progress": {
     "header": {

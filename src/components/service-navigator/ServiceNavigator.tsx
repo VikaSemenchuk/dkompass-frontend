@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   Info,
-  Languages,
   MapPin,
   MousePointerClick,
   RotateCcw,
@@ -35,6 +34,7 @@ import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { UserMenu } from '../auth/UserMenu';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { TranslationNotice } from '../TranslationNotice';
 import { WorkspaceHeaderSwitcher } from '../WorkspaceHeaderSwitcher';
 import { BrandMark, StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
@@ -106,7 +106,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [isLoadingGraph, setIsLoadingGraph] = useState(true);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [graphReloadKey, setGraphReloadKey] = useState(0);
-  const [graphNotice, setGraphNotice] = useState<'ai' | 'missing' | null>(null);
+  const [graphNoticeState, setGraphNoticeState] = useState<{
+    lang: CatalogLang;
+    notice: 'ai' | 'missing' | null;
+  } | null>(null);
+  const graphNotice =
+    graphNoticeState?.lang === lang ? graphNoticeState.notice : null;
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
@@ -220,9 +225,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         const nextCategories = buildServiceCategoriesFromGraph(graph);
         categoriesRef.current = nextCategories;
         setCategories(nextCategories);
-        setGraphNotice(
-          graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
-        );
+        setGraphNoticeState({
+          lang,
+          notice: graph.translationMissing
+            ? 'missing'
+            : graph.isAiTranslated
+              ? 'ai'
+              : null,
+        });
 
         const pending =
           pendingSavedNavRef.current?.token === tokenRef.current
@@ -773,15 +783,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         </div>
       </header>
 
-      {graphNotice && (
-        <p
-          role="status"
-          className="pointer-events-none fixed right-3 top-[3.75rem] z-30 flex max-w-[16rem] items-start gap-2 rounded-2xl border border-teal-ink/15 bg-acid-yellow/50 px-3 py-2 text-xs font-medium leading-snug text-emerald-ink shadow-[0_4px_16px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] backdrop-blur-sm sm:max-w-xs md:right-6 md:top-[4.5rem]"
-        >
-          <Languages size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-ink" />
-          <span>{graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}</span>
-        </p>
-      )}
+      <TranslationNotice notice={graphNotice} lang={lang} />
 
       {progressSaveError && (
         <div

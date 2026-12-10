@@ -182,7 +182,8 @@
       }
     },
     "aiNotice": "Übersetzung durch KI – kann Fehler enthalten. Maßgeblich sind die offiziellen Quellen.",
-    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt."
+    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt.",
+    "closeNotice": "Hinweis schließen"
   },
   "progress": {
     "header": {
