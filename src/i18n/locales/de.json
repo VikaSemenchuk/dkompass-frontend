@@ -10,6 +10,7 @@
     "save": "Speichern",
     "optional": "freiwillig",
     "greeting": "Hallo, {{name}}",
+    "greetingAnonymous": "Hallo!",
     "kompi": {
       "alt": "Kompi, Ihr Assistent"
     },

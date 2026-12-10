@@ -27,21 +27,24 @@ export function getInitials(displayName: string): string {
     .toUpperCase();
 }
 
-// "Later" on Kompi's invitation hides it for this browser session only.
+// "Later" on Kompi's invitation hides it for this browser session only, and only
+// for this user (so a new account in the same tab still gets the invitation).
 // This is not personal data, so sessionStorage is fine here.
-const NUDGE_DISMISSED_KEY = 'dkompass_profile_nudge_dismissed';
+function nudgeKey(userId: string): string {
+  return `dkompass_profile_nudge_dismissed:${userId}`;
+}
 
-export function wasNudgeDismissed(): boolean {
+export function wasNudgeDismissed(userId: string): boolean {
   try {
-    return sessionStorage.getItem(NUDGE_DISMISSED_KEY) === '1';
+    return sessionStorage.getItem(nudgeKey(userId)) === '1';
   } catch {
     return false;
   }
 }
 
-export function rememberNudgeDismissed(): void {
+export function rememberNudgeDismissed(userId: string): void {
   try {
-    sessionStorage.setItem(NUDGE_DISMISSED_KEY, '1');
+    sessionStorage.setItem(nudgeKey(userId), '1');
   } catch {
     // Storage is not available: the invitation simply shows again after a reload.
   }

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { UserStepStatus } from '../../api/progressApi';
 import { ProfileBanner } from '../settings/ProfileBanner';
+import { useAuth } from '../../auth/useAuth';
 import { useProfile } from '../../profile/useProfile';
 import {
   getInitials,
@@ -80,9 +81,13 @@ export function ProgressSidebar({
     ReadonlySet<string>
   >(() => new Set());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
   const { profile, saveProfile, clearProfile } = useProfile();
   const initials = getInitials(profile.displayName);
-  const [isNudgeDismissed, setIsNudgeDismissed] = useState(wasNudgeDismissed);
+  const [isNudgeDismissed, setIsNudgeDismissed] = useState(() =>
+    wasNudgeDismissed(userId),
+  );
 
   const inProgressCount = useMemo(
     () => items.filter((item) => item.status === 'in_progress').length,
@@ -176,7 +181,7 @@ export function ProgressSidebar({
           isNudgeDismissed={isNudgeDismissed}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onDismissNudge={() => {
-            rememberNudgeDismissed();
+            rememberNudgeDismissed(userId);
             setIsNudgeDismissed(true);
           }}
         />

@@ -10,6 +10,7 @@
     "save": "Зберегти",
     "optional": "необов'язково",
     "greeting": "Привіт, {{name}}",
+    "greetingAnonymous": "Привіт!",
     "kompi": {
       "alt": "Kompi, Ваш помічник"
     },
