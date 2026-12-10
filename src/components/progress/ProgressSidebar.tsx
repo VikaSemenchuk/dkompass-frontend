@@ -371,10 +371,10 @@ export function ProgressSidebar({
 
                                 const cardClass = isCompleted
                                   ? isSelected
-                                    ? 'border-teal-ink bg-teal-ink text-surface ring-2 ring-teal-ink/45 ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--teal-ink)_35%,transparent)]'
+                                    ? 'border-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))] bg-teal-ink text-surface ring-2 ring-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))] ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--peach)_35%,transparent)]'
                                     : 'border-teal-ink/80 bg-teal-ink/75 text-surface hover:border-teal-ink hover:bg-teal-ink/90'
                                   : isSelected
-                                    ? 'border-teal-ink/45 bg-background/35 text-emerald-ink ring-2 ring-teal-ink/35 ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-6px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)]'
+                                    ? 'border-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))] bg-background/35 text-emerald-ink ring-2 ring-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))] ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-6px_color-mix(in_srgb,var(--peach)_30%,transparent)]'
                                     : 'border-teal-ink/20 bg-background/20 text-emerald-ink hover:border-teal-ink/35 hover:bg-background/30';
 
                                 return (
