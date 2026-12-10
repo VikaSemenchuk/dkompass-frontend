@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle,
   ChevronRight,
@@ -46,7 +46,7 @@ import {
   type ProgressStatusFilter,
   type TrackedServiceItem,
 } from '../components/progress/ProgressSidebar';
-import { DesktopServiceTree } from '../components/service-navigator/DesktopServiceTree';
+import { ProgressServiceTree } from '../components/progress/ProgressServiceTree';
 import { BrandMark } from '../components/service-navigator/MapChrome';
 import { MobileServiceTree } from '../components/service-navigator/MobileServiceTree';
 import {
@@ -68,7 +68,6 @@ import i18n from '../i18n';
 
 type MobileProgressView = 'cards' | 'tree';
 
-const WORKSPACE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
 const EMPTY_UPDATED_MAP: ReadonlyMap<string, string | null> = new Map();
 
@@ -194,7 +193,6 @@ export function Dashboard() {
   const { t } = useTranslation();
   const { token, isAuthenticated, logout } = useAuth();
   const isMobile = useIsMobile();
-  const prefersReducedMotion = Boolean(useReducedMotion());
   const lang = i18n.language as CatalogLang;
 
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -913,7 +911,7 @@ export function Dashboard() {
       ) : (
         <>
           {/* ───────────── Desktop: always-open cabinet sidebar + expanding details + shifting tree ───────────── */}
-          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-6 lg:gap-8 lg:px-8">
+          <div className="hidden w-full md:flex md:items-start md:gap-6 md:px-6 md:py-5 lg:gap-8 lg:px-8">
             <ProgressSidebar
               items={allTrackedItems}
               activeSubcategoryId={effectiveSubcategoryId}
@@ -1051,35 +1049,24 @@ export function Dashboard() {
                     </div>
                   )}
 
-                <motion.section
-                  layout={!prefersReducedMotion && !isResizingSplit}
-                  transition={{
-                    duration: prefersReducedMotion ? 0 : 0.28,
-                    ease: WORKSPACE_EASE,
-                  }}
+                <section
                   aria-label={t('progress.tree.heading')}
                   className="flex min-w-0 flex-1 flex-col"
                 >
                   {selectedSubcategory && personalTreeLayout ? (
-                    <div className="relative flex flex-1 flex-col rounded-3xl border border-teal-ink/15 bg-surface px-4 pb-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6 xl:min-h-[460px]">
-                      <DesktopServiceTree
-                        category={selectedSubcategory}
-                        layout={personalTreeLayout}
-                        completedStepIds={completedStepIds}
-                        inProgressStepIds={inProgressStepIds}
-                        selectedNodeId={selectedNodeId}
-                        minTreeWidth={
-                          resolvedSelectedNode
-                            ? Math.max(
-                                360,
-                                personalTreeLayout.leafCount * 225,
-                              )
-                            : undefined
-                        }
-                        onSelectNode={handleSelectTreeNode}
-                      />
+                    <div className="relative flex h-[520px] flex-1 flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-16rem)] xl:min-h-[480px]">
+                      <div className="min-h-0 flex-1">
+                        <ProgressServiceTree
+                          category={selectedSubcategory}
+                          layout={personalTreeLayout}
+                          completedStepIds={completedStepIds}
+                          inProgressStepIds={inProgressStepIds}
+                          selectedNodeId={selectedNodeId}
+                          onSelectNode={handleSelectTreeNode}
+                        />
+                      </div>
 
-                      <p className="mt-auto flex items-center gap-2 border-t border-teal-ink/10 pt-3 text-xs font-medium text-foreground/55">
+                      <p className="mt-auto flex shrink-0 items-center gap-2 border-t border-teal-ink/10 px-4 py-3 text-xs font-medium text-foreground/55 lg:px-6">
                         <MousePointerClick
                           size={14}
                           {...ICON_STROKE}
@@ -1090,7 +1077,7 @@ export function Dashboard() {
                       </p>
                     </div>
                   ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:min-h-[460px]">
+                    <div className="flex h-[520px] flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-16rem)] xl:min-h-[480px]">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                         <GitBranch
                           size={ICON_SIZE.lg}
@@ -1117,7 +1104,7 @@ export function Dashboard() {
                       </Link>
                     </div>
                   )}
-                </motion.section>
+                </section>
               </div>
             </div>
           </div>
