@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  Check,
   ChevronDown,
   Clock,
   Compass,
@@ -9,6 +10,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import type { UserStepStatus } from '../../api/progressApi';
 import type {
   ServiceCategory,
   ServiceNode,
@@ -49,6 +51,7 @@ export interface ProgressSidebarProps {
   onChangeStatusFilter: (filter: ProgressStatusFilter) => void;
   onSelectSubcategoryBranch: (categoryId: string, subcategoryId: string) => void;
   onSelectItem: (item: TrackedServiceItem) => void;
+  onChangeStepStatus: (stepId: string, nextStatus: UserStepStatus) => void;
 }
 
 export function ProgressSidebar({
@@ -59,6 +62,7 @@ export function ProgressSidebar({
   onChangeStatusFilter,
   onSelectSubcategoryBranch,
   onSelectItem,
+  onChangeStepStatus,
 }: ProgressSidebarProps) {
   const { t } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
@@ -99,6 +103,13 @@ export function ProgressSidebar({
           items: [item],
         });
       }
+    }
+
+    for (const group of groupsMap.values()) {
+      group.items.sort((a, b) => {
+        if (a.status === b.status) return 0;
+        return a.status === 'in_progress' ? -1 : 1;
+      });
     }
 
     return Array.from(groupsMap.values());
@@ -366,59 +377,105 @@ export function ProgressSidebar({
                                 const cardClass = isCompleted
                                   ? isSelected
                                     ? 'border-teal-ink bg-teal-ink text-surface ring-2 ring-teal-ink/45 ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-4px_color-mix(in_srgb,var(--teal-ink)_35%,transparent)]'
-                                    : 'border-teal-ink bg-teal-ink/90 text-surface hover:bg-teal-ink'
+                                    : 'border-teal-ink/80 bg-teal-ink/75 text-surface hover:border-teal-ink hover:bg-teal-ink/90'
                                   : isSelected
                                     ? 'border-teal-ink/45 bg-background/35 text-emerald-ink ring-2 ring-teal-ink/35 ring-offset-2 ring-offset-surface shadow-[0_4px_14px_-6px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)]'
                                     : 'border-teal-ink/20 bg-background/20 text-emerald-ink hover:border-teal-ink/35 hover:bg-background/30';
 
                                 return (
                                   <li key={item.service.id}>
-                                    <button
-                                      type="button"
-                                      id={`progress-card-${item.service.id}`}
-                                      onClick={() => onSelectItem(item)}
-                                      aria-pressed={isSelected}
-                                      className={`flex w-full cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${cardClass}`}
+                                    <div
+                                      className={`flex w-full items-stretch rounded-2xl border transition-all duration-150 ${cardClass}`}
                                     >
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span
-                                          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusStyle.chip}`}
-                                        >
-                                          <span
-                                            aria-hidden="true"
-                                            className="h-1.5 w-1.5 rounded-full bg-teal-ink"
-                                          />
-                                          {t(statusStyle.labelKey)}
-                                        </span>
-
-                                        {formattedDate && (
-                                          <span
-                                            className={`inline-flex items-center gap-1 text-[10.5px] font-medium ${
+                                      <div className="flex shrink-0 items-start py-3 pl-3">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            onChangeStepStatus(
+                                              item.service.id,
                                               isCompleted
-                                                ? 'text-surface/80'
-                                                : 'text-foreground/55'
-                                            }`}
-                                          >
-                                            <Clock
-                                              size={10}
-                                              {...ICON_STROKE}
-                                              aria-hidden="true"
-                                            />
-                                            <span>{formattedDate}</span>
-                                          </span>
-                                        )}
+                                                ? 'in_progress'
+                                                : 'completed',
+                                            )
+                                          }
+                                          aria-pressed={isCompleted}
+                                          aria-label={
+                                            isCompleted
+                                              ? t('map.details.moveToInProgress')
+                                              : t('map.details.markCompleted')
+                                          }
+                                          title={
+                                            isCompleted
+                                              ? t('map.details.moveToInProgress')
+                                              : t('map.details.markCompleted')
+                                          }
+                                          className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                                            isCompleted
+                                              ? 'border-background bg-background text-emerald-ink hover:bg-surface'
+                                              : 'border-teal-ink/45 bg-surface/80 text-transparent hover:border-teal-ink hover:bg-background/35 hover:text-teal-ink'
+                                          }`}
+                                        >
+                                          <Check
+                                            size={13}
+                                            strokeWidth={isCompleted ? 2.5 : 2.25}
+                                            aria-hidden="true"
+                                          />
+                                        </button>
                                       </div>
 
-                                      <span
-                                        className={`mt-2 line-clamp-2 text-[13px] font-semibold leading-snug ${
-                                          isCompleted
-                                            ? 'text-surface'
-                                            : 'text-emerald-ink'
-                                        }`}
+                                      <button
+                                        type="button"
+                                        id={`progress-card-${item.service.id}`}
+                                        onClick={() => onSelectItem(item)}
+                                        aria-pressed={isSelected}
+                                        className="flex min-w-0 flex-1 cursor-pointer flex-col rounded-r-2xl py-3 pl-2.5 pr-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                                       >
-                                        {item.service.title}
-                                      </span>
-                                    </button>
+                                        <div className="flex items-center justify-between gap-2">
+                                          <span
+                                            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                              isCompleted
+                                                ? 'border-background/85 bg-background/90 text-emerald-ink'
+                                                : statusStyle.chip
+                                            }`}
+                                          >
+                                            <span
+                                              aria-hidden="true"
+                                              className="h-1.5 w-1.5 rounded-full bg-teal-ink"
+                                            />
+                                            {t(statusStyle.labelKey)}
+                                          </span>
+
+                                          {formattedDate && (
+                                            <span
+                                              className={`inline-flex items-center gap-1 text-[10.5px] font-medium ${
+                                                isCompleted
+                                                  ? 'text-surface/80'
+                                                  : 'text-foreground/55'
+                                              }`}
+                                            >
+                                              <Clock
+                                                size={10}
+                                                {...ICON_STROKE}
+                                                aria-hidden="true"
+                                              />
+                                              <span>{formattedDate}</span>
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <span
+                                          className={`mt-2 line-clamp-2 text-[13px] font-semibold leading-snug ${
+                                            isCompleted
+                                              ? isSelected
+                                                ? 'text-surface/90 line-through decoration-background/80 decoration-[1.5px]'
+                                                : 'text-surface/75 line-through decoration-background/70 decoration-[1.5px]'
+                                              : 'text-emerald-ink'
+                                          }`}
+                                        >
+                                          {item.service.title}
+                                        </span>
+                                      </button>
+                                    </div>
                                   </li>
                                 );
                               })}

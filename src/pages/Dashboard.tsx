@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle,
+  Check,
   ChevronRight,
   Clock,
   Compass,
@@ -799,10 +800,16 @@ export function Dashboard() {
   const mobileCompletedCount = subcategoryTrackedItems.filter(
     (item) => item.status === 'completed',
   ).length;
-  const mobileVisibleItems =
+  const mobileVisibleItems = (
     statusFilter === 'all'
       ? subcategoryTrackedItems
-      : subcategoryTrackedItems.filter((item) => item.status === statusFilter);
+      : subcategoryTrackedItems.filter((item) => item.status === statusFilter)
+  )
+    .slice()
+    .sort((a, b) => {
+      if (a.status === b.status) return 0;
+      return a.status === 'in_progress' ? -1 : 1;
+    });
 
   return (
     <main className="relative isolate min-h-screen overflow-x-clip bg-background-soft text-foreground">
@@ -996,6 +1003,7 @@ export function Dashboard() {
               onChangeStatusFilter={setStatusFilter}
               onSelectSubcategoryBranch={handleSelectSubcategoryBranch}
               onSelectItem={handleSelectCabinetItem}
+              onChangeStepStatus={handleChangeStatus}
             />
 
             <div className="flex min-w-0 flex-1 flex-col gap-5">
@@ -1481,63 +1489,105 @@ export function Dashboard() {
 
                           return (
                             <li key={item.service.id}>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedNodeId(item.service.id)}
-                                className={`flex w-full cursor-pointer flex-col rounded-2xl border p-4 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                              <div
+                                className={`flex w-full items-stretch rounded-2xl border transition-all duration-150 ${
                                   isCompleted
-                                    ? 'border-teal-ink bg-teal-ink text-surface shadow-[0_2px_8px_-2px_color-mix(in_srgb,var(--emerald-ink)_20%,transparent)] hover:bg-foreground'
+                                    ? 'border-teal-ink/80 bg-teal-ink/75 text-surface shadow-[0_2px_8px_-2px_color-mix(in_srgb,var(--emerald-ink)_20%,transparent)] hover:border-teal-ink hover:bg-teal-ink/90'
                                     : 'border-teal-ink/20 bg-background/20 text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)]'
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span
-                                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${statusStyle.chip}`}
-                                  >
-                                    <span
-                                      aria-hidden="true"
-                                      className="h-1.5 w-1.5 rounded-full bg-teal-ink"
-                                    />
-                                    {t(statusStyle.labelKey)}
-                                  </span>
-                                  {formattedDate && (
-                                    <span
-                                      className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-                                        isCompleted
-                                          ? 'text-surface/80'
-                                          : 'text-foreground/55'
-                                      }`}
-                                    >
-                                      <Clock
-                                        size={11}
-                                        {...ICON_STROKE}
-                                        aria-hidden="true"
-                                      />
-                                      <span>{formattedDate}</span>
-                                    </span>
-                                  )}
-                                </div>
-                                <span
-                                  className={`mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug ${
-                                    isCompleted
-                                      ? 'text-surface'
-                                      : 'text-emerald-ink'
-                                  }`}
-                                >
-                                  {item.service.title}
-                                </span>
-                                {item.service.description && (
-                                  <span
-                                    className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
+                                <div className="flex shrink-0 items-start py-4 pl-3.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleChangeStatus(
+                                        item.service.id,
+                                        isCompleted ? 'in_progress' : 'completed',
+                                      )
+                                    }
+                                    aria-pressed={isCompleted}
+                                    aria-label={
                                       isCompleted
-                                        ? 'text-surface/75'
-                                        : 'text-foreground/75'
+                                        ? t('map.details.moveToInProgress')
+                                        : t('map.details.markCompleted')
+                                    }
+                                    title={
+                                      isCompleted
+                                        ? t('map.details.moveToInProgress')
+                                        : t('map.details.markCompleted')
+                                    }
+                                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
+                                      isCompleted
+                                        ? 'border-background bg-background text-emerald-ink hover:bg-surface'
+                                        : 'border-teal-ink/45 bg-surface/80 text-transparent hover:border-teal-ink hover:bg-background/35 hover:text-teal-ink'
                                     }`}
                                   >
-                                    {item.service.description}
+                                    <Check
+                                      size={14}
+                                      strokeWidth={isCompleted ? 2.5 : 2.25}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedNodeId(item.service.id)}
+                                  className="flex min-w-0 flex-1 cursor-pointer flex-col rounded-r-2xl py-4 pl-3 pr-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                        isCompleted
+                                          ? 'border-background/85 bg-background/90 text-emerald-ink'
+                                          : statusStyle.chip
+                                      }`}
+                                    >
+                                      <span
+                                        aria-hidden="true"
+                                        className="h-1.5 w-1.5 rounded-full bg-teal-ink"
+                                      />
+                                      {t(statusStyle.labelKey)}
+                                    </span>
+                                    {formattedDate && (
+                                      <span
+                                        className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                          isCompleted
+                                            ? 'text-surface/80'
+                                            : 'text-foreground/55'
+                                        }`}
+                                      >
+                                        <Clock
+                                          size={11}
+                                          {...ICON_STROKE}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{formattedDate}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span
+                                    className={`mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug ${
+                                      isCompleted
+                                        ? 'text-surface/75 line-through decoration-background/70 decoration-[1.5px]'
+                                        : 'text-emerald-ink'
+                                    }`}
+                                  >
+                                    {item.service.title}
                                   </span>
-                                )}
-                              </button>
+                                  {item.service.description && (
+                                    <span
+                                      className={`mt-1 line-clamp-2 text-xs leading-relaxed ${
+                                        isCompleted
+                                          ? 'text-surface/70'
+                                          : 'text-foreground/75'
+                                      }`}
+                                    >
+                                      {item.service.description}
+                                    </span>
+                                  )}
+                                </button>
+                              </div>
                             </li>
                           );
                         })}
