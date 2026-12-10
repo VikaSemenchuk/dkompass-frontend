@@ -2,6 +2,64 @@
   "common": {
     "languageSwitcher": "Sprache wählen"
   },
+  "settings": {
+    "title": "Einstellungen",
+    "open": "Einstellungen öffnen",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "optional": "freiwillig",
+    "greeting": "Hallo, {{name}}",
+    "kompi": {
+      "alt": "Kompi, Ihr Assistent"
+    },
+    "hints": {
+      "default": "Hallo, ich bin Kompi! Alle Angaben hier sind freiwillig. Sie können sie jederzeit ändern oder löschen.",
+      "name": "Wie darf ich Sie nennen? Ein Vorname oder Spitzname reicht.",
+      "city": "Ihre Stadt brauche ich, um die Dienste zu finden, die für Sie verfügbar sind.",
+      "language": "Diese Sprache wird in Ihrem Profil gespeichert und gilt auf allen Ihren Geräten.",
+      "password": "Ich schicke Ihnen eine E-Mail mit einem Link, über den Sie ein neues Passwort festlegen.",
+      "danger": "Hier können Sie Ihre Daten löschen. Beim Löschen der Profildaten bleibt Ihr Fortschritt erhalten."
+    },
+    "profile": {
+      "legend": "Über Sie",
+      "name": {
+        "label": "Wie dürfen wir Sie nennen?",
+        "placeholder": "Vorname oder Spitzname"
+      },
+      "city": {
+        "label": "Stadt",
+        "placeholder": "Bitte wählen",
+        "none": "Keine Angabe"
+      }
+    },
+    "language": {
+      "legend": "Sprache"
+    },
+    "account": {
+      "title": "Konto",
+      "resetPassword": "Passwort zurücksetzen",
+      "passwordSent": "Wir haben Ihnen eine E-Mail mit einem Link geschickt."
+    },
+    "danger": {
+      "title": "Gefahrenzone",
+      "clearProfile": {
+        "button": "Profildaten löschen",
+        "confirm": "Name, Stadt und die gespeicherte Sprache werden gelöscht. Ihr Fortschritt bleibt erhalten.",
+        "yes": "Ja, Profildaten löschen"
+      },
+      "deleteAccount": {
+        "button": "Konto löschen",
+        "confirm": "Ihr Konto und alle Ihre Daten, auch Ihr Fortschritt, werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        "yes": "Ja, Konto endgültig löschen"
+      }
+    },
+    "nudge": {
+      "text": "Wollen wir uns kennenlernen?",
+      "yes": "Gerne",
+      "later": "Später"
+    }
+  },
   "auth": {
     "nav": {
       "login": "Anmelden",
@@ -109,6 +167,7 @@
       "markCompleted": "Als erledigt markieren",
       "startWorking": "In Bearbeitung nehmen",
       "removeFromInProgress": "Aus Bearbeitung entfernen",
+      "openInCabinet": "Zu meinem Bereich",
       "moveToInProgress": "Zurück in Bearbeitung",
       "loginToSaveProgress": "Anmelden, um Fortschritt zu speichern",
       "resizeWindow": "Fenstergröße ändern",
@@ -146,7 +205,7 @@
       "servicesCount": "{{value}} Dienste",
       "selectStepHint": "Schritt auswählen, um erforderliche Unterlagen und Online-Dienste zu sehen.",
       "tapStepHint": "Schritt antippen, um erforderliche Unterlagen und Details zu sehen.",
-      "srMapTitle": "Dienstekarte — {{city}}",
+      "srMapTitle": "Dienstekarte",
       "exploreByCategory": "Nach Kategorie entdecken",
       "categoryPosition": "Kategorie {{index}} von {{total}}",
       "comingSoonSr": ", bald verfügbar",
@@ -259,7 +318,6 @@
     },
     "cabinet": {
       "title": "Mein Bereich",
-      "allServicesSubtitle": "Alle aktiven & erledigten",
       "servicesTab": "Meine Dienste",
       "checklistsTab": "Meine Checklisten",
       "checklistsSoonTitle": "Checklisten kommen bald",

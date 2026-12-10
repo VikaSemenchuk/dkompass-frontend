@@ -7,6 +7,12 @@ import uk from './locales/uk.json';
 export const LANGUAGES = ['de', 'en', 'uk'] as const;
 export type AppLanguage = (typeof LANGUAGES)[number];
 
+export const LANGUAGE_NAMES: Record<AppLanguage, string> = {
+  de: 'Deutsch',
+  en: 'English',
+  uk: 'Українська',
+};
+
 const LANGUAGE_STORAGE_KEY = 'dkompass_lang';
 
 // The chosen language is remembered in the browser. German is the default.
