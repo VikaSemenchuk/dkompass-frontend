@@ -35,7 +35,7 @@ import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { UserMenu } from '../auth/UserMenu';
 import { LanguageSwitcher } from '../LanguageSwitcher';
-import { BrandMark, StatusLegend } from './MapChrome';
+import { StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
 import {
@@ -603,11 +603,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             aria-label={t('map.navigator.home')}
             className="group flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
-            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+            <img
+              src="/dkompass.svg"
+              alt="dkompass"
+              className="h-8 w-auto sm:h-9"
+            />
             <span className="flex items-baseline gap-2">
-              <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
-                dkompass
-              </span>
               <span className="hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block" aria-hidden="true" />
               <span className="hidden text-xs font-medium leading-none text-foreground/60 sm:inline">
                 {t('map.navigator.serviceMap')}
