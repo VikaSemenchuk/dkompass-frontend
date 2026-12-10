@@ -354,7 +354,7 @@ export function ProgressServiceTree({
                         })}
                         className={`group relative flex h-full w-full cursor-pointer flex-col rounded-2xl border text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${statusStyle.card} ${
                           isSelected
-                            ? 'ring-2 ring-teal-ink/50 ring-offset-2 ring-offset-surface'
+                            ? 'border-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))]! ring-2 ring-[color-mix(in_srgb,var(--peach)_82%,var(--emerald-ink))] ring-offset-2 ring-offset-surface'
                             : ''
                         } ${isDenseTree ? 'p-3' : 'p-4'}`}
                       >

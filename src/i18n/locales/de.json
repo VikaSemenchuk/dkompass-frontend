@@ -268,7 +268,8 @@
     "details": {
       "close": "Details schließen",
       "backToList": "Zurück zur Übersicht",
-      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)"
+      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)",
+      "resizeHeight": "Fensterhöhe anpassen (Doppelklick zum Zurücksetzen)"
     }
   }
 }

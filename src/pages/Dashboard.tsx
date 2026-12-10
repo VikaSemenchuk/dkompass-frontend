@@ -234,8 +234,15 @@ export function Dashboard() {
   const tokenRef = useRef<string | null>(token);
   const logoutRef = useRef(logout);
   const splitContainerRef = useRef<HTMLDivElement>(null);
+  const detailsCardBoxRef = useRef<HTMLDivElement>(null);
+  const detailsHeightDragRef = useRef<{
+    startY: number;
+    startHeight: number;
+  } | null>(null);
   const [splitPercent, setSplitPercent] = useState(50);
   const [isResizingSplit, setIsResizingSplit] = useState(false);
+  const [detailsHeightPx, setDetailsHeightPx] = useState<number | null>(null);
+  const [isResizingDetailsHeight, setIsResizingDetailsHeight] = useState(false);
 
   const handleSplitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -269,6 +276,66 @@ export function Dashboard() {
     } else if (event.key === 'Home' || event.key === 'Enter') {
       event.preventDefault();
       setSplitPercent(50);
+    }
+  };
+
+  const handleDetailsHeightPointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    event.preventDefault();
+    const startHeight =
+      detailsCardBoxRef.current?.getBoundingClientRect().height ?? 560;
+    detailsHeightDragRef.current = {
+      startY: event.clientY,
+      startHeight,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsResizingDetailsHeight(true);
+  };
+
+  const handleDetailsHeightPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const drag = detailsHeightDragRef.current;
+    if (!isResizingDetailsHeight || !drag) return;
+    const nextHeight = Math.round(
+      Math.min(1400, Math.max(360, drag.startHeight + (event.clientY - drag.startY))),
+    );
+    setDetailsHeightPx(nextHeight);
+  };
+
+  const handleDetailsHeightPointerEnd = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    detailsHeightDragRef.current = null;
+    setIsResizingDetailsHeight(false);
+  };
+
+  const handleDetailsHeightKeyDown = (
+    event: ReactKeyboardEvent<HTMLDivElement>,
+  ) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const baseHeight =
+        detailsHeightPx ??
+        Math.round(
+          detailsCardBoxRef.current?.getBoundingClientRect().height ?? 560,
+        );
+      setDetailsHeightPx(Math.min(1400, baseHeight + 40));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const baseHeight =
+        detailsHeightPx ??
+        Math.round(
+          detailsCardBoxRef.current?.getBoundingClientRect().height ?? 560,
+        );
+      setDetailsHeightPx(Math.max(360, baseHeight - 40));
+    } else if (event.key === 'Home' || event.key === 'Enter') {
+      event.preventDefault();
+      setDetailsHeightPx(null);
     }
   };
 
@@ -985,8 +1052,8 @@ export function Dashboard() {
               <div
                 ref={splitContainerRef}
                 style={{ '--details-split': `${splitPercent}%` } as CSSProperties}
-                className={`flex min-w-0 flex-1 flex-col gap-6 xl:flex-row xl:items-stretch xl:gap-0 ${
-                  isResizingSplit ? 'select-none' : ''
+                className={`flex min-w-0 flex-1 flex-col gap-6 xl:flex-row xl:items-start xl:gap-0 ${
+                  isResizingSplit || isResizingDetailsHeight ? 'select-none' : ''
                 }`}
               >
                 <AnimatePresence initial={false}>
@@ -995,9 +1062,21 @@ export function Dashboard() {
                     selectedSubcategory && (
                       <div
                         key="progress-middle-details"
-                        className="min-w-0 w-full xl:relative xl:w-[calc(var(--details-split)-10px)] xl:shrink-0"
+                        className="flex min-w-0 w-full flex-col xl:w-[calc(var(--details-split)-10px)] xl:shrink-0"
                       >
-                        <div className="xl:absolute xl:inset-0">
+                        <div
+                          ref={detailsCardBoxRef}
+                          style={
+                            detailsHeightPx !== null
+                              ? { height: `${detailsHeightPx}px` }
+                              : undefined
+                          }
+                          className={
+                            detailsHeightPx !== null
+                              ? 'min-w-0 w-full'
+                              : 'h-[520px] min-w-0 w-full xl:h-[calc(100vh-14rem)] xl:min-h-[480px]'
+                          }
+                        >
                           <ProgressServiceDetails
                             node={resolvedSelectedNode}
                             subcategoryTitle={selectedSubcategory.title}
@@ -1011,6 +1090,34 @@ export function Dashboard() {
                             }}
                             onClose={() => setSelectedNodeId(null)}
                             onChangeStepStatus={handleChangeStatus}
+                          />
+                        </div>
+
+                        <div
+                          role="separator"
+                          aria-orientation="horizontal"
+                          aria-label={t('progress.details.resizeHeight')}
+                          title={t('progress.details.resizeHeight')}
+                          aria-valuenow={detailsHeightPx ?? 560}
+                          aria-valuemin={360}
+                          aria-valuemax={1400}
+                          tabIndex={0}
+                          onPointerDown={handleDetailsHeightPointerDown}
+                          onPointerMove={handleDetailsHeightPointerMove}
+                          onPointerUp={handleDetailsHeightPointerEnd}
+                          onPointerCancel={handleDetailsHeightPointerEnd}
+                          onDoubleClick={() => setDetailsHeightPx(null)}
+                          onKeyDown={handleDetailsHeightKeyDown}
+                          style={{ touchAction: 'none' }}
+                          className="group hidden h-5 w-full shrink-0 cursor-row-resize items-center justify-center focus-visible:outline-none md:flex"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-14 rounded-full transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-teal-ink group-focus-visible:ring-offset-2 ${
+                              isResizingDetailsHeight
+                                ? 'bg-teal-ink'
+                                : 'bg-teal-ink/20 group-hover:bg-teal-ink/55'
+                            }`}
                           />
                         </div>
                       </div>
@@ -1036,7 +1143,7 @@ export function Dashboard() {
                       onDoubleClick={() => setSplitPercent(50)}
                       onKeyDown={handleSplitKeyDown}
                       style={{ touchAction: 'none' }}
-                      className="group hidden w-5 shrink-0 cursor-col-resize items-center justify-center focus-visible:outline-none xl:flex"
+                      className="group hidden w-5 shrink-0 cursor-col-resize items-center justify-center focus-visible:outline-none xl:flex xl:h-[calc(100vh-14rem)] xl:min-h-[480px]"
                     >
                       <span
                         aria-hidden="true"
@@ -1051,10 +1158,10 @@ export function Dashboard() {
 
                 <section
                   aria-label={t('progress.tree.heading')}
-                  className="flex min-w-0 flex-1 flex-col"
+                  className="flex min-w-0 flex-1 flex-col xl:sticky xl:top-20"
                 >
                   {selectedSubcategory && personalTreeLayout ? (
-                    <div className="relative flex h-[520px] flex-1 flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-16rem)] xl:min-h-[480px]">
+                    <div className="relative flex h-[520px] flex-1 flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
                       <div className="min-h-0 flex-1">
                         <ProgressServiceTree
                           category={selectedSubcategory}
@@ -1077,7 +1184,7 @@ export function Dashboard() {
                       </p>
                     </div>
                   ) : (
-                    <div className="flex h-[520px] flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-16rem)] xl:min-h-[480px]">
+                    <div className="flex h-[520px] flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                         <GitBranch
                           size={ICON_SIZE.lg}

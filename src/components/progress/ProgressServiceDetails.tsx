@@ -121,9 +121,7 @@ export function ProgressServiceDetails({
       {/* ───────────── Scrollable body ───────────── */}
       <div
         className={`scrollbar-ink px-5 py-5 sm:px-6 ${
-          isMobile
-            ? ''
-            : 'min-h-0 flex-1 max-h-[calc(100vh-19rem)] overflow-y-auto xl:max-h-none'
+          isMobile ? '' : 'min-h-0 flex-1 overflow-y-auto'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
