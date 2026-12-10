@@ -83,7 +83,7 @@ export function ProgressSidebar({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const { user } = useAuth();
   const userId = user?.id ?? '';
-  const { profile, saveProfile, clearProfile } = useProfile();
+  const { profile, isReady, saveProfile, clearProfile } = useProfile();
   const initials = getInitials(profile.displayName);
   const [isNudgeDismissed, setIsNudgeDismissed] = useState(() =>
     wasNudgeDismissed(userId),
@@ -168,7 +168,8 @@ export function ProgressSidebar({
             onClick={() => setIsSettingsOpen(true)}
             aria-label={t('settings.open')}
             title={t('settings.open')}
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-sky-pill text-teal-ink transition-colors duration-150 hover:bg-sky-pill/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+            disabled={!isReady}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-sky-pill text-teal-ink transition-colors duration-150 hover:bg-sky-pill/70 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
           >
             <Settings size={16} {...ICON_STROKE} aria-hidden="true" />
           </button>
@@ -178,7 +179,8 @@ export function ProgressSidebar({
 
         <ProfileBanner
           profile={profile}
-          isNudgeDismissed={isNudgeDismissed}
+          // Kompi waits until we know whether the user already has a name.
+          isNudgeDismissed={isNudgeDismissed || !isReady}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onDismissNudge={() => {
             rememberNudgeDismissed(userId);
