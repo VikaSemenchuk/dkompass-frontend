@@ -1233,27 +1233,9 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* ───────────── Mobile: tracked branches + list/tree/details ───────────── */}
+          {/* ───────────── Mobile: tracked branches + list/tree + bottom-sheet details ───────────── */}
           <div className="px-4 pb-8 md:hidden">
-            {resolvedSelectedNode && selectedStatus && selectedSubcategory ? (
-              <div className="pt-3">
-                <ProgressServiceDetails
-                  node={resolvedSelectedNode}
-                  subcategoryTitle={selectedSubcategory.title}
-                  status={selectedStatus}
-                  updatedAt={selectedUpdatedAt}
-                  isLoadingDetails={isLoadingDetails}
-                  detailsError={detailsError}
-                  isMobile
-                  onRetryDetails={() => {
-                    setDetailsErrorState(null);
-                    setDetailsRetryKey((key) => key + 1);
-                  }}
-                  onClose={() => setSelectedNodeId(null)}
-                  onChangeStepStatus={handleChangeStatus}
-                />
-              </div>
-            ) : allTrackedItems.length === 0 ? (
+            {allTrackedItems.length === 0 ? (
               <div className="pt-4">
                 <div className="rounded-3xl border border-teal-ink/15 bg-surface p-6 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
                   <h1 className="text-lg font-bold text-emerald-ink">
@@ -1597,6 +1579,30 @@ export function Dashboard() {
                 )}
               </>
             )}
+
+            <AnimatePresence>
+              {isMobile &&
+                resolvedSelectedNode &&
+                selectedStatus &&
+                selectedSubcategory && (
+                  <ProgressServiceDetails
+                    key="mobile-progress-details"
+                    node={resolvedSelectedNode}
+                    subcategoryTitle={selectedSubcategory.title}
+                    status={selectedStatus}
+                    updatedAt={selectedUpdatedAt}
+                    isLoadingDetails={isLoadingDetails}
+                    detailsError={detailsError}
+                    isMobile
+                    onRetryDetails={() => {
+                      setDetailsErrorState(null);
+                      setDetailsRetryKey((key) => key + 1);
+                    }}
+                    onClose={() => setSelectedNodeId(null)}
+                    onChangeStepStatus={handleChangeStatus}
+                  />
+                )}
+            </AnimatePresence>
           </div>
         </>
       )}

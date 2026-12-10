@@ -317,7 +317,7 @@ export function ProgressSidebar({
                           size={14}
                           {...ICON_STROKE}
                           aria-hidden="true"
-                          className={`shrink-0 text-foreground/45 transition-transform duration-200 motion-reduce:transition-none ${
+                          className={`shrink-0 text-foreground/45 transition-transform duration-300 motion-reduce:transition-none ${
                             isOpen ? 'rotate-180 text-teal-ink' : ''
                           }`}
                         />
@@ -339,10 +339,10 @@ export function ProgressSidebar({
                                 ? { duration: 0 }
                                 : {
                                     height: {
-                                      duration: 0.22,
+                                      duration: 0.34,
                                       ease: SIDEBAR_EASE,
                                     },
-                                    opacity: { duration: 0.18, delay: 0.03 },
+                                    opacity: { duration: 0.26, delay: 0.05 },
                                   },
                             }}
                             exit={
@@ -353,10 +353,10 @@ export function ProgressSidebar({
                                     opacity: 0,
                                     transition: {
                                       height: {
-                                        duration: 0.18,
+                                        duration: 0.28,
                                         ease: SIDEBAR_EASE,
                                       },
-                                      opacity: { duration: 0.12 },
+                                      opacity: { duration: 0.18 },
                                     },
                                   }
                             }

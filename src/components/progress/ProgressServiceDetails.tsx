@@ -1,6 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useDragControls, useReducedMotion } from 'framer-motion';
 import {
-  ArrowLeft,
   ArrowUpRight,
   Check,
   Clock,
@@ -10,6 +9,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { UserStepStatus } from '../../api/progressApi';
@@ -22,6 +22,9 @@ import {
 } from '../service-navigator/servicePresentation';
 
 const PANEL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const MOBILE_SWIPE_CLOSE_OFFSET = 100;
+const MOBILE_SWIPE_CLOSE_VELOCITY = 500;
+const MOBILE_SWIPE_VELOCITY_MIN_OFFSET = 24;
 
 function formatDate(value: string | null | undefined, locale: string): string | null {
   if (!value) return null;
@@ -57,30 +60,50 @@ export function ProgressServiceDetails({
 }: ProgressServiceDetailsProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const dragControls = useDragControls();
   const statusStyle = SERVICE_STATUS_STYLES[status];
   const documents = getServiceDocuments(node);
   const Icon = node.icon;
   const fetchedAtLabel = formatDate(node.fetchedAt, i18n.language);
   const updatedAtLabel = formatDate(updatedAt, i18n.language);
 
-  return (
-    <motion.section
-      key={node.id}
-      aria-labelledby="progress-details-title"
-      initial={prefersReducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={
-        prefersReducedMotion
-          ? undefined
-          : { opacity: 0, transition: { duration: 0.16 } }
-      }
-      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: PANEL_EASE }}
-      className={`flex flex-col overflow-x-clip rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] ${
-        isMobile ? '' : 'h-full'
-      }`}
-    >
+  useEffect(() => {
+    if (!isMobile) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isMobile, onClose]);
+
+  const cardInner = (
+    <>
+      {isMobile && (
+        <div
+          onPointerDown={(event) => dragControls.start(event)}
+          style={{ touchAction: 'none' }}
+          className="flex shrink-0 cursor-grab select-none justify-center bg-surface pb-1 pt-3 active:cursor-grabbing"
+          aria-hidden="true"
+        >
+          <span className="h-1 w-10 rounded-full bg-teal-ink/20" />
+        </div>
+      )}
+
       {/* ───────────── Header ───────────── */}
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-6">
+      <div
+        onPointerDown={isMobile ? (event) => dragControls.start(event) : undefined}
+        style={isMobile ? { touchAction: 'none' } : undefined}
+        className={`flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-6 ${
+          isMobile ? 'cursor-grab select-none active:cursor-grabbing' : ''
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/35 text-teal-ink">
             <Icon size={19} {...ICON_STROKE} aria-hidden="true" />
@@ -97,22 +120,12 @@ export function ProgressServiceDetails({
 
         <button
           type="button"
+          onPointerDown={isMobile ? (event) => event.stopPropagation() : undefined}
           onClick={onClose}
           aria-label={t('progress.details.close')}
-          className={
-            isMobile
-              ? 'inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-teal-ink/15 bg-background-soft px-3 py-1.5 text-xs font-semibold text-emerald-ink transition-colors hover:border-teal-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink'
-              : 'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-background-soft text-teal-ink transition-colors hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink'
-          }
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-background-soft text-teal-ink transition-colors hover:border-teal-ink/30 hover:bg-surface hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
         >
-          {isMobile ? (
-            <>
-              <ArrowLeft size={14} {...ICON_STROKE} aria-hidden="true" />
-              <span>{t('progress.details.backToList')}</span>
-            </>
-          ) : (
-            <X size={16} {...ICON_STROKE} aria-hidden="true" />
-          )}
+          <X size={16} {...ICON_STROKE} aria-hidden="true" />
         </button>
       </div>
 
@@ -120,8 +133,8 @@ export function ProgressServiceDetails({
 
       {/* ───────────── Scrollable body ───────────── */}
       <div
-        className={`scrollbar-ink px-5 py-5 sm:px-6 ${
-          isMobile ? '' : 'min-h-0 flex-1 overflow-y-auto'
+        className={`scrollbar-ink min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 ${
+          isMobile ? 'overscroll-contain' : ''
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -378,6 +391,92 @@ export function ProgressServiceDetails({
           </Link>
         </div>
       </footer>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <motion.div
+        key="mobile-progress-details-backdrop"
+        className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden md:hidden"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{
+          opacity: 0,
+          pointerEvents: 'none',
+          transition: {
+            duration: prefersReducedMotion ? 0 : 0.18,
+            ease: PANEL_EASE,
+          },
+        }}
+        transition={{
+          duration: prefersReducedMotion ? 0 : 0.18,
+          ease: PANEL_EASE,
+        }}
+      >
+        <button
+          type="button"
+          aria-label={t('progress.details.close')}
+          onClick={onClose}
+          className="absolute inset-0 cursor-pointer bg-emerald-ink/20 backdrop-blur-[3px]"
+        />
+
+        <motion.section
+          key={node.id}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="progress-details-title"
+          drag="y"
+          dragControls={dragControls}
+          dragListener={false}
+          dragConstraints={{ top: 0 }}
+          dragElastic={{ top: 0.08, bottom: 0 }}
+          dragMomentum={false}
+          dragSnapToOrigin
+          onDragEnd={(_event, info) => {
+            const shouldClose =
+              info.offset.y > MOBILE_SWIPE_CLOSE_OFFSET ||
+              (info.velocity.y > MOBILE_SWIPE_CLOSE_VELOCITY &&
+                info.offset.y > MOBILE_SWIPE_VELOCITY_MIN_OFFSET);
+            if (shouldClose) {
+              onClose();
+            }
+          }}
+          initial={prefersReducedMotion ? false : { y: '100%' }}
+          animate={{ y: 0 }}
+          exit={prefersReducedMotion ? undefined : { y: '100%' }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 360, damping: 34 }
+          }
+          style={{
+            backfaceVisibility: 'hidden',
+            WebkitFontSmoothing: 'antialiased',
+          }}
+          className="relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-x border-t border-teal-ink/15 bg-surface text-foreground shadow-[0_-8px_32px_color-mix(in_srgb,var(--emerald-ink)_12%,transparent)]"
+        >
+          {cardInner}
+        </motion.section>
+      </motion.div>
+    );
+  }
+
+  return (
+    <motion.section
+      key={node.id}
+      aria-labelledby="progress-details-title"
+      initial={prefersReducedMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={
+        prefersReducedMotion
+          ? undefined
+          : { opacity: 0, transition: { duration: 0.16 } }
+      }
+      transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: PANEL_EASE }}
+      className="flex h-full flex-col overflow-x-clip rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]"
+    >
+      {cardInner}
     </motion.section>
   );
 }
