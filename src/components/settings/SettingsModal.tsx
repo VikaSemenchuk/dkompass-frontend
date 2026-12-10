@@ -37,6 +37,7 @@ interface ConfirmPanelProps {
   message: string;
   confirmLabel: string;
   cancelLabel: string;
+  isBusy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -46,12 +47,12 @@ function ConfirmPanel({
   message,
   confirmLabel,
   cancelLabel,
+  isBusy = false,
   onConfirm,
   onCancel,
 }: ConfirmPanelProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  // Focus starts on the safe button ("cancel").
   useEffect(() => {
     cancelRef.current?.focus();
   }, []);
@@ -74,7 +75,8 @@ function ConfirmPanel({
         <button
           type="button"
           onClick={onConfirm}
-          className="min-h-10 cursor-pointer rounded-full bg-red-700 px-4 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+          disabled={isBusy}
+          className="min-h-10 cursor-pointer rounded-full bg-red-700 px-4 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
         >
           {confirmLabel}
         </button>
@@ -85,14 +87,11 @@ function ConfirmPanel({
 
 interface SettingsModalProps {
   profile: Profile;
-  onSaveProfile: (profile: Profile) => void;
-  onClearProfile: () => void;
+  onSaveProfile: (profile: Profile, language: AppLanguage) => Promise<void>;
+  onClearProfile: () => Promise<void>;
   onClose: () => void;
 }
 
-// A modal window built on the native <dialog> element.
-// showModal() gives us for free: a dark backdrop, focus kept inside the window
-// and closing with the Escape key.
 export function SettingsModal({
   profile,
   onSaveProfile,
@@ -103,8 +102,6 @@ export function SettingsModal({
   const prefersReducedMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Everything typed here is only a draft. It is applied when "Save" is clicked.
-  // The modal is created again every time it opens, so a draft never survives.
   const [name, setName] = useState(profile.displayName);
   const [city, setCity] = useState<Profile['city']>(profile.city);
   const [language, setLanguage] = useState<AppLanguage>(
@@ -113,27 +110,44 @@ export function SettingsModal({
   const [hint, setHint] = useState<HintKey>('default');
   const [pending, setPending] = useState<PendingAction>(null);
   const [isPasswordMailSent, setIsPasswordMailSent] = useState(false);
+  
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState<'save' | 'clear' | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
-  // dialog.close() fires the "close" event, which calls onClose below.
-  // Escape fires the same event, so there is one way out for every case.
   function closeDialog() {
     dialogRef.current?.close();
   }
 
-  function handleSave() {
-    onSaveProfile({ displayName: name.trim(), city });
-    void i18n.changeLanguage(language);
-    closeDialog();
+  async function handleSave() {
+    setIsBusy(true);
+    setError(null);
+    try {
+      await onSaveProfile({ displayName: name.trim(), city }, language);
+      void i18n.changeLanguage(language);
+      closeDialog();
+    } catch (saveError) {
+      console.error('Could not save the profile', saveError);
+      setError('save');
+      setIsBusy(false);
+    }
   }
 
-  function handleClearProfile() {
-    onClearProfile();
-    closeDialog();
+  async function handleClearProfile() {
+    setIsBusy(true);
+    setError(null);
+    try {
+      await onClearProfile();
+      closeDialog();
+    } catch (clearError) {
+      console.error('Could not clear the profile', clearError);
+      setError('clear');
+      setIsBusy(false);
+    }
   }
 
   function handleDeleteAccount() {
@@ -146,7 +160,6 @@ export function SettingsModal({
     setIsPasswordMailSent(true);
   }
 
-  // A click on the dark backdrop counts as a click on the <dialog> itself.
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target === event.currentTarget) closeDialog();
   }
@@ -277,6 +290,12 @@ export function SettingsModal({
             </div>
           </fieldset>
 
+          {error === 'save' && (
+            <p role="alert" className="text-sm font-medium text-red-800">
+              {t('settings.error')}
+            </p>
+          )}
+
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -287,8 +306,9 @@ export function SettingsModal({
             </button>
             <button
               type="button"
-              onClick={handleSave}
-              className="min-h-10 cursor-pointer rounded-full border border-teal-ink/30 bg-sky-pill px-5 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+              onClick={() => void handleSave()}
+              disabled={isBusy}
+              className="min-h-10 cursor-pointer rounded-full border border-teal-ink/30 bg-sky-pill px-5 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
             >
               {t('settings.save')}
             </button>
@@ -363,9 +383,16 @@ export function SettingsModal({
               message={t('settings.danger.clearProfile.confirm')}
               confirmLabel={t('settings.danger.clearProfile.yes')}
               cancelLabel={t('settings.cancel')}
-              onConfirm={handleClearProfile}
+              isBusy={isBusy}
+              onConfirm={() => void handleClearProfile()}
               onCancel={() => setPending(null)}
             />
+          )}
+
+          {error === 'clear' && (
+            <p role="alert" className="text-sm font-medium text-red-800">
+              {t('settings.error')}
+            </p>
           )}
 
           {pending === 'deleteAccount' && (

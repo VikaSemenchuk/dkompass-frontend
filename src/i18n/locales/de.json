@@ -55,6 +55,7 @@
         "yes": "Ja, Konto endgültig löschen"
       }
     },
+    "error": "Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal.",
     "nudge": {
       "text": "Wollen wir uns kennenlernen?",
       "yes": "Gerne",

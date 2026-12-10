@@ -55,6 +55,7 @@
         "yes": "Yes, delete account permanently"
       }
     },
+    "error": "That did not work. Please try again.",
     "nudge": {
       "text": "Shall we get to know each other?",
       "yes": "Sure",
