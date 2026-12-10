@@ -182,7 +182,8 @@
       }
     },
     "aiNotice": "Übersetzung durch KI – kann Fehler enthalten. Maßgeblich sind die offiziellen Quellen.",
-    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt."
+    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt.",
+    "closeNotice": "Hinweis schließen"
   },
   "progress": {
     "header": {
@@ -268,7 +269,8 @@
     "details": {
       "close": "Details schließen",
       "backToList": "Zurück zur Übersicht",
-      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)"
+      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)",
+      "resizeHeight": "Fensterhöhe anpassen (Doppelklick zum Zurücksetzen)"
     }
   }
 }

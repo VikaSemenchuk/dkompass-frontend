@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   Info,
-  Languages,
   MapPin,
   MousePointerClick,
   RotateCcw,
@@ -35,6 +34,8 @@ import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { UserMenu } from '../auth/UserMenu';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { TranslationNotice } from '../TranslationNotice';
+import { WorkspaceHeaderSwitcher } from '../WorkspaceHeaderSwitcher';
 import { StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
@@ -105,7 +106,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const [isLoadingGraph, setIsLoadingGraph] = useState(true);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [graphReloadKey, setGraphReloadKey] = useState(0);
-  const [graphNotice, setGraphNotice] = useState<'ai' | 'missing' | null>(null);
+  const [graphNoticeState, setGraphNoticeState] = useState<{
+    lang: CatalogLang;
+    notice: 'ai' | 'missing' | null;
+  } | null>(null);
+  const graphNotice =
+    graphNoticeState?.lang === lang ? graphNoticeState.notice : null;
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedSubcategoryId, setSelectedSubcategoryId] = useState<string | null>(null);
@@ -177,9 +183,14 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       .then((graph) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
         setCategories(nextCategories);
-        setGraphNotice(
-          graph.translationMissing ? 'missing' : graph.isAiTranslated ? 'ai' : null,
-        );
+        setGraphNoticeState({
+          lang,
+          notice: graph.translationMissing
+            ? 'missing'
+            : graph.isAiTranslated
+              ? 'ai'
+              : null,
+        });
 
         const targetServiceId = serviceParamRef.current;
         const deepLinked = targetServiceId
@@ -597,11 +608,15 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     >
       {/* ───────────── Top bar ───────────── */}
       <header className="sticky top-0 z-40 border-b border-teal-ink/10 bg-background-soft/90 backdrop-blur-md">
-        <div className="flex h-14 w-full items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:h-16 lg:px-8">
+        <div
+          className={`flex h-14 w-full items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6 md:h-16 lg:px-8 ${
+            isAuthenticated ? 'md:grid md:grid-cols-[1fr_auto_1fr] md:items-center' : ''
+          }`}
+        >
           <Link
             to="/"
             aria-label={t('map.navigator.home')}
-            className="group flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
+            className="group flex min-h-11 items-center gap-2 justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
             <img
               src="/dkompass.svg"
@@ -609,14 +624,28 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               className="h-8 w-auto sm:h-9"
             />
             <span className="flex items-baseline gap-2">
-              <span className="hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block" aria-hidden="true" />
-              <span className="hidden text-xs font-medium leading-none text-foreground/60 sm:inline">
+              <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
+                dkompass
+              </span>
+              <span
+                className={`hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block ${
+                  isAuthenticated ? 'md:hidden' : ''
+                }`}
+                aria-hidden="true"
+              />
+              <span
+                className={`hidden text-xs font-medium leading-none text-foreground/60 sm:inline ${
+                  isAuthenticated ? 'md:hidden' : ''
+                }`}
+              >
                 {t('map.navigator.serviceMap')}
               </span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          {isAuthenticated && <WorkspaceHeaderSwitcher active="map" />}
+
+          <div className="flex items-center justify-self-end gap-1.5 sm:gap-2.5">
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
@@ -652,7 +681,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink lg:inline-flex"
+                className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink xl:inline-flex"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
                   <Check size={12} strokeWidth={2.25} aria-hidden="true" />
@@ -693,15 +722,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         </div>
       </header>
 
-      {graphNotice && (
-        <p
-          role="status"
-          className="pointer-events-none fixed right-3 top-[3.75rem] z-30 flex max-w-[16rem] items-start gap-2 rounded-2xl border border-teal-ink/15 bg-acid-yellow/50 px-3 py-2 text-xs font-medium leading-snug text-emerald-ink shadow-[0_4px_16px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] backdrop-blur-sm sm:max-w-xs md:right-6 md:top-[4.5rem]"
-        >
-          <Languages size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-teal-ink" />
-          <span>{graphNotice === 'ai' ? t('map.aiNotice') : t('map.translationMissing')}</span>
-        </p>
-      )}
+      <TranslationNotice notice={graphNotice} lang={lang} />
 
       {progressSaveError && (
         <div

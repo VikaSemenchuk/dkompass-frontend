@@ -182,7 +182,8 @@
       }
     },
     "aiNotice": "AI translation – may contain errors. The official sources are authoritative.",
-    "translationMissing": "No translation is available for this language yet. German is shown."
+    "translationMissing": "No translation is available for this language yet. German is shown.",
+    "closeNotice": "Close notice"
   },
   "progress": {
     "header": {
@@ -268,7 +269,8 @@
     "details": {
       "close": "Close details",
       "backToList": "Back to overview",
-      "resizePanels": "Resize panels (double-click to reset)"
+      "resizePanels": "Resize panels (double-click to reset)",
+      "resizeHeight": "Resize details height (double-click to reset)"
     }
   }
 }
