@@ -126,14 +126,9 @@ export function ProgressSidebar({
             <User size={18} {...ICON_STROKE} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-bold tracking-[-0.015em] text-emerald-ink">
-                {t('progress.cabinet.title')}
-              </p>
-              <span className="shrink-0 rounded-full border border-teal-ink/15 bg-background-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-teal-ink">
-                {items.length}
-              </span>
-            </div>
+            <p className="truncate text-sm font-bold tracking-[-0.015em] text-emerald-ink">
+              {t('progress.cabinet.title')}
+            </p>
             <p className="truncate text-[11px] font-medium text-foreground/55">
               {t('progress.cabinet.allServicesSubtitle')}
             </p>
