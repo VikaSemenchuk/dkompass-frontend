@@ -32,6 +32,7 @@ import { DesktopDetailsSidebar } from './DesktopDetailsSidebar';
 import { DesktopServiceTree } from './DesktopServiceTree';
 import { DesktopSidebar } from './DesktopSidebar';
 import { UserMenu } from '../auth/UserMenu';
+import { BrandLogo } from '../BrandLogo';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { TranslationNotice } from '../TranslationNotice';
 import { WorkspaceHeaderSwitcher } from '../WorkspaceHeaderSwitcher';
@@ -615,15 +616,8 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
             aria-label={t('map.navigator.home')}
             className="group flex min-h-11 items-center gap-2 justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
-            <img
-              src="/dkompass.svg"
-              alt="dkompass"
-              className="h-8 w-auto sm:h-9"
-            />
+            <BrandLogo />
             <span className="flex items-baseline gap-2">
-              <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
-                dkompass
-              </span>
               <span
                 className={`hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block ${
                   isAuthenticated ? 'md:hidden' : ''
@@ -643,6 +637,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
           {isAuthenticated && <WorkspaceHeaderSwitcher active="map" />}
 
           <div className="flex items-center justify-self-end gap-1.5 sm:gap-2.5">
+            {/* Step counter hidden for now: it reads as if every opened card was started.
             {isAuthenticated ? (
               <Link
                 to="/profile"
@@ -699,6 +694,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
                 <span>{t('map.navigator.stepsDone')}</span>
               </span>
             )}
+            */}
             {/* Static initials, replaced by <UserMenu /> (login / logout and user icon).
             Later the icon becomes the initials from the user profile.
             <span

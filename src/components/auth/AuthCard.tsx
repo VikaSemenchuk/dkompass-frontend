@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LanguageSwitcher } from '../LanguageSwitcher';
-import { BrandMark } from '../service-navigator/MapChrome';
+import { BrandLogo } from '../BrandLogo';
 
 interface AuthCardProps {
   title: string;
@@ -17,16 +17,13 @@ export function AuthCard({ title, children }: AuthCardProps) {
             to="/"
             className="group flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
-            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
-            <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
-              dkompass
-            </span>
+            <BrandLogo />
           </Link>
           <LanguageSwitcher />
         </div>
       </header>
 
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
+      <div className="flex flex-1 items-start justify-center px-4 pb-10 pt-10 sm:pt-[10vh]">
         <main className="w-full max-w-md rounded-3xl border border-teal-ink/10 bg-surface p-6 shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:p-8">
           <h1 className="mb-6 text-2xl font-bold leading-tight tracking-[-0.02em] text-emerald-ink">
             {title}
