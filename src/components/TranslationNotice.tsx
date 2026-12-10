@@ -20,7 +20,6 @@ function setAckedNoticeKey(key: string): void {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, key);
   } catch {
-    // Ignore storage errors (e.g. private browsing restrictions).
   }
 }
 
@@ -28,7 +27,6 @@ function clearAckedNoticeKey(): void {
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Ignore storage errors (e.g. private browsing restrictions).
   }
 }
 

@@ -1178,7 +1178,7 @@ export function Dashboard() {
                   className="flex min-w-0 flex-1 flex-col xl:sticky xl:top-20"
                 >
                   {selectedSubcategory && personalTreeLayout ? (
-                    <div className="relative flex h-[520px] flex-1 flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
+                    <div className="relative flex h-[520px] flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
                       <div className="min-h-0 flex-1">
                         <ProgressServiceTree
                           category={selectedSubcategory}
@@ -1201,7 +1201,7 @@ export function Dashboard() {
                       </p>
                     </div>
                   ) : (
-                    <div className="flex h-[520px] flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
+                    <div className="flex h-[520px] flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:h-[calc(100vh-14rem)] xl:min-h-[480px]">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                         <GitBranch
                           size={ICON_SIZE.lg}

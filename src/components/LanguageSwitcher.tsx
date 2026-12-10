@@ -9,14 +9,12 @@ const LANGUAGE_NAMES: Record<AppLanguage, string> = {
   uk: 'Українська',
 };
 
-// Custom drop-down: the page texts and the data from the API change language.
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  // While the list is open: a click outside or the Escape key closes it.
   useEffect(() => {
     if (!isOpen) return;
 

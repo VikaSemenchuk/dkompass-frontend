@@ -118,7 +118,7 @@ export function ProgressSidebar({
   return (
     <aside
       aria-label={t('progress.cabinet.title')}
-      className="flex w-[288px] shrink-0 flex-col md:sticky md:top-20 xl:w-[304px]"
+      className="flex w-[304px] shrink-0 flex-col md:sticky md:top-20 xl:w-[320px]"
     >
       <section className="flex flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
         <div className="flex items-center gap-3 px-4 py-3.5">

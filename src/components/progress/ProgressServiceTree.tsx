@@ -109,7 +109,7 @@ export function ProgressServiceTree({
         ) * 100,
       ) / 100;
     const x = (viewportSize.width - graphWidth * scale) / 2;
-    const y = Math.max(44, (viewportSize.height - graphHeight * scale) / 2 + 12);
+    const y = Math.round(Math.max(12, 52 - TREE_TOP_PADDING * scale));
     return { scale, x, y };
   }, [viewportSize.width, viewportSize.height, graphWidth, graphHeight]);
 
@@ -230,7 +230,7 @@ export function ProgressServiceTree({
                   onClick={() =>
                     setTransform(
                       (viewportSize.width - graphWidth) / 2,
-                      Math.max(44, (viewportSize.height - graphHeight) / 2 + 12),
+                      Math.round(Math.max(12, 52 - TREE_TOP_PADDING)),
                       1,
                       animMs,
                     )
