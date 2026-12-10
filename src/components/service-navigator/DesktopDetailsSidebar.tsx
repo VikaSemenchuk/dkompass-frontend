@@ -284,7 +284,7 @@ export function DesktopDetailsSidebar({
 
   const headerSubtitle = node
     ? (subcategory?.title ?? category?.title ?? '')
-    : (category?.title ?? 'Lebenslage');
+    : (category?.title ?? 'Lebenssituation');
   const headerTitle = node
     ? node.kind === 'service'
       ? 'Service details'
