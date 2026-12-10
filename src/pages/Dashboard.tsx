@@ -997,22 +997,24 @@ export function Dashboard() {
                     selectedSubcategory && (
                       <div
                         key="progress-middle-details"
-                        className="min-w-0 w-full xl:w-[calc(var(--details-split)-10px)] xl:shrink-0"
+                        className="min-w-0 w-full xl:relative xl:w-[calc(var(--details-split)-10px)] xl:shrink-0"
                       >
-                        <ProgressServiceDetails
-                          node={resolvedSelectedNode}
-                          subcategoryTitle={selectedSubcategory.title}
-                          status={selectedStatus}
-                          updatedAt={selectedUpdatedAt}
-                          isLoadingDetails={isLoadingDetails}
-                          detailsError={detailsError}
-                          onRetryDetails={() => {
-                            setDetailsErrorState(null);
-                            setDetailsRetryKey((key) => key + 1);
-                          }}
-                          onClose={() => setSelectedNodeId(null)}
-                          onChangeStepStatus={handleChangeStatus}
-                        />
+                        <div className="xl:absolute xl:inset-0">
+                          <ProgressServiceDetails
+                            node={resolvedSelectedNode}
+                            subcategoryTitle={selectedSubcategory.title}
+                            status={selectedStatus}
+                            updatedAt={selectedUpdatedAt}
+                            isLoadingDetails={isLoadingDetails}
+                            detailsError={detailsError}
+                            onRetryDetails={() => {
+                              setDetailsErrorState(null);
+                              setDetailsRetryKey((key) => key + 1);
+                            }}
+                            onClose={() => setSelectedNodeId(null)}
+                            onChangeStepStatus={handleChangeStatus}
+                          />
+                        </div>
                       </div>
                     )}
                 </AnimatePresence>
@@ -1059,7 +1061,7 @@ export function Dashboard() {
                   className="flex min-w-0 flex-1 flex-col"
                 >
                   {selectedSubcategory && personalTreeLayout ? (
-                    <div className="relative flex flex-1 flex-col rounded-3xl border border-teal-ink/15 bg-surface px-4 pb-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
+                    <div className="relative flex flex-1 flex-col rounded-3xl border border-teal-ink/15 bg-surface px-4 pb-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6 xl:min-h-[460px]">
                       <DesktopServiceTree
                         category={selectedSubcategory}
                         layout={personalTreeLayout}
@@ -1088,7 +1090,7 @@ export function Dashboard() {
                       </p>
                     </div>
                   ) : (
-                    <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-3xl border border-teal-ink/15 bg-surface p-8 text-center shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] xl:min-h-[460px]">
                       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-background/25 text-teal-ink">
                         <GitBranch
                           size={ICON_SIZE.lg}

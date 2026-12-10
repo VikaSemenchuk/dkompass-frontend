@@ -80,7 +80,7 @@ export function ProgressServiceDetails({
       }`}
     >
       {/* ───────────── Header ───────────── */}
-      <div className="flex items-center justify-between gap-3 px-5 py-4 sm:px-6">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/35 text-teal-ink">
             <Icon size={19} {...ICON_STROKE} aria-hidden="true" />
@@ -116,14 +116,14 @@ export function ProgressServiceDetails({
         </button>
       </div>
 
-      <div className="mx-5 h-px bg-teal-ink/10 sm:mx-6" aria-hidden="true" />
+      <div className="mx-5 h-px shrink-0 bg-teal-ink/10 sm:mx-6" aria-hidden="true" />
 
       {/* ───────────── Scrollable body ───────────── */}
       <div
         className={`scrollbar-ink px-5 py-5 sm:px-6 ${
           isMobile
             ? ''
-            : 'min-h-0 flex-1 max-h-[calc(100vh-19rem)] overflow-y-auto xl:h-0 xl:min-h-[calc(100vh-19rem)] xl:max-h-none'
+            : 'min-h-0 flex-1 max-h-[calc(100vh-19rem)] overflow-y-auto xl:max-h-none'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
