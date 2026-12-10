@@ -2,6 +2,65 @@
   "common": {
     "languageSwitcher": "Select language"
   },
+  "settings": {
+    "title": "Settings",
+    "open": "Open settings",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "optional",
+    "greeting": "Hello, {{name}}",
+    "greetingAnonymous": "Hello!",
+    "kompi": {
+      "alt": "Kompi, your assistant"
+    },
+    "hints": {
+      "default": "Hi, I'm Kompi! Everything here is optional. You can change or delete it at any time.",
+      "name": "What should I call you? A first name or nickname is enough.",
+      "city": "I need your city to find the services that are available to you.",
+      "language": "This language is saved in your profile and applies on all your devices.",
+      "password": "I'll send you an email with a link where you can set a new password.",
+      "danger": "Here you can delete your data. Deleting only your profile data keeps your progress."
+    },
+    "profile": {
+      "legend": "About you",
+      "name": {
+        "label": "What should we call you?",
+        "placeholder": "First name or nickname"
+      },
+      "city": {
+        "label": "City",
+        "placeholder": "Please choose",
+        "none": "Not specified"
+      }
+    },
+    "language": {
+      "legend": "Language"
+    },
+    "account": {
+      "title": "Account",
+      "resetPassword": "Reset password",
+      "passwordSent": "We have sent you an email with a link."
+    },
+    "danger": {
+      "title": "Danger zone",
+      "clearProfile": {
+        "button": "Delete profile data",
+        "confirm": "Your name, city and saved language will be deleted. Your progress is kept.",
+        "yes": "Yes, delete profile data"
+      },
+      "deleteAccount": {
+        "button": "Delete account",
+        "confirm": "Your account and all your data, including your progress, will be permanently deleted. This cannot be undone.",
+        "yes": "Yes, delete account permanently"
+      }
+    },
+    "nudge": {
+      "text": "Shall we get to know each other?",
+      "yes": "Sure",
+      "later": "Later"
+    }
+  },
   "auth": {
     "nav": {
       "login": "Log in",
@@ -109,6 +168,7 @@
       "markCompleted": "Mark as completed",
       "startWorking": "Start working",
       "removeFromInProgress": "Remove from in progress",
+      "openInCabinet": "Go to my workspace",
       "moveToInProgress": "Move back to in progress",
       "loginToSaveProgress": "Log in to save progress",
       "resizeWindow": "Resize service details window",
@@ -146,7 +206,7 @@
       "servicesCount": "{{value}} services",
       "selectStepHint": "Select a step to see required documents and online services.",
       "tapStepHint": "Tap a step to see required documents and details.",
-      "srMapTitle": "Service map — {{city}}",
+      "srMapTitle": "Service map",
       "exploreByCategory": "Explore by category",
       "categoryPosition": "Category {{index}} of {{total}}",
       "comingSoonSr": ", coming soon",
@@ -259,7 +319,6 @@
     },
     "cabinet": {
       "title": "My workspace",
-      "allServicesSubtitle": "All active & completed",
       "servicesTab": "My services",
       "checklistsTab": "My checklists",
       "checklistsSoonTitle": "Checklists coming soon",

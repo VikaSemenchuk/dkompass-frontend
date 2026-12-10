@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LANGUAGES, type AppLanguage } from '../i18n';
-
-const LANGUAGE_NAMES: Record<AppLanguage, string> = {
-  de: 'Deutsch',
-  en: 'English',
-  uk: 'Українська',
-};
+import { LANGUAGE_NAMES, LANGUAGES, type AppLanguage } from '../i18n';
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();

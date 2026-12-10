@@ -27,7 +27,7 @@ export function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to="/map" replace />;
+    return <Navigate to="/profile" replace />;
   }
 
   async function handleSubmit(event: SubmitEvent) {

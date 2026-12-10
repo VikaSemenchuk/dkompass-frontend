@@ -10,6 +10,7 @@ import {
 } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowRight,
   Check,
   ExternalLink,
   FileText,
@@ -103,6 +104,9 @@ export function ServiceDetailsOverlay({
     top: 0,
     bottom: 0,
   });
+
+  // The map only explores. Working with a card happens in the cabinet.
+  const cabinetLink = node ? `/profile?service=${encodeURIComponent(node.id)}` : '/profile';
 
   const updateDragConstraints = () => {
     if (isMobile || !constraintsRef.current || !sectionRef.current) return;
@@ -788,14 +792,7 @@ export function ServiceDetailsOverlay({
                     )}
                     {status === 'in_progress' && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => onChangeStepStatus(node, 'completed')}
-                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-                        >
-                          <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                          <span>{t('map.details.markCompleted')}</span>
-                        </button>
+                        <Link                          to={cabinetLink}                          className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"                        >                          <ArrowRight size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />                          <span>{t('map.details.openInCabinet')}</span>                        </Link>
                         <button
                           type="button"
                           onClick={() => onChangeStepStatus(node, 'not_started')}

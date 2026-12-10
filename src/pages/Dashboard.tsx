@@ -23,7 +23,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   fetchCatalogGraph,
   fetchServiceDetails,
@@ -38,6 +38,7 @@ import {
   type UserStepStatus,
 } from '../api/progressApi';
 import { useAuth } from '../auth/useAuth';
+import { BrandLogo } from '../components/BrandLogo';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { TranslationNotice } from '../components/TranslationNotice';
 import { WorkspaceHeaderSwitcher } from '../components/WorkspaceHeaderSwitcher';
@@ -49,7 +50,6 @@ import {
   type TrackedServiceItem,
 } from '../components/progress/ProgressSidebar';
 import { ProgressServiceTree } from '../components/progress/ProgressServiceTree';
-import { BrandMark } from '../components/service-navigator/MapChrome';
 import { MobileServiceTree } from '../components/service-navigator/MobileServiceTree';
 import {
   buildServiceCategoriesFromGraph,
@@ -697,6 +697,37 @@ export function Dashboard() {
     setSelectedNodeId(item.service.id);
   };
 
+  // A link from the map (/profile?service=<id>) opens that card here.
+  // Selecting happens while rendering, once, when the data has loaded
+  // (React allows setState during render if it is guarded by a condition).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openServiceId = searchParams.get('service');
+  const [handledServiceId, setHandledServiceId] = useState<string | null>(null);
+
+  if (
+    openServiceId &&
+    openServiceId !== handledServiceId &&
+    !isLoadingGraph &&
+    !isLoadingProgress
+  ) {
+    setHandledServiceId(openServiceId);
+    const linkedItem = allTrackedItems.find(
+      (tracked) => tracked.service.id === openServiceId,
+    );
+    if (linkedItem) {
+      setSelectedCategoryId(linkedItem.category.id);
+      setSelectedSubcategoryId(linkedItem.subcategory.id);
+      setSelectedNodeId(linkedItem.service.id);
+    }
+  }
+
+  // After that, remove the parameter, so a reload does not open the card again.
+  useEffect(() => {
+    if (openServiceId && openServiceId === handledServiceId) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [openServiceId, handledServiceId, setSearchParams]);
+
   const handleSelectTreeNode = (nodeId: string) => {
     if (!selectedSubcategory || nodeId === selectedSubcategory.id) {
       setSelectedNodeId(null);
@@ -825,11 +856,8 @@ export function Dashboard() {
             aria-label={t('map.navigator.home')}
             className="group flex min-h-11 items-center gap-2 justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
-            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+            <BrandLogo />
             <span className="flex items-baseline gap-2">
-              <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
-                dkompass
-              </span>
               <span
                 className={`hidden h-3.5 w-px self-center bg-teal-ink/15 sm:block ${
                   isAuthenticated ? 'md:hidden' : ''

@@ -5,12 +5,22 @@ import {
   Clock,
   Compass,
   ListChecks,
+  Settings,
   User,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { UserStepStatus } from '../../api/progressApi';
+import { ProfileBanner } from '../settings/ProfileBanner';
+import { useAuth } from '../../auth/useAuth';
+import { useProfile } from '../../profile/useProfile';
+import {
+  getInitials,
+  rememberNudgeDismissed,
+  wasNudgeDismissed,
+} from '../settings/profile';
+import { SettingsModal } from '../settings/SettingsModal';
 import type {
   ServiceCategory,
   ServiceNode,
@@ -70,6 +80,14 @@ export function ProgressSidebar({
   const [openSubcategoryIds, setOpenSubcategoryIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const { user } = useAuth();
+  const userId = user?.id ?? '';
+  const { profile, saveProfile, clearProfile } = useProfile();
+  const initials = getInitials(profile.displayName);
+  const [isNudgeDismissed, setIsNudgeDismissed] = useState(() =>
+    wasNudgeDismissed(userId),
+  );
 
   const inProgressCount = useMemo(
     () => items.filter((item) => item.status === 'in_progress').length,
@@ -120,22 +138,53 @@ export function ProgressSidebar({
       aria-label={t('progress.cabinet.title')}
       className="flex w-[304px] shrink-0 flex-col md:sticky md:top-20 xl:w-[320px]"
     >
+      {isSettingsOpen && (
+        <SettingsModal
+          profile={profile}
+          onSaveProfile={saveProfile}
+          onClearProfile={clearProfile}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
+
       <section className="flex flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
         <div className="flex items-center gap-3 px-4 py-3.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/35 text-teal-ink">
-            <User size={18} {...ICON_STROKE} aria-hidden="true" />
+            {initials ? (
+              <span aria-hidden="true" className="text-sm font-bold">
+                {initials}
+              </span>
+            ) : (
+              <User size={18} {...ICON_STROKE} aria-hidden="true" />
+            )}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold tracking-[-0.015em] text-emerald-ink">
+            <p className="truncate text-lg font-bold leading-tight tracking-[-0.015em] text-emerald-ink">
               {t('progress.cabinet.title')}
             </p>
-            <p className="truncate text-[11px] font-medium text-foreground/55">
-              {t('progress.cabinet.allServicesSubtitle')}
-            </p>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            aria-label={t('settings.open')}
+            title={t('settings.open')}
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-sky-pill text-teal-ink transition-colors duration-150 hover:bg-sky-pill/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+          >
+            <Settings size={16} {...ICON_STROKE} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="mx-4 h-px bg-teal-ink/10" aria-hidden="true" />
+
+        <ProfileBanner
+          profile={profile}
+          isNudgeDismissed={isNudgeDismissed}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onDismissNudge={() => {
+            rememberNudgeDismissed(userId);
+            setIsNudgeDismissed(true);
+          }}
+        />
 
         <div className="px-3.5 pt-3">
           <div
