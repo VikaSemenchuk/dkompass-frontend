@@ -11,7 +11,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import i18n from '../../i18n';
@@ -36,7 +36,7 @@ import { UserMenu } from '../auth/UserMenu';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { TranslationNotice } from '../TranslationNotice';
 import { WorkspaceHeaderSwitcher } from '../WorkspaceHeaderSwitcher';
-import { BrandMark, StatusLegend } from './MapChrome';
+import { StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
 import {
@@ -139,17 +139,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
 
-  const categoriesRef = useRef<ServiceCategory[]>([]);
   const tokenRef = useRef<string | null>(token);
   const logoutRef = useRef(logout);
   const isMobileRef = useRef(isMobile);
   const serviceParamRef = useRef(serviceParam);
-  const hasDeepLinkRef = useRef(Boolean(serviceParam));
-  const pendingSavedNavRef = useRef<{
-    token: string;
-    lastSituationKey: string | null;
-    lastCategoryKey: string | null;
-  } | null>(null);
 
   useEffect(() => {
     tokenRef.current = token;
@@ -165,9 +158,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
 
   useEffect(() => {
     serviceParamRef.current = serviceParam;
-    if (serviceParam) {
-      hasDeepLinkRef.current = true;
-    }
   }, [serviceParam]);
 
   const completedStepIds = useMemo(
@@ -186,44 +176,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
     [token, progressState],
   );
 
-  const applySelection = useCallback(
-    (
-      nextCategories: ServiceCategory[],
-      preferredSituationId: string | null,
-      preferredSubId: string | null,
-    ) => {
-      setSelectedCategoryId((currentCategoryId) => {
-        const targetSituationId = preferredSituationId ?? currentCategoryId;
-        const matchedCategory =
-          nextCategories.find((item) => item.id === targetSituationId) ??
-          nextCategories[0] ??
-          null;
-
-        setSelectedSubcategoryId((currentSubId) => {
-          const targetSubId = preferredSubId ?? currentSubId;
-          if (
-            matchedCategory &&
-            targetSubId &&
-            matchedCategory.subcategories.some((sub) => sub.id === targetSubId)
-          ) {
-            return targetSubId;
-          }
-          return matchedCategory?.subcategories[0]?.id ?? null;
-        });
-
-        return matchedCategory?.id ?? null;
-      });
-    },
-    [],
-  );
-
   useEffect(() => {
     const controller = new AbortController();
 
     fetchCatalogGraph(lang, controller.signal)
       .then((graph) => {
         const nextCategories = buildServiceCategoriesFromGraph(graph);
-        categoriesRef.current = nextCategories;
         setCategories(nextCategories);
         setGraphNoticeState({
           lang,
@@ -233,12 +191,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
               ? 'ai'
               : null,
         });
-
-        const pending =
-          pendingSavedNavRef.current?.token === tokenRef.current
-            ? pendingSavedNavRef.current
-            : null;
-        pendingSavedNavRef.current = null;
 
         const targetServiceId = serviceParamRef.current;
         const deepLinked = targetServiceId
@@ -266,12 +218,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             },
             { replace: true },
           );
-        } else if (!hasDeepLinkRef.current) {
-          applySelection(
-            nextCategories,
-            pending?.lastSituationKey ?? null,
-            pending?.lastCategoryKey ?? null,
-          );
         }
       })
       .catch((error: unknown) => {
@@ -289,11 +235,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [graphReloadKey, lang, applySelection, setSearchParams]);
+  }, [graphReloadKey, lang, setSearchParams]);
 
   useEffect(() => {
     if (!token) {
-      pendingSavedNavRef.current = null;
       return;
     }
 
@@ -308,25 +253,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
         });
         setProgressSaveError(null);
 
-        if (hasDeepLinkRef.current) {
-          pendingSavedNavRef.current = null;
-          return;
-        }
-
-        if (categoriesRef.current.length > 0) {
-          pendingSavedNavRef.current = null;
-          applySelection(
-            categoriesRef.current,
-            progress.lastSituationKey,
-            progress.lastCategoryKey,
-          );
-        } else {
-          pendingSavedNavRef.current = {
-            token,
-            lastSituationKey: progress.lastSituationKey,
-            lastCategoryKey: progress.lastCategoryKey,
-          };
-        }
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -337,7 +263,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
 
     return () => controller.abort();
-  }, [token, applySelection]);
+  }, [token]);
 
   const totalServiceCount = useMemo(
     () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
@@ -528,7 +454,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const selectCategory = (categoryId: string) => {
-    pendingSavedNavRef.current = null;
     const nextCategory =
       categories.find((category) => category.id === categoryId) ?? null;
     const nextSubcategoryId = nextCategory?.subcategories[0]?.id ?? null;
@@ -550,7 +475,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
   };
 
   const selectSubcategory = (subcategoryId: string) => {
-    pendingSavedNavRef.current = null;
     setSelectedSubcategoryId(subcategoryId);
     setExpandedGroupIds([]);
     setSelectedNodeId(null);
@@ -568,6 +492,17 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       });
     }
   };
+
+  const selectHome = () => {
+    setSelectedCategoryId(null);
+    setSelectedSubcategoryId(null);
+    setExpandedGroupIds([]);
+    setSelectedNodeId(null);
+    setIsDetailsSidebarOpen(false);
+    setIsMobileInfoOpen(false);
+  };
+
+  const isHomeView = selectedCategoryId === null;
 
   const handleSelectNode = (nodeId: string) => {
     const node = selectedSubcategory?.nodes.find((item) => item.id === nodeId);
@@ -683,7 +618,11 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             aria-label={t('map.navigator.home')}
             className="group flex min-h-11 items-center gap-2 justify-self-start rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink sm:gap-3"
           >
-            <BrandMark className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
+            <img
+              src="/dkompass.svg"
+              alt="dkompass"
+              className="h-8 w-auto sm:h-9"
+            />
             <span className="flex items-baseline gap-2">
               <span className="text-[15px] font-bold leading-none tracking-[-0.02em] text-emerald-ink sm:text-base">
                 dkompass
@@ -896,10 +835,12 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                 categories={categories}
                 selectedCategoryId={selectedCategoryId}
                 selectedSubcategoryId={selectedSubcategoryId}
+                isHomeActive={isHomeView}
                 overallCompleted={overallCompleted}
                 totalServiceCount={totalServiceCount}
                 isPinned={isSidebarPinned}
                 onTogglePin={handleToggleLeftSidebar}
+                onSelectHome={selectHome}
                 onSelectCategory={selectCategory}
                 onSelectSubcategory={selectSubcategory}
                 getCategoryCompleteCount={categoryCompleteCount}
@@ -932,6 +873,8 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                     {t('map.navigator.selectStepHint')}
                     </p>
                   </div>
+                ) : isHomeView ? (
+                  <LandingPage categories={categories} onSelectCategory={selectCategory} />
                 ) : selectedCategory ? (
                   <EmptyCategory title={selectedCategory.title} />
                 ) : null}
@@ -1020,6 +963,10 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             })}
           </ul>
         </section>
+
+        {isHomeView && (
+          <LandingPage categories={categories} onSelectCategory={selectCategory} />
+        )}
 
         <AnimatePresence initial={false} mode="wait">
           {selectedCategory && (
@@ -1237,6 +1184,94 @@ function EmptyCategory({ title, className = '' }: { title: string; className?: s
       <p className="mt-1.5 text-[15px] font-normal leading-relaxed text-foreground/75">
         {t('map.navigator.emptyText', { title })}
       </p>
+    </div>
+  );
+}
+
+function LandingPage({
+  categories,
+  onSelectCategory,
+}: {
+  categories: readonly ServiceCategory[];
+  onSelectCategory: (categoryId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const positions = [
+    'left-1/2 top-0 -translate-x-1/2',
+    'left-0 top-1/4 -translate-y-1/2',
+    'right-0 top-1/4 -translate-y-1/2',
+    'left-[5%] bottom-[8%]',
+    'right-[5%] bottom-[8%]',
+  ] as const;
+
+  return (
+    <div>
+      <div className="mb-5 min-w-0 max-w-3xl">
+        <h1
+          id="life-situations-heading"
+          className="text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance"
+        >
+          {t('map.sidebar.heading')}
+        </h1>
+        <p className="mt-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
+          Wobei können wir Ihnen helfen? Finden Sie passende Behördendienste für Ihre aktuelle Situation.
+        </p>
+      </div>
+
+      <section
+        aria-labelledby="life-situations-heading"
+        className="rounded-3xl border border-teal-ink/15 bg-surface px-4 py-8 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] sm:px-8 sm:py-10"
+      >
+        <div className="mx-auto max-w-4xl">
+
+        <div className="relative mx-auto mt-8 hidden min-h-[560px] max-w-3xl md:block">
+          <div className="absolute left-1/2 top-1/2 z-10 flex h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center">
+            <img
+              src="/kompi-search.webp"
+              alt="Kompi mit einer Lupe"
+              className="h-[28rem] w-[28rem] object-contain drop-shadow-[0_18px_18px_color-mix(in_srgb,var(--emerald-ink)_15%,transparent)]"
+            />
+          </div>
+
+          {categories.map((category, index) => {
+            const Icon = category.icon;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => onSelectCategory(category.id)}
+                className={`absolute z-20 flex min-h-14 max-w-52 items-center gap-2 rounded-xl border border-teal-ink/15 bg-background/20 px-3.5 py-2.5 text-left text-sm font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_10%,transparent)] transition-all duration-150 hover:border-teal-ink/30 hover:bg-background/35 hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--teal-ink)_14%,transparent)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${positions[index] ?? ''}`}
+              >
+                <Icon size={19} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-teal-ink" />
+                <span lang="de" className="min-w-0 hyphens-auto">
+                  {category.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-3 md:hidden">
+          {categories.map((category) => {
+            const Icon = category.icon;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => onSelectCategory(category.id)}
+                className="flex min-h-14 items-center gap-2 rounded-xl border border-teal-ink/15 bg-background/20 px-3 py-2.5 text-left text-sm font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--teal-ink)_10%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+              >
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-teal-ink" />
+                <span lang="de" className="min-w-0 hyphens-auto">
+                  {category.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        </div>
+      </section>
     </div>
   );
 }

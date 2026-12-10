@@ -122,7 +122,7 @@
     "sidebar": {
       "collapse": "Seitenleiste einklappen",
       "expand": "Seitenleiste ausklappen",
-      "heading": "Lebenslagen",
+      "heading": "Lebenssituationen",
       "subheading": "Service-Roadmap",
       "categoriesAria": "Dienstekategorien",
       "categories": "Kategorien",
@@ -139,7 +139,7 @@
       "closeError": "Fehlermeldung schließen",
       "loadingLabel": "Roadmap wird geladen",
       "loadingTitle": "Dienste werden geladen…",
-      "loadingText": "Wir holen die aktuellen Lebenslagen und Behördenschritte aus der Datenbank.",
+      "loadingText": "Wir holen die aktuellen Lebenssituationen und Behördenschritte aus der Datenbank.",
       "connectionError": "Verbindungsfehler",
       "mapLoadError": "Dienstekarte konnte nicht geladen werden",
       "retry": "Erneut versuchen",
@@ -156,7 +156,7 @@
       "emptyTitle": "Bald verfügbar",
       "emptyText": "Für „{{title}}“ sind derzeit noch keine Dienste hinterlegt.",
       "subtitle": "{{areas}} Bereiche · {{services}} Dienste",
-      "situationFallback": "Lebenslage"
+      "situationFallback": "Lebenssituation"
     },
     "errors": {
       "servicesLoadFailed": "Die Dienste konnten nicht geladen werden.",
@@ -192,7 +192,7 @@
     "guest": {
       "badge": "Persönliche Übersicht",
       "title": "Behalten Sie Ihre Behördengänge im Blick",
-      "description": "Melden Sie sich an, um Dienste in Bearbeitung zu markieren, erledigte Schritte zu speichern und Ihren Fortschritt über alle Lebenslagen zu verfolgen.",
+      "description": "Melden Sie sich an, um Dienste in Bearbeitung zu markieren, erledigte Schritte zu speichern und Ihren Fortschritt über alle Lebenssituationen zu verfolgen.",
       "loginCta": "Jetzt anmelden",
       "exploreMapCta": "Dienstekarte ansehen"
     },
@@ -207,18 +207,18 @@
     "hero": {
       "eyebrow": "Persönliches Dashboard",
       "title": "Ihr Fortschritt im Überblick",
-      "description": "Hier sehen Sie alle Dienste, die Sie aktuell bearbeiten oder bereits abgeschlossen haben – gebündelt über alle Lebenslagen."
+      "description": "Hier sehen Sie alle Dienste, die Sie aktuell bearbeiten oder bereits abgeschlossen haben – gebündelt über alle Lebenssituationen."
     },
     "categories": {
-      "aria": "Fortschritt nach Lebenslagen",
-      "heading": "Fortschritt nach Lebenslagen",
+      "aria": "Fortschritt nach Lebenssituationen",
+      "heading": "Fortschritt nach Lebenssituationen",
       "inProgressBadge": "{{count}} in Bearbeitung",
       "completedLabel": "{{completed}} von {{total}} erledigt"
     },
     "filters": {
       "aria": "Nach Status filtern",
       "all": "Alle",
-      "allCategories": "Alle Lebenslagen",
+      "allCategories": "Alle Lebenssituationen",
       "filteredBy": "Gefiltert nach: {{category}}",
       "resetFilters": "Filter zurücksetzen"
     },
