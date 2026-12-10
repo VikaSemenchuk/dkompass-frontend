@@ -36,7 +36,7 @@ export function WorkspaceHeaderSwitcher({ active }: WorkspaceHeaderSwitcherProps
       </Link>
 
       <Link
-        to="/dashboard"
+        to="/profile"
         aria-current={isDashboard ? 'page' : undefined}
         className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink ${
           isDashboard

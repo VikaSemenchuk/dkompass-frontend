@@ -23,7 +23,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   fetchCatalogGraph,
   fetchServiceDetails,
@@ -696,6 +696,37 @@ export function Dashboard() {
     setSelectedSubcategoryId(item.subcategory.id);
     setSelectedNodeId(item.service.id);
   };
+
+  // A link from the map (/profile?service=<id>) opens that card here.
+  // Selecting happens while rendering, once, when the data has loaded
+  // (React allows setState during render if it is guarded by a condition).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openServiceId = searchParams.get('service');
+  const [handledServiceId, setHandledServiceId] = useState<string | null>(null);
+
+  if (
+    openServiceId &&
+    openServiceId !== handledServiceId &&
+    !isLoadingGraph &&
+    !isLoadingProgress
+  ) {
+    setHandledServiceId(openServiceId);
+    const linkedItem = allTrackedItems.find(
+      (tracked) => tracked.service.id === openServiceId,
+    );
+    if (linkedItem) {
+      setSelectedCategoryId(linkedItem.category.id);
+      setSelectedSubcategoryId(linkedItem.subcategory.id);
+      setSelectedNodeId(linkedItem.service.id);
+    }
+  }
+
+  // After that, remove the parameter, so a reload does not open the card again.
+  useEffect(() => {
+    if (openServiceId && openServiceId === handledServiceId) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [openServiceId, handledServiceId, setSearchParams]);
 
   const handleSelectTreeNode = (nodeId: string) => {
     if (!selectedSubcategory || nodeId === selectedSubcategory.id) {

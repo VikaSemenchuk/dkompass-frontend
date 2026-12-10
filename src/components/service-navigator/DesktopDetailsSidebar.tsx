@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -237,6 +238,9 @@ export function DesktopDetailsSidebar({
       top: targetRect.top + targetRect.height / 2 - asideRect.top,
     });
   };
+
+  // The map only explores. Working with a card happens in the cabinet.
+  const cabinetLink = node ? `/profile?service=${encodeURIComponent(node.id)}` : '/profile';
 
   const handleToggle = () => {
     setHoveredTooltip(null);
@@ -912,21 +916,35 @@ export function DesktopDetailsSidebar({
             )
           ) : !isExpanded ? (
             (() => {
+              // "In progress" is handled by the link to the cabinet below.
               const collapsedNextStatus: UserStepStatus =
-                status === 'pending'
-                  ? 'in_progress'
-                  : status === 'in_progress'
-                    ? 'completed'
-                    : 'not_started';
+                status === 'pending' ? 'in_progress' : 'not_started';
               const collapsedLabel =
                 status === 'pending'
                   ? t('map.details.startWorking')
                   : status === 'in_progress'
-                    ? t('map.details.markCompleted')
+                    ? t('map.details.openInCabinet')
                     : t('map.details.markNotCompleted');
 
               return (
                 <div className="flex shrink-0 items-center justify-center bg-surface px-[15px] py-3.5">
+                  {status === 'in_progress' ? (
+                  <Link
+                    to={cabinetLink}
+                    onMouseEnter={(event) =>
+                      showTooltip(collapsedLabel, event.currentTarget)
+                    }
+                    onMouseLeave={() => setHoveredTooltip(null)}
+                    onFocus={(event) =>
+                      showTooltip(collapsedLabel, event.currentTarget)
+                    }
+                    onBlur={() => setHoveredTooltip(null)}
+                    aria-label={collapsedLabel}
+                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-teal-ink/20 bg-teal-ink text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
+                  >
+                    <ArrowRight size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
+                  </Link>
+                  ) : (
                   <button
                     type="button"
                     onClick={() => onChangeStepStatus(node, collapsedNextStatus)}
@@ -947,12 +965,11 @@ export function DesktopDetailsSidebar({
                   >
                     {status === 'pending' ? (
                       <Play size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                    ) : status === 'in_progress' ? (
-                      <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                     ) : (
                       <RotateCcw size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
                     )}
                   </button>
+                  )}
                 </div>
               );
             })()
@@ -980,14 +997,7 @@ export function DesktopDetailsSidebar({
               )}
               {status === 'in_progress' && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => onChangeStepStatus(node, 'completed')}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-                  >
-                    <Check size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />
-                    <span>{t('map.details.markCompleted')}</span>
-                  </button>
+                  <Link                    to={cabinetLink}                    className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-teal-ink px-5 py-2.5 text-sm font-semibold text-surface shadow-[0_2px_10px_color-mix(in_srgb,var(--teal-ink)_25%,transparent)] transition-all duration-150 hover:bg-emerald-ink active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"                  >                    <ArrowRight size={ICON_SIZE.sm} {...ICON_STROKE} aria-hidden="true" />                    <span>{t('map.details.openInCabinet')}</span>                  </Link>
                   <button
                     type="button"
                     onClick={() => onChangeStepStatus(node, 'not_started')}

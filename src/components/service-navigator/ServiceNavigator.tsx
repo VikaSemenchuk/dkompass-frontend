@@ -6,7 +6,6 @@ import {
   Check,
   ChevronRight,
   Info,
-  MapPin,
   MousePointerClick,
   RotateCcw,
   X,
@@ -51,7 +50,6 @@ import {
   type ServiceNode,
   type ServiceStatus,
 } from './serviceData';
-import type { UserProfile } from './Types';
 import {
   createServiceTreeLayout,
   getGroupPath,
@@ -60,7 +58,6 @@ import {
 import { useIsMobile } from './useIsMobile';
 
 export interface ServiceNavigatorProps {
-  profile: UserProfile;
   className?: string;
 }
 
@@ -95,7 +92,7 @@ function findServiceLocation(
   return null;
 }
 
-export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) {
+export function ServiceNavigator({ className }: ServiceNavigatorProps) {
   const { t } = useTranslation();
   const { token, isAuthenticated, logout } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -648,7 +645,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
           <div className="flex items-center justify-self-end gap-1.5 sm:gap-2.5">
             {isAuthenticated ? (
               <Link
-                to="/dashboard"
+                to="/profile"
                 aria-label={t('map.navigator.stepsCompletedAria', {
                   completed: overallCompleted,
                   total: totalServiceCount,
@@ -680,7 +677,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
             )}
             {isAuthenticated ? (
               <Link
-                to="/dashboard"
+                to="/profile"
                 className="hidden min-h-9 items-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-3 text-xs font-medium text-foreground/75 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:border-teal-ink/30 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink xl:inline-flex"
               >
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background/40 text-teal-ink">
@@ -702,10 +699,6 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
                 <span>{t('map.navigator.stepsDone')}</span>
               </span>
             )}
-            <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-teal-ink/15 bg-surface px-2 text-xs font-medium text-foreground/80 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] sm:min-h-9 sm:gap-1.5 sm:px-3">
-              <MapPin size={14} {...ICON_STROKE} className="shrink-0 text-teal-ink" aria-hidden="true" />
-              <span className="max-w-19.5 truncate sm:max-w-none">{profile.city}</span>
-            </span>
             {/* Static initials, replaced by <UserMenu /> (login / logout and user icon).
             Later the icon becomes the initials from the user profile.
             <span
@@ -910,7 +903,7 @@ export function ServiceNavigator({ profile, className }: ServiceNavigatorProps) 
       {/* ───────────── Mobile: compact tree-first ───────────── */}
       <div className="px-4 pb-8 md:hidden">
         <h1 className="sr-only">
-          {t('map.navigator.srMapTitle', { city: profile.city })}
+          {t('map.navigator.srMapTitle')}
         </h1>
 
         <section className="pt-3" aria-label={t('map.navigator.exploreByCategory')}>
