@@ -251,7 +251,7 @@ export function ProgressSidebar({
                 )}
               </div>
             ) : (
-              <ul className="scrollbar-ink flex max-h-[calc(100vh-17rem)] flex-col gap-1.5 overflow-y-auto pr-0.5">
+              <ul className="flex max-h-[calc(100vh-17rem)] flex-col gap-1.5 overflow-y-auto pr-0.5 [scrollbar-width:thin]">
                 {groupedSubcategories.map(({ subcategory, items: groupItems }) => {
                   const SubIcon = subcategory.icon;
                   const isOpen = openSubcategoryIds.has(subcategory.id);

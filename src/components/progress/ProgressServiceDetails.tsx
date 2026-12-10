@@ -133,7 +133,7 @@ export function ProgressServiceDetails({
 
       {/* ───────────── Scrollable body ───────────── */}
       <div
-        className={`scrollbar-ink min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 ${
+        className={`min-h-0 flex-1 overflow-y-auto px-5 py-5 [scrollbar-width:thin] sm:px-6 ${
           isMobile ? 'overscroll-contain' : ''
         }`}
       >
