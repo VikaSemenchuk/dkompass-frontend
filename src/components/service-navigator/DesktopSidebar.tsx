@@ -52,10 +52,12 @@ export interface DesktopSidebarProps {
   categories: readonly ServiceCategory[];
   selectedCategoryId: string | null;
   selectedSubcategoryId: string | null;
+  isHomeActive: boolean;
   overallCompleted: number;
   totalServiceCount: number;
   isPinned: boolean;
   onTogglePin: () => void;
+  onSelectHome: () => void;
   onSelectCategory: (categoryId: string) => void;
   onSelectSubcategory: (subcategoryId: string) => void;
   getCategoryCompleteCount: (categoryId: string) => number;
@@ -293,10 +295,12 @@ export function DesktopSidebar({
   categories,
   selectedCategoryId,
   selectedSubcategoryId,
+  isHomeActive,
   overallCompleted,
   totalServiceCount,
   isPinned,
   onTogglePin,
+  onSelectHome,
   onSelectCategory,
   onSelectSubcategory,
   getCategoryCompleteCount,
@@ -391,10 +395,22 @@ export function DesktopSidebar({
       {/* Light, warm, airy sidebar surface */}
       <div className="flex max-h-[calc(100dvh-112px)] w-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-teal-ink/15 bg-surface text-foreground shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
         {/* ───────────── Header ───────────── */}
-        <div className="flex shrink-0 items-center gap-3 px-[15px] py-4">
+        <button
+          type="button"
+          onClick={onSelectHome}
+          title={!isExpanded ? t('map.sidebar.heading') : undefined}
+          aria-current={isHomeActive ? 'page' : undefined}
+          className={`flex w-full shrink-0 cursor-pointer items-center gap-3 px-[15px] py-4 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-ink ${
+            isHomeActive ? 'bg-background/20' : 'hover:bg-background-soft'
+          }`}
+        >
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-teal-ink/15 bg-background/35 text-teal-ink"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border bg-background/35 ${
+              isHomeActive
+                ? 'border-teal-ink/30 text-teal-ink'
+                : 'border-teal-ink/15 text-teal-ink'
+            }`}
           >
             <Compass size={19} strokeWidth={1.75} />
           </span>
@@ -425,7 +441,7 @@ export function DesktopSidebar({
               </span>
             </p>
           </motion.div>
-        </div>
+        </button>
 
         <div className="mx-4 h-px shrink-0 bg-teal-ink/10" aria-hidden="true" />
 
