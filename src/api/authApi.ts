@@ -86,6 +86,52 @@ export function requestResetPassword(
   });
 }
 
+//---------requestVerifyPassword--------
+
+// Checks the password of the signed-in user without changing anything.
+// 204 = correct, 403 = wrong password.
+export async function requestVerifyPassword(
+  accessToken: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch(`${AUTH_BASE_URL}/auth/verify-password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
+}
+
+//---------requestDeleteAccount--------
+
+// Deletes the account of the signed-in user. The password is checked again.
+// 204 = deleted, 403 = wrong password.
+export async function requestDeleteAccount(
+  accessToken: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch(`${AUTH_BASE_URL}/auth/account`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
+}
+
 //---------requestLogin--------
 
 

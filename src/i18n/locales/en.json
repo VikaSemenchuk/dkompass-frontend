@@ -50,6 +50,8 @@
         "yes": "Yes, delete profile data"
       },
       "deleteAccount": {
+        "password": "Password to confirm",
+        "wrongPassword": "The password is not correct.",
         "button": "Delete account",
         "confirm": "Your account and all your data, including your progress, will be permanently deleted. This cannot be undone.",
         "yes": "Yes, delete account permanently"

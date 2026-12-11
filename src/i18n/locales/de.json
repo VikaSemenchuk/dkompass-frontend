@@ -50,6 +50,8 @@
         "yes": "Ja, Profildaten löschen"
       },
       "deleteAccount": {
+        "password": "Passwort zur Bestätigung",
+        "wrongPassword": "Das Passwort ist nicht korrekt.",
         "button": "Konto löschen",
         "confirm": "Ihr Konto und alle Ihre Daten, auch Ihr Fortschritt, werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
         "yes": "Ja, Konto endgültig löschen"
