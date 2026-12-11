@@ -414,7 +414,10 @@
       "mainServiceLabel": "Основна послуга",
       "relatedServicesLabel": "Пов'язані послуги",
       "servicesInContextLabel": "Послуги в контексті",
-        "placeholderPrefix": "PLACEHOLDER",
+      "placeholderPrefix": "PLACEHOLDER",
+      "prevSlide": "Попередній приклад",
+      "nextSlide": "Наступний приклад",
+      "goToSlide": "Приклад {{number}}: {{title}}",
       "wohnsitz": {
         "badge": "Житло та переїзд",
         "title": "Wohnsitz anmelden",

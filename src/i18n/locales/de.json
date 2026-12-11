@@ -415,6 +415,9 @@
       "relatedServicesLabel": "Verknüpfte Leistungen",
       "servicesInContextLabel": "Leistungen im Überblick",
       "placeholderPrefix": "PLACEHOLDER",
+      "prevSlide": "Vorheriges Beispiel",
+      "nextSlide": "Nächstes Beispiel",
+      "goToSlide": "Beispiel {{number}}: {{title}}",
       "wohnsitz": {
         "badge": "Wohnen & Umzug",
         "title": "Wohnsitz anmelden",

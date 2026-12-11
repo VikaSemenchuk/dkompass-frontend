@@ -415,6 +415,9 @@
       "relatedServicesLabel": "Connected services",
       "servicesInContextLabel": "Services in context",
       "placeholderPrefix": "PLACEHOLDER",
+      "prevSlide": "Previous example",
+      "nextSlide": "Next example",
+      "goToSlide": "Example {{number}}: {{title}}",
       "wohnsitz": {
         "badge": "Housing & Moving",
         "title": "Wohnsitz anmelden",
