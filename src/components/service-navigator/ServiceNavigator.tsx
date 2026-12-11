@@ -39,6 +39,8 @@ import { WorkspaceHeaderSwitcher } from '../WorkspaceHeaderSwitcher';
 import { StatusLegend } from './MapChrome';
 import { MobileServiceTree } from './MobileServiceTree';
 import { ServiceDetailsOverlay } from './ServiceDetailsOverlay';
+import { ServiceSearch } from './ServiceSearch';
+import { getSearchWords } from './searchText';
 import {
   getServiceStatus,
   ICON_SIZE,
@@ -133,6 +135,11 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
   const [isSidebarPinned, setIsSidebarPinned] = useState(false);
   const [isDetailsSidebarOpen, setIsDetailsSidebarOpen] = useState(false);
   const [isMobileInfoOpen, setIsMobileInfoOpen] = useState(false);
+  // Words to mark in the card that was opened from search.
+  const [searchHighlight, setSearchHighlight] = useState<{
+    nodeId: string;
+    words: string[];
+  } | null>(null);
 
   const isMobile = useIsMobile();
   const prefersReducedMotion = useReducedMotion();
@@ -497,6 +504,11 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
   };
 
   const isHomeView = selectedCategoryId === null;
+  // Marks are shown only while the card opened from search is still selected.
+  const highlightWords =
+    searchHighlight && searchHighlight.nodeId === resolvedSelectedNode?.id
+      ? searchHighlight.words
+      : undefined;
 
   const handleSelectNode = (nodeId: string) => {
     const node = selectedSubcategory?.nodes.find((item) => item.id === nodeId);
@@ -510,6 +522,21 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
       return;
     }
     setSelectedNodeId(nodeId);
+    if (!isMobile) {
+      openDetailsSidebar();
+    }
+  };
+
+  // Opens a service found via search: same steps as the ?service= deep link.
+  const handleSearchSelect = (serviceId: string, query: string) => {
+    const location = findServiceLocation(categories, serviceId);
+    if (!location) return;
+    setSelectedCategoryId(location.categoryId);
+    setSelectedSubcategoryId(location.subcategoryId);
+    setExpandedGroupIds(location.groupPath);
+    setSelectedNodeId(location.nodeId);
+    setSearchHighlight({ nodeId: location.nodeId, words: getSearchWords(query) });
+    setIsMobileInfoOpen(false);
     if (!isMobile) {
       openDetailsSidebar();
     }
@@ -696,10 +723,22 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
               JD
             </span>
             */}
+            {categories.length > 0 && (
+              <ServiceSearch
+                categories={categories}
+                onSelect={handleSearchSelect}
+                className="hidden lg:block lg:w-56 xl:w-80"
+              />
+            )}
             <LanguageSwitcher />
             <UserMenu />
           </div>
         </div>
+        {categories.length > 0 && (
+          <div className="px-4 pb-2 sm:px-6 lg:hidden">
+            <ServiceSearch categories={categories} onSelect={handleSearchSelect} />
+          </div>
+        )}
       </header>
 
       <TranslationNotice notice={graphNotice} lang={lang} />
@@ -856,6 +895,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
               </section>
 
               <DesktopDetailsSidebar
+                highlightWords={highlightWords}
                 category={selectedCategory}
                 subcategory={selectedSubcategory}
                 pathwayStatusCounts={pathwayStatusCounts}
@@ -1124,6 +1164,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
 
       {isMobile && (
         <ServiceDetailsOverlay
+          highlightWords={highlightWords}
           categoryTitle={selectedSubcategory?.title ?? selectedCategory?.title ?? ''}
           categoryDocuments={selectedCategory?.documents}
           isMobile={isMobile}
