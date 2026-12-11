@@ -1,15 +1,7 @@
-import { Hero } from '../components/landing/Hero';
-import { ManifestoSection } from '../components/landing/ManifestoSection';
-import { PhoneShowcaseSection } from '../components/landing/PhoneShowcaseSection';
+import { LandingPage } from '../components/landing/LandingPage';
 
 export function Home() {
-  return (
-    <div className="min-h-screen text-emerald-ink antialiased">
-      <Hero />
-      <PhoneShowcaseSection />
-      <ManifestoSection />
-    </div>
-  );
+  return <LandingPage />;
 }
 
 export default Home;

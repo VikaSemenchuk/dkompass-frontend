@@ -377,5 +377,179 @@
       "resizePanels": "Resize panels (double-click to reset)",
       "resizeHeight": "Resize details height (double-click to reset)"
     }
+  },
+  "landing": {
+    "nav": {
+      "homeAria": "DKompass home",
+      "primaryAria": "Primary navigation",
+      "about": "About",
+      "login": "Log in",
+      "register": "Sign up",
+      "startFree": "Start for free",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu"
+    },
+    "hero": {
+      "eyebrow": "Hi, I'm Kompi · your guide",
+      "badge": "Bureaucracy made clear",
+      "title": "Your digital companion for integration and life in Germany",
+      "description": "Forget endless searching across dozens of websites. DKompass helps you navigate German bureaucracy, find the right services, and see what comes next. Everything important in one place – simple and clear.",
+      "primaryCta": "Start for free",
+      "secondaryCta": "See how it works",
+      "chips": {
+        "graph": "Service graph",
+        "services": "471 services",
+        "languages": "4 languages"
+      }
+    },
+    "mobileShowcase": {
+      "ariaLabel": "Mobile app preview",
+      "placeholderTag": "PLACEHOLDER",
+      "screens": {
+        "map": {
+          "title": "Service map (/map)",
+          "note": "Mobile service graph"
+        },
+        "details": {
+          "title": "Service details",
+          "note": "Steps & details at a glance"
+        },
+        "profile": {
+          "title": "Personal progress (/profile)",
+          "note": "Personal workspace"
+        }
+      }
+    },
+    "showcase": {
+      "eyebrow": "Inside the app",
+      "title": "Your services at a glance – connected in context",
+      "subtitle": "See right away how your life situation links to relevant public services.",
+      "windowLabel": "dkompass · Service graph",
+      "appPlaceholderTitle": "[PLACEHOLDER: React app screenshot with service graph]",
+      "appPlaceholderNote": "The real screenshot of the DKompass React app and service graph will go here.",
+      "kompiBadge": "Kompi",
+      "kompiPlaceholderTitle": "[PLACEHOLDER: Kompi illustration]",
+      "kompiPlaceholderNote": "Kompi points toward the service graph to highlight the app."
+    },
+    "facts": {
+      "title": "Everything you need across different life situations",
+      "description": "DKompass organizes public services around real-life situations so you can quickly find what fits your needs and see how topics connect.",
+      "items": {
+        "situations": "Life situations",
+        "categories": "Categories",
+        "services": "Services",
+        "languages": "Languages"
+      }
+    },
+    "examples": {
+      "eyebrow": "Real examples",
+      "title": "See how services connect with each other",
+      "description": "One life situation can touch several administrative topics at once. DKompass helps you see how services relate and figure out which ones may apply to your case.",
+      "mainServiceLabel": "Main service",
+      "relatedServicesLabel": "Connected services",
+      "servicesInContextLabel": "Services in context",
+      "placeholderPrefix": "PLACEHOLDER",
+      "prevSlide": "Previous example",
+      "nextSlide": "Next example",
+      "goToSlide": "Example {{number}}: {{title}}",
+      "wohnsitz": {
+        "badge": "Housing & Moving",
+        "title": "Wohnsitz anmelden",
+        "description": "Questions around your place of residence depend on what changed: registering a new home, updating a registered address, or deregistering. The graph shows these services side by side so you can spot which one fits your current situation.",
+        "note": "Depending on your situation, one of these services may be relevant – they do not form a mandatory sequence.",
+        "placeholderTitle": "[PLACEHOLDER: Service graph Wohnsitz anmelden / Wohnsitz ändern / Wohnsitz Abmeldung]"
+      },
+      "grundsicherung": {
+        "badge": "Financial Support",
+        "title": "Grundsicherungsgeld beantragen",
+        "description": "Using Grundsicherungsgeld beantragen as an example, DKompass shows how you can explore a specific service alongside related topics and possible next steps without losing track.",
+        "relatedPlaceholder": "[PLACEHOLDER: Related services will be added from actual service data]",
+        "placeholderTitle": "[PLACEHOLDER: Service graph Grundsicherungsgeld beantragen]"
+      },
+      "rundfunk": {
+        "badge": "Everyday & Household",
+        "title": "Rundfunkbeitrag overview",
+        "description": "Rundfunkbeitrag questions come up in different situations – when registering a household, applying for an exemption, or deregistering if the criteria are met. DKompass brings these services together so you can see what may apply to you.",
+        "note": "Whether an exemption or deregistration applies always depends on the individual requirements.",
+        "placeholderTitle": "[PLACEHOLDER: Service graph Rundfunkbeitrag Anmeldung / Befreiung / Abmeldung]"
+      }
+    },
+    "why": {
+      "eyebrow": "Why it helps",
+      "title": "Why DKompass?",
+      "description": "Instead of digging through dozens of websites and decoding German administrative jargon on your own, you get a personal companion that brings structure to your tasks.",
+      "visualSlotLabel": "[PLACEHOLDER: Illustration / UI preview]",
+      "cards": {
+        "graph": {
+          "title": "Personal service graph",
+          "tagline": "You don't just see a list – you see how things connect.",
+          "description": "DKompass links your life situation to suitable services and shows which topics may relate to one another. Move from the big picture to specific services without losing sight of your goal.",
+          "bullets": [
+            "Clear view of the big picture",
+            "Connected services in one place",
+            "Possible next steps",
+            "Easy navigation between services"
+          ]
+        },
+        "ai": {
+          "title": "Personal AI assistant",
+          "tagline": "No need to explain everything from scratch every time.",
+          "description": "The AI assistant helps you make sense of administrative topics and explains services in plain language. It uses the context of your chosen life situation and connected services as orientation, without replacing official advice.",
+          "bullets": [
+            "Ask questions in everyday language",
+            "Help understanding official terms",
+            "Answers tailored to your situation context",
+            "Support exploring related services"
+          ]
+        },
+        "favorites": {
+          "title": "Everything important at hand",
+          "tagline": "Save services you want to come back to.",
+          "description": "Found a useful service? Save it to your favorites so you can return to it later. Build your own collection of information that actually matters to you.",
+          "bullets": [
+            "Important services in one place",
+            "No need to search the same info twice",
+            "Quickly return to the services you need"
+          ]
+        },
+        "language": {
+          "title": "In your language",
+          "tagline": "German bureaucracy. Explained clearly.",
+          "description": "No need to open a translator every time you run into words like “Weiterbewilligungsantrag”. DKompass helps you understand what a term means and what might matter next.",
+          "bullets": [
+            "Clear explanations of complex terms",
+            "Fewer language barriers day to day",
+            "Easier to navigate official information"
+          ]
+        }
+      }
+    },
+    "cta": {
+      "title": "Settling in Germany is easier than it feels.",
+      "description": "Start with what matters to you right now. DKompass helps you find relevant services, understand what you may need, and keep track of your next step.",
+      "button": "Start for free"
+    },
+    "news": {
+      "eyebrow": "Updates",
+      "title": "News and helpful guides",
+      "description": "Follow DKompass updates and discover more about life and opportunities in Germany.",
+      "readMore": "Read more",
+      "coverPlaceholder": "[PLACEHOLDER: Cover image]",
+      "card1": {
+        "title": "[Article title]",
+        "description": "[Short article summary]"
+      },
+      "card2": {
+        "title": "[Article title]",
+        "description": "[Short article summary]"
+      }
+    },
+    "footer": {
+      "tagline": "Your digital companion for integration and life in Germany.",
+      "about": "About",
+      "datenschutz": "Datenschutz",
+      "impressum": "Impressum",
+      "placeholderNote": "Legal details will be added."
+    }
   }
 }
