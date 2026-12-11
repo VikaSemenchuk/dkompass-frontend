@@ -21,14 +21,21 @@ export interface VerifyEmailResponse extends TokenResponse {
 
 //---------requestAuth--------
 
-async function requestAuth<T>(path: string, body: unknown): Promise<T> {
+async function requestAuth<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
   const response = await fetch(`${AUTH_BASE_URL}${path}`, {
     method: 'POST',
     credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(body),
   });
 
@@ -53,6 +60,76 @@ export function requestRegister(
 
 export function requestVerifyEmail(token: string): Promise<VerifyEmailResponse> {
   return requestAuth<VerifyEmailResponse>('/auth/verify-email', { token });
+}
+
+//---------password reset--------
+
+export function requestForgotPassword(email: string): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>('/auth/forgot-password', { email });
+}
+
+export function requestPasswordReset(accessToken: string): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>(
+    '/auth/request-password-reset',
+    {},
+    accessToken,
+  );
+}
+
+export function requestResetPassword(
+  token: string,
+  password: string,
+): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>('/auth/reset-password', {
+    token,
+    password,
+  });
+}
+
+//---------requestVerifyPassword--------
+
+// Checks the password of the signed-in user without changing anything.
+// 204 = correct, 403 = wrong password.
+export async function requestVerifyPassword(
+  accessToken: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch(`${AUTH_BASE_URL}/auth/verify-password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
+}
+
+//---------requestDeleteAccount--------
+
+// Deletes the account of the signed-in user. The password is checked again.
+// 204 = deleted, 403 = wrong password.
+export async function requestDeleteAccount(
+  accessToken: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch(`${AUTH_BASE_URL}/auth/account`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ password }),
+  });
+
+  if (!response.ok) {
+    throw new AuthApiError(response.status);
+  }
 }
 
 //---------requestLogin--------

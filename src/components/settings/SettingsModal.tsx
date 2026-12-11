@@ -1,7 +1,16 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Eraser, KeyRound, Trash2, X } from 'lucide-react';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { deleteAccountData } from '../../api/accountApi';
+import {
+  AuthApiError,
+  requestDeleteAccount,
+  requestPasswordReset,
+  requestVerifyPassword,
+} from '../../api/authApi';
+import { useAuth } from '../../auth/useAuth';
 import { LANGUAGE_NAMES, LANGUAGES, type AppLanguage } from '../../i18n';
 import { CitySelect } from './CitySelect';
 import { KompiAvatar } from './KompiAvatar';
@@ -28,7 +37,7 @@ const FIELD_CLASS =
   'min-h-10 w-full rounded-xl border border-teal-ink/15 bg-background-soft px-3.5 text-sm font-normal text-foreground transition-colors duration-150 hover:border-teal-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
 
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-sky-pill/40 px-4 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-sky-pill/40 px-4 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
 
 const DANGER_BUTTON_CLASS =
   'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-surface px-4 text-sm font-semibold text-red-800 transition-colors duration-150 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
@@ -37,7 +46,9 @@ interface ConfirmPanelProps {
   message: string;
   confirmLabel: string;
   cancelLabel: string;
-  isBusy?: boolean;
+  isDisabled?: boolean;
+  // Optional extra content, e.g. a password field.
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -47,7 +58,8 @@ function ConfirmPanel({
   message,
   confirmLabel,
   cancelLabel,
-  isBusy = false,
+  isDisabled = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmPanelProps) {
@@ -63,6 +75,7 @@ function ConfirmPanel({
       className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5"
     >
       <p className="text-sm font-medium leading-snug text-red-800">{message}</p>
+      {children}
       <div className="flex flex-wrap justify-end gap-2">
         <button
           ref={cancelRef}
@@ -75,7 +88,7 @@ function ConfirmPanel({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={isBusy}
+          disabled={isDisabled}
           className="min-h-10 cursor-pointer rounded-full bg-red-700 px-4 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
         >
           {confirmLabel}
@@ -99,6 +112,8 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const { t, i18n } = useTranslation();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -112,7 +127,10 @@ export function SettingsModal({
   const [isPasswordMailSent, setIsPasswordMailSent] = useState(false);
   
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<'save' | 'clear' | null>(null);
+  const [error, setError] = useState<
+    'save' | 'clear' | 'password' | 'delete' | 'wrongPassword' | null
+  >(null);
+  const [deletePassword, setDeletePassword] = useState('');
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -150,14 +168,48 @@ export function SettingsModal({
     }
   }
 
-  function handleDeleteAccount() {
-    // TODO (account deletion step): delete the account on the server.
-    closeDialog();
+  // 1. check the password, so a typo deletes nothing;
+  // 2. delete our own data (api), 3. delete the account (auth).
+  // If step 3 fails, the user can simply try again; deleting the account first
+  // could leave data behind that nobody can reach any more.
+  async function handleDeleteAccount() {
+    if (!token) return;
+
+    setIsBusy(true);
+    setError(null);
+    try {
+      await requestVerifyPassword(token, deletePassword);
+      await deleteAccountData(token);
+      await requestDeleteAccount(token, deletePassword);
+    } catch (deleteError) {
+      console.error('Could not delete the account', deleteError);
+      const isWrongPassword =
+        deleteError instanceof AuthApiError && deleteError.status === 403;
+      setError(isWrongPassword ? 'wrongPassword' : 'delete');
+      setIsBusy(false);
+      return;
+    }
+
+    // Go to the start page first, so no page of the cabinet shows up
+    // while the session is being closed.
+    navigate('/', { replace: true });
+    await logout();
   }
 
-  function handleResetPassword() {
-    // TODO (password reset step): ask the auth service to send the email.
-    setIsPasswordMailSent(true);
+  async function handleResetPassword() {
+    if (!token) return;
+
+    setIsBusy(true);
+    setError(null);
+    try {
+      await requestPasswordReset(token);
+      setIsPasswordMailSent(true);
+    } catch (resetError) {
+      console.error('Could not request the password reset', resetError);
+      setError('password');
+    } finally {
+      setIsBusy(false);
+    }
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -328,7 +380,8 @@ export function SettingsModal({
           <div>
             <button
               type="button"
-              onClick={handleResetPassword}
+              onClick={() => void handleResetPassword()}
+              disabled={isBusy || isPasswordMailSent}
               aria-describedby="kompi-hint"
               className={SECONDARY_BUTTON_CLASS}
             >
@@ -336,6 +389,11 @@ export function SettingsModal({
               {t('settings.account.resetPassword')}
             </button>
           </div>
+          {error === 'password' && (
+            <p role="alert" className="text-sm font-medium text-red-800">
+              {t('settings.error')}
+            </p>
+          )}
           {isPasswordMailSent && (
             <p
               role="status"
@@ -383,7 +441,7 @@ export function SettingsModal({
               message={t('settings.danger.clearProfile.confirm')}
               confirmLabel={t('settings.danger.clearProfile.yes')}
               cancelLabel={t('settings.cancel')}
-              isBusy={isBusy}
+              isDisabled={isBusy}
               onConfirm={() => void handleClearProfile()}
               onCancel={() => setPending(null)}
             />
@@ -400,9 +458,33 @@ export function SettingsModal({
               message={t('settings.danger.deleteAccount.confirm')}
               confirmLabel={t('settings.danger.deleteAccount.yes')}
               cancelLabel={t('settings.cancel')}
-              onConfirm={handleDeleteAccount}
-              onCancel={() => setPending(null)}
-            />
+              isDisabled={isBusy || deletePassword === ''}
+              onConfirm={() => void handleDeleteAccount()}
+              onCancel={() => {
+                setPending(null);
+                setDeletePassword('');
+                setError(null);
+              }}
+            >
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-red-800">
+                {t('settings.danger.deleteAccount.password')}
+                <input
+                  type="password"
+                  value={deletePassword}
+                  autoComplete="current-password"
+                  onChange={(event) => setDeletePassword(event.target.value)}
+                  className={FIELD_CLASS}
+                />
+              </label>
+            </ConfirmPanel>
+          )}
+
+          {(error === 'delete' || error === 'wrongPassword') && (
+            <p role="alert" className="text-sm font-medium text-red-800">
+              {error === 'wrongPassword'
+                ? t('settings.danger.deleteAccount.wrongPassword')
+                : t('settings.error')}
+            </p>
           )}
         </section>
       </div>

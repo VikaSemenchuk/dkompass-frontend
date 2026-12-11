@@ -50,6 +50,8 @@
         "yes": "Ja, Profildaten löschen"
       },
       "deleteAccount": {
+        "password": "Passwort zur Bestätigung",
+        "wrongPassword": "Das Passwort ist nicht korrekt.",
         "button": "Konto löschen",
         "confirm": "Ihr Konto und alle Ihre Daten, auch Ihr Fortschritt, werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
         "yes": "Ja, Konto endgültig löschen"
@@ -72,6 +74,7 @@
     "fields": {
       "email": "E-Mail-Adresse",
       "password": "Passwort",
+      "newPassword": "Neues Passwort",
       "passwordRepeat": "Passwort wiederholen",
       "showPassword": "Passwort anzeigen",
       "hidePassword": "Passwort verbergen"
@@ -96,7 +99,25 @@
       "submit": "Anmelden",
       "submitting": "Wird angemeldet …",
       "noAccount": "Noch kein Konto?",
+      "forgot": "Passwort vergessen?",
       "toRegister": "Jetzt registrieren"
+    },
+    "forgotPassword": {
+      "title": "Passwort zurücksetzen",
+      "text": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort wählen können.",
+      "submit": "Link senden",
+      "submitting": "Wird gesendet…",
+      "sent": "Wenn für {{email}} ein Konto existiert, haben wir Ihnen eine E-Mail mit einem Link geschickt. Prüfen Sie auch den Spam-Ordner.",
+      "toLogin": "Zurück zur Anmeldung"
+    },
+    "resetPassword": {
+      "title": "Neues Passwort wählen",
+      "submit": "Passwort speichern",
+      "submitting": "Wird gespeichert…",
+      "success": "Ihr Passwort wurde geändert. Sie können sich jetzt mit dem neuen Passwort anmelden.",
+      "toLogin": "Zur Anmeldung",
+      "missingToken": "Der Link ist unvollständig. Öffnen Sie den Link aus der E-Mail noch einmal.",
+      "toForgot": "Neuen Link anfordern"
     },
     "verifyEmail": {
       "title": "E-Mail-Adresse bestätigen",
