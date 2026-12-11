@@ -53,8 +53,6 @@ export interface DesktopSidebarProps {
   selectedCategoryId: string | null;
   selectedSubcategoryId: string | null;
   isHomeActive: boolean;
-  overallCompleted: number;
-  totalServiceCount: number;
   isPinned: boolean;
   onTogglePin: () => void;
   onSelectHome: () => void;
@@ -63,9 +61,6 @@ export interface DesktopSidebarProps {
   getCategoryCompleteCount: (categoryId: string) => number;
   getSubcategoryCompleteCount: (nodes: readonly ServiceNode[]) => number;
 }
-
-const RING_RADIUS = 16.5;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 const TREE_PAD = 4;
 const TREE_ROW_HEIGHT = 36;
@@ -296,8 +291,6 @@ export function DesktopSidebar({
   selectedCategoryId,
   selectedSubcategoryId,
   isHomeActive,
-  overallCompleted,
-  totalServiceCount,
   isPinned,
   onTogglePin,
   onSelectHome,
@@ -349,13 +342,6 @@ export function DesktopSidebar({
       onTogglePin();
     }
   };
-
-  const progressRatio =
-    totalServiceCount > 0
-      ? Math.min(1, Math.max(0, overallCompleted / totalServiceCount))
-      : 0;
-  const ringOffset = RING_CIRCUMFERENCE * (1 - progressRatio);
-  const progressPercent = Math.round(progressRatio * 100);
 
   return (
     <motion.aside
@@ -431,14 +417,8 @@ export function DesktopSidebar({
             <h2 className="truncate whitespace-nowrap text-[15px] font-bold leading-tight tracking-[-0.015em] text-emerald-ink">
               {t('map.sidebar.heading')}
             </h2>
-            <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-foreground/60">
-              <span>{t('map.sidebar.subheading')}</span>
-              <span aria-hidden="true" className="text-foreground/30">
-                ·
-              </span>
-              <span className="font-semibold tabular-nums text-teal-ink">
-                {overallCompleted}/{totalServiceCount}
-              </span>
+            <p className="mt-0.5 truncate whitespace-nowrap text-xs font-medium text-foreground/60">
+              {t('map.sidebar.subheading')}
             </p>
           </motion.div>
         </button>
@@ -627,107 +607,6 @@ export function DesktopSidebar({
             })}
           </ul>
         </nav>
-
-        <div className="mx-4 h-px shrink-0 bg-teal-ink/10" aria-hidden="true" />
-
-        {/* ───────────── Sleek Progress Footer ───────────── */}
-        <div className="flex shrink-0 items-center gap-3 px-[15px] py-3.5">
-          <div
-            role="progressbar"
-            aria-label={t('map.sidebar.overallProgress')}
-            aria-valuemin={0}
-            aria-valuemax={totalServiceCount}
-            aria-valuenow={overallCompleted}
-            tabIndex={isExpanded ? -1 : 0}
-            onMouseEnter={(event) => {
-              if (!isExpanded) {
-                showTooltip(
-                  t('map.details.progressCount', {
-                    done: overallCompleted,
-                    total: totalServiceCount,
-                  }),
-                  event.currentTarget,
-                );
-              }
-            }}
-            onMouseLeave={() => setHoveredTooltip(null)}
-            onFocus={(event) => {
-              if (!isExpanded) {
-                showTooltip(
-                  t('map.details.progressCount', {
-                    done: overallCompleted,
-                    total: totalServiceCount,
-                  }),
-                  event.currentTarget,
-                );
-              }
-            }}
-            onBlur={() => setHoveredTooltip(null)}
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
-          >
-            <svg
-              viewBox="0 0 40 40"
-              className="h-10 w-10 -rotate-90"
-              aria-hidden="true"
-            >
-              <circle
-                cx="20"
-                cy="20"
-                r={RING_RADIUS}
-                fill="none"
-                stroke="color-mix(in srgb, var(--teal-ink) 14%, transparent)"
-                strokeWidth="2"
-              />
-              <circle
-                cx="20"
-                cy="20"
-                r={RING_RADIUS}
-                fill="none"
-                stroke="var(--teal-ink)"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeDasharray={RING_CIRCUMFERENCE}
-                strokeDashoffset={ringOffset}
-                className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
-              />
-            </svg>
-            <span className="absolute text-[11px] font-bold leading-none tabular-nums text-emerald-ink">
-              {overallCompleted}
-            </span>
-          </div>
-
-          <motion.div
-            aria-hidden={!isExpanded}
-            initial={false}
-            animate={{
-              opacity: isExpanded ? 1 : 0,
-              x: isExpanded ? 0 : -6,
-            }}
-            transition={textTransition}
-            style={{ width: expandedWidth - 86 }}
-            className={`shrink-0 overflow-hidden ${
-              isExpanded ? '' : 'pointer-events-none'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="whitespace-nowrap font-semibold text-foreground/75">
-                {t('map.sidebar.overallProgress')}
-              </span>
-              <span className="whitespace-nowrap font-bold tabular-nums text-emerald-ink">
-                {overallCompleted}
-                <span className="font-medium text-foreground/45">
-                  /{totalServiceCount}
-                </span>
-              </span>
-            </div>
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-teal-ink/10">
-              <div
-                className="h-full rounded-full bg-teal-ink transition-[width] duration-500 ease-out motion-reduce:transition-none"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </motion.div>
-        </div>
       </div>
     </motion.aside>
   );

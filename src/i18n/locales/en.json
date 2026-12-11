@@ -190,7 +190,7 @@
       "onlineServicesCount": "Online services ({{amount}})",
       "extraAndQuestions": "More notes & questions",
       "areaProgress": "Progress in this area",
-      "progressCount": "Progress: {{done}}/{{total}}",
+      "progressPercent": "Progress: {{percent}}% ({{done}}/{{total}})",
       "restoreWindow": "Restore window size",
       "expandWindow": "Expand window size",
       "loading": "Loading details & documents…",
@@ -224,8 +224,7 @@
       "categories": "Categories",
       "comingSoonTooltip": "{{title}} · Coming soon",
       "soon": "Soon",
-      "categoryPosition": "{{title}} — Category {{index}} of {{total}}",
-      "overallProgress": "Overall progress"
+      "categoryPosition": "{{title}} — Category {{index}} of {{total}}"
     },
     "navigator": {
       "home": "dkompass home",

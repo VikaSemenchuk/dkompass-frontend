@@ -274,6 +274,9 @@ export function DesktopDetailsSidebar({
     subTotal > 0 ? Math.min(1, Math.max(0, subcategoryCompletedCount / subTotal)) : 0;
   const ringOffset = RING_CIRCUMFERENCE * (1 - subRatio);
   const subPercent = Math.round(subRatio * 100);
+  const showServiceFooter = Boolean(node?.kind === 'service' && status);
+  const showAreaProgressFooter =
+    !showServiceFooter && Boolean(subcategory && subcategory.serviceCount > 0);
 
   let headerDotClass = 'bg-teal-ink/25';
   if (node?.kind === 'service' && status) {
@@ -763,11 +766,26 @@ export function DesktopDetailsSidebar({
                         <span className="font-semibold text-emerald-ink">
                           {t('map.details.areaProgress')}
                         </span>
-                        <span className="font-bold tabular-nums text-teal-ink">
-                          {subcategoryCompletedCount}/{subcategory.serviceCount}
+                        <span className="flex items-baseline gap-1.5 tabular-nums">
+                          <span className="font-bold text-teal-ink">{subPercent}%</span>
+                          <span className="text-[11px] font-medium text-foreground/50">
+                            ({subcategoryCompletedCount}/{subcategory.serviceCount})
+                          </span>
                         </span>
                       </div>
-                      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-teal-ink/10">
+                      <div
+                        role="progressbar"
+                        aria-label={t('map.details.areaProgress')}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={subPercent}
+                        aria-valuetext={t('map.details.progressPercent', {
+                          percent: subPercent,
+                          done: subcategoryCompletedCount,
+                          total: subcategory.serviceCount,
+                        })}
+                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-teal-ink/10"
+                      >
                         <div
                           className="h-full rounded-full bg-teal-ink transition-[width] duration-500 ease-out motion-reduce:transition-none"
                           style={{ width: `${subPercent}%` }}
@@ -884,10 +902,12 @@ export function DesktopDetailsSidebar({
           </div>
         )}
 
-        <div className="mx-4 h-px shrink-0 bg-teal-ink/10" aria-hidden="true" />
+        {(showServiceFooter || showAreaProgressFooter) && (
+          <div className="mx-4 h-px shrink-0 bg-teal-ink/10" aria-hidden="true" />
+        )}
 
         {/* ───────────── Footer ───────────── */}
-        {node?.kind === 'service' && status ? (
+        {showServiceFooter && node && status ? (
           !isAuthenticated ? (
             !isExpanded ? (
               <div className="flex shrink-0 items-center justify-center bg-surface px-[15px] py-3.5">
@@ -1040,19 +1060,25 @@ export function DesktopDetailsSidebar({
               )}
             </div>
           )
-        ) : (
+        ) : showAreaProgressFooter ? (
           <div className="flex shrink-0 items-center gap-3 px-[15px] py-3.5">
             <div
               role="progressbar"
               aria-label={t('map.details.areaProgress')}
               aria-valuemin={0}
-              aria-valuemax={subTotal}
-              aria-valuenow={subcategoryCompletedCount}
+              aria-valuemax={100}
+              aria-valuenow={subPercent}
+              aria-valuetext={t('map.details.progressPercent', {
+                percent: subPercent,
+                done: subcategoryCompletedCount,
+                total: subTotal,
+              })}
               tabIndex={isExpanded ? -1 : 0}
               onMouseEnter={(event) => {
                 if (!isExpanded) {
                   showTooltip(
-                    t('map.details.progressCount', {
+                    t('map.details.progressPercent', {
+                      percent: subPercent,
                       done: subcategoryCompletedCount,
                       total: subTotal,
                     }),
@@ -1064,7 +1090,8 @@ export function DesktopDetailsSidebar({
               onFocus={(event) => {
                 if (!isExpanded) {
                   showTooltip(
-                    t('map.details.progressCount', {
+                    t('map.details.progressPercent', {
+                      percent: subPercent,
                       done: subcategoryCompletedCount,
                       total: subTotal,
                     }),
@@ -1101,8 +1128,8 @@ export function DesktopDetailsSidebar({
                   className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
                 />
               </svg>
-              <span className="absolute text-[11px] font-bold leading-none tabular-nums text-emerald-ink">
-                {subcategoryCompletedCount}
+              <span className="absolute text-[10px] font-bold leading-none tabular-nums text-emerald-ink">
+                {subPercent}%
               </span>
             </div>
 
@@ -1123,10 +1150,10 @@ export function DesktopDetailsSidebar({
                 <span className="whitespace-nowrap font-semibold text-foreground/75">
                   {t('map.details.areaProgress')}
                 </span>
-                <span className="whitespace-nowrap font-bold tabular-nums text-emerald-ink">
-                  {subcategoryCompletedCount}
-                  <span className="font-medium text-foreground/45">
-                    /{subTotal}
+                <span className="whitespace-nowrap tabular-nums">
+                  <span className="font-bold text-emerald-ink">{subPercent}%</span>
+                  <span className="ml-1 font-medium text-foreground/45">
+                    ({subcategoryCompletedCount}/{subTotal})
                   </span>
                 </span>
               </div>
@@ -1138,7 +1165,7 @@ export function DesktopDetailsSidebar({
               </div>
             </motion.div>
           </div>
-        )}
+        ) : null}
       </div>
     </motion.aside>
   );
