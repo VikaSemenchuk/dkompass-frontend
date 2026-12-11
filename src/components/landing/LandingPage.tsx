@@ -1,0 +1,845 @@
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useInView,
+  useReducedMotion,
+} from 'framer-motion';
+import {
+  ArrowRight,
+  Bookmark,
+  Check,
+  Compass,
+  FileText,
+  GitBranch,
+  Globe,
+  Image as ImageIcon,
+  Layers,
+  LogIn,
+  Menu,
+  Newspaper,
+  Sparkles,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { BrandLogo } from '../BrandLogo';
+import { LanguageSwitcher } from '../LanguageSwitcher';
+
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+interface FactItem {
+  key: 'situations' | 'categories' | 'services' | 'languages';
+  value: number;
+  icon: typeof Compass;
+  badgeClass: string;
+}
+
+const FACT_ITEMS: readonly FactItem[] = [
+  {
+    key: 'situations',
+    value: 5,
+    icon: Compass,
+    badgeClass: 'bg-mint-soft text-teal-ink',
+  },
+  {
+    key: 'categories',
+    value: 28,
+    icon: Layers,
+    badgeClass: 'bg-sky-pill/65 text-emerald-ink',
+  },
+  {
+    key: 'services',
+    value: 471,
+    icon: FileText,
+    badgeClass: 'bg-amber-soft/80 text-emerald-ink',
+  },
+  {
+    key: 'languages',
+    value: 4,
+    icon: Globe,
+    badgeClass: 'bg-peach/55 text-emerald-ink',
+  },
+];
+
+interface ExampleItem {
+  key: 'wohnsitz' | 'grundsicherung' | 'rundfunk';
+  imageFirstOnDesktop: boolean;
+  badgeClass: string;
+  mainService: string;
+  relatedServices: readonly string[];
+  noteKey?: 'landing.examples.wohnsitz.note' | 'landing.examples.rundfunk.note';
+}
+
+const EXAMPLE_ITEMS: readonly ExampleItem[] = [
+  {
+    key: 'wohnsitz',
+    imageFirstOnDesktop: false,
+    badgeClass: 'bg-mint-soft text-teal-ink border-teal-ink/20',
+    mainService: 'Wohnsitz anmelden',
+    relatedServices: ['Wohnsitz ändern', 'Wohnsitz Abmeldung'],
+    noteKey: 'landing.examples.wohnsitz.note',
+  },
+  {
+    key: 'grundsicherung',
+    imageFirstOnDesktop: true,
+    badgeClass: 'bg-amber-soft/75 text-emerald-ink border-teal-ink/20',
+    mainService: 'Grundsicherungsgeld beantragen',
+    relatedServices: [],
+  },
+  {
+    key: 'rundfunk',
+    imageFirstOnDesktop: false,
+    badgeClass: 'bg-sky-pill/60 text-emerald-ink border-teal-ink/20',
+    mainService: 'Rundfunkbeitrag im privaten Bereich Anmeldung',
+    relatedServices: [
+      'Rundfunkbeitrag – Befreiung beantragen',
+      'Rundfunkbeitrag abmelden',
+    ],
+    noteKey: 'landing.examples.rundfunk.note',
+  },
+];
+
+interface WhyCardItem {
+  key: 'graph' | 'ai' | 'favorites' | 'language';
+  icon: typeof GitBranch;
+  iconBgClass: string;
+  previewBgClass: string;
+}
+
+const WHY_CARDS: readonly WhyCardItem[] = [
+  {
+    key: 'graph',
+    icon: GitBranch,
+    iconBgClass: 'bg-mint-soft text-teal-ink',
+    previewBgClass: 'bg-mint-soft/45',
+  },
+  {
+    key: 'ai',
+    icon: Sparkles,
+    iconBgClass: 'bg-sky-pill/65 text-emerald-ink',
+    previewBgClass: 'bg-sky-pill/25',
+  },
+  {
+    key: 'favorites',
+    icon: Bookmark,
+    iconBgClass: 'bg-amber-soft/80 text-emerald-ink',
+    previewBgClass: 'bg-butter/45',
+  },
+  {
+    key: 'language',
+    icon: Globe,
+    iconBgClass: 'bg-peach/55 text-emerald-ink',
+    previewBgClass: 'bg-peach/25',
+  },
+];
+
+function AnimatedCounter({ target }: { target: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const isInView = useInView(ref, { once: true, amount: 0.4 });
+  const shouldReduceMotion = useReducedMotion();
+  const [displayValue, setDisplayValue] = useState(0);
+
+  useEffect(() => {
+    if (!isInView || shouldReduceMotion) return;
+
+    const controls = animate(0, target, {
+      duration: 1.1,
+      ease: EASE_OUT,
+      onUpdate: (latest) => setDisplayValue(Math.round(latest)),
+    });
+
+    return () => controls.stop();
+  }, [isInView, shouldReduceMotion, target]);
+
+  const shownValue = shouldReduceMotion ? target : displayValue;
+
+  return (
+    <span ref={ref} className="tabular-nums">
+      {shownValue}
+    </span>
+  );
+}
+
+export function LandingPage() {
+  const { t } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const revealMotion = shouldReduceMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 18 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, amount: 0.2 },
+        transition: { duration: 0.5, ease: EASE_OUT },
+      };
+
+  const heroMotion = (delay = 0) =>
+    shouldReduceMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.5, delay, ease: EASE_OUT },
+        };
+
+  return (
+    <div className="min-h-screen overflow-x-clip bg-background-soft text-emerald-ink antialiased">
+      {/* ───────────── Block 1: Header ───────────── */}
+      <header className="sticky top-0 z-40 border-b border-teal-ink/10 bg-background-soft/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
+          <Link
+            to="/"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+            }}
+            aria-label={t('landing.nav.homeAria')}
+            className="group flex min-h-11 shrink-0 items-center rounded-full focus-ink"
+          >
+            <BrandLogo />
+          </Link>
+
+          <nav
+            aria-label={t('landing.nav.primaryAria')}
+            className="hidden items-center gap-6 lg:flex"
+          >
+            <a
+              href="#why-dkompass"
+              className="rounded-full px-3 py-1.5 text-sm font-semibold text-foreground/80 transition-colors hover:bg-mint-soft/60 hover:text-emerald-ink focus-ink"
+            >
+              {t('landing.nav.about')}
+            </a>
+          </nav>
+
+          <div className="hidden items-center gap-2.5 lg:flex">
+            <LanguageSwitcher />
+
+            <Link
+              to="/login"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3.5 text-xs font-semibold text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:bg-background-soft focus-ink"
+            >
+              <LogIn size={14} aria-hidden="true" className="shrink-0 text-teal-ink" />
+              <span>{t('landing.nav.login')}</span>
+            </Link>
+
+            <Link
+              to="/register"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal-ink/15 bg-surface px-3.5 text-xs font-semibold text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors duration-150 hover:bg-background-soft focus-ink"
+            >
+              <UserPlus size={14} aria-hidden="true" className="shrink-0 text-teal-ink" />
+              <span>{t('landing.nav.register')}</span>
+            </Link>
+
+            <Link
+              to="/map"
+              className="press-ink-sm inline-flex min-h-9 items-center gap-1.5 rounded-full border border-teal-ink bg-teal-ink px-4 text-xs font-semibold text-surface hover:bg-emerald-ink focus-ink"
+            >
+              <span>{t('landing.nav.startFree')}</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label={
+                mobileMenuOpen ? t('landing.nav.closeMenu') : t('landing.nav.openMenu')
+              }
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-emerald-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent)] transition-colors hover:bg-mint-soft/40 focus-ink"
+            >
+              {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, height: 0 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+              className="overflow-hidden border-t border-teal-ink/10 bg-surface lg:hidden"
+            >
+              <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-4 sm:px-6">
+                <a
+                  href="#why-dkompass"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="inline-flex min-h-10 items-center rounded-2xl px-3.5 text-sm font-semibold text-emerald-ink transition-colors hover:bg-background-soft focus-ink"
+                >
+                  {t('landing.nav.about')}
+                </a>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-teal-ink/15 bg-background-soft px-4 text-xs font-semibold text-emerald-ink transition-colors hover:bg-mint-soft/40 focus-ink"
+                  >
+                    <LogIn size={14} aria-hidden="true" className="text-teal-ink" />
+                    <span>{t('landing.nav.login')}</span>
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-teal-ink/15 bg-background-soft px-4 text-xs font-semibold text-emerald-ink transition-colors hover:bg-mint-soft/40 focus-ink"
+                  >
+                    <UserPlus size={14} aria-hidden="true" className="text-teal-ink" />
+                    <span>{t('landing.nav.register')}</span>
+                  </Link>
+                </div>
+
+                <Link
+                  to="/map"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="press-ink-sm inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-teal-ink bg-teal-ink px-5 text-sm font-semibold text-surface hover:bg-emerald-ink focus-ink"
+                >
+                  <span>{t('landing.nav.startFree')}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      <main>
+        {/* ───────────── Block 2: Hero ───────────── */}
+        <section className="relative overflow-hidden bg-background-soft pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-[120%] rounded-full bg-mint-soft/80 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-12 right-0 h-72 w-72 translate-x-1/4 rounded-full bg-sky-pill/35 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-peach/25 blur-3xl"
+          />
+
+          <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+            <motion.div
+              {...heroMotion(0)}
+              className="mb-4 flex flex-wrap items-center justify-center gap-3"
+            >
+              <span className="font-script-brutal -rotate-2 text-2xl font-bold text-teal-ink sm:text-3xl">
+                {t('landing.hero.eyebrow')}
+              </span>
+              <span className="shadow-ink-sm inline-flex items-center gap-1.5 rounded-full border border-teal-ink/20 bg-acid-yellow/80 px-3.5 py-1 text-xs font-bold text-emerald-ink">
+                <Compass size={14} aria-hidden="true" className="text-teal-ink" />
+                {t('landing.hero.badge')}
+              </span>
+            </motion.div>
+
+            <motion.h1
+              {...heroMotion(0.08)}
+              className="text-3xl font-extrabold tracking-tight text-emerald-ink sm:text-5xl lg:text-6xl lg:leading-[1.08]"
+            >
+              {t('landing.hero.title')}
+            </motion.h1>
+
+            <motion.p
+              {...heroMotion(0.16)}
+              className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-foreground/80 sm:text-lg"
+            >
+              {t('landing.hero.description')}
+            </motion.p>
+
+            <motion.div
+              {...heroMotion(0.24)}
+              className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4"
+            >
+              <Link
+                to="/map"
+                className="press-ink-sm inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink bg-teal-ink px-7 text-sm font-semibold text-surface hover:bg-emerald-ink focus-ink sm:w-auto"
+              >
+                <span>{t('landing.hero.primaryCta')}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+
+              <a
+                href="#product-showcase"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-7 text-sm font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)] transition-colors duration-150 hover:bg-mint-soft/50 focus-ink sm:w-auto"
+              >
+                <span>{t('landing.hero.secondaryCta')}</span>
+              </a>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* ───────────── Block 3: Product Showcase & Kompi ───────────── */}
+        <section
+          id="product-showcase"
+          className="relative px-4 pt-4 pb-16 sm:px-6 sm:pb-24 lg:px-8"
+        >
+          <motion.div {...revealMotion} className="mx-auto max-w-5xl">
+            <div className="mb-8 text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/15 bg-mint-soft/75 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-teal-ink">
+                {t('landing.showcase.eyebrow')}
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-emerald-ink sm:text-3xl">
+                {t('landing.showcase.title')}
+              </h2>
+              <p className="mx-auto mt-2 max-w-2xl text-sm text-foreground/75 sm:text-base">
+                {t('landing.showcase.subtitle')}
+              </p>
+            </div>
+
+            <div className="relative">
+              <div className="overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_20px_50px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)]">
+                {/* Subtle browser/app frame bar */}
+                <div className="flex items-center justify-between border-b border-teal-ink/10 bg-background-soft px-4 py-3 sm:px-6">
+                  <div className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full bg-peach" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-pill" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-background" />
+                  </div>
+                  <span className="text-xs font-semibold text-foreground/65">
+                    {t('landing.showcase.windowLabel')}
+                  </span>
+                  <span className="w-10" aria-hidden="true" />
+                </div>
+
+                {/* Screenshot placeholder slot */}
+                <div className="p-3 sm:p-5">
+                  <div className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-teal-ink/25 bg-mint-soft/35 p-6 text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-teal-ink/15 bg-surface text-teal-ink shadow-sm">
+                      <ImageIcon size={26} aria-hidden="true" />
+                    </div>
+                    <p className="mt-4 max-w-md text-sm font-bold text-emerald-ink sm:text-base">
+                      {t('landing.showcase.appPlaceholderTitle')}
+                    </p>
+                    <p className="mt-1.5 max-w-md text-xs text-foreground/70 sm:text-sm">
+                      {t('landing.showcase.appPlaceholderNote')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Kompi placeholder slot: stacks cleanly below on mobile/tablet, overlaps bottom-right on desktop */}
+              <motion.div
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { y: [0, -6, 0] }
+                }
+                transition={
+                  shouldReduceMotion
+                    ? undefined
+                    : { duration: 4, repeat: Infinity, ease: 'easeInOut' }
+                }
+                className="mt-4 lg:absolute lg:-right-6 lg:-bottom-6 lg:mt-0 lg:w-64"
+              >
+                <div className="shadow-ink-sm rounded-3xl border-2 border-dashed border-teal-ink/30 bg-butter/85 p-4 backdrop-blur-sm">
+                  <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/20 bg-surface px-3 py-1 text-xs font-bold text-emerald-ink">
+                      <Sparkles size={13} aria-hidden="true" className="text-teal-ink" />
+                      {t('landing.showcase.kompiBadge')}
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold text-emerald-ink sm:text-sm">
+                        {t('landing.showcase.kompiPlaceholderTitle')}
+                      </p>
+                      <p className="mt-1 text-xs leading-snug text-foreground/75">
+                        {t('landing.showcase.kompiPlaceholderNote')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* ───────────── Block 4: Facts & Numbers ───────────── */}
+        <section
+          id="facts"
+          className="border-y border-teal-ink/10 bg-cream px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+        >
+          <motion.div {...revealMotion} className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-2xl font-extrabold tracking-tight text-emerald-ink sm:text-4xl">
+                {t('landing.facts.title')}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+                {t('landing.facts.description')}
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+              {FACT_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.key}
+                    className="flex flex-col items-center rounded-3xl border border-teal-ink/15 bg-surface p-5 text-center shadow-[0_4px_18px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)] transition-transform duration-200 hover:-translate-y-0.5 sm:p-7"
+                  >
+                    <span
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${item.badgeClass}`}
+                    >
+                      <Icon size={20} aria-hidden="true" />
+                    </span>
+                    <div className="mt-4 text-4xl font-extrabold tracking-tight text-emerald-ink sm:text-5xl">
+                      <AnimatedCounter target={item.value} />
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-foreground/80">
+                      {t(`landing.facts.items.${item.key}`)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        </section>
+
+        {/* ───────────── Block 5: Service Graph Examples ───────────── */}
+        <section
+          id="examples"
+          className="bg-background-soft px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+        >
+          <div className="mx-auto max-w-6xl">
+            <motion.div {...revealMotion} className="mx-auto max-w-3xl text-center">
+              <span className="inline-flex items-center rounded-full border border-teal-ink/15 bg-sky-pill/45 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-ink">
+                {t('landing.examples.eyebrow')}
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-emerald-ink sm:text-4xl">
+                {t('landing.examples.title')}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+                {t('landing.examples.description')}
+              </p>
+            </motion.div>
+
+            <div className="mt-12 space-y-10 sm:mt-16 sm:space-y-14">
+              {EXAMPLE_ITEMS.map((example) => (
+                <motion.article
+                  key={example.key}
+                  {...revealMotion}
+                  className="grid items-center gap-6 rounded-3xl border border-teal-ink/15 bg-surface p-5 shadow-[0_8px_28px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] sm:p-8 lg:grid-cols-12 lg:gap-10"
+                >
+                  <div
+                    className={`lg:col-span-5 ${
+                      example.imageFirstOnDesktop ? 'lg:order-2' : 'lg:order-1'
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${example.badgeClass}`}
+                    >
+                      {t(`landing.examples.${example.key}.badge`)}
+                    </span>
+
+                    <h3 className="mt-4 text-xl font-extrabold tracking-tight text-emerald-ink sm:text-2xl">
+                      {t(`landing.examples.${example.key}.title`)}
+                    </h3>
+
+                    <p className="mt-3 text-sm leading-relaxed text-foreground/80 sm:text-base">
+                      {t(`landing.examples.${example.key}.description`)}
+                    </p>
+
+                    <div className="mt-5 space-y-3">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-teal-ink">
+                          {t('landing.examples.mainServiceLabel')}
+                        </p>
+                        <div className="mt-1.5 inline-flex max-w-full items-center rounded-xl border border-teal-ink/20 bg-mint-soft/65 px-3 py-1.5 text-xs font-bold text-emerald-ink sm:text-sm">
+                          <span className="truncate">{example.mainService}</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-foreground/65">
+                          {t('landing.examples.relatedServicesLabel')}
+                        </p>
+                        {example.relatedServices.length > 0 ? (
+                          <div className="mt-1.5 flex flex-wrap gap-2">
+                            {example.relatedServices.map((serviceName) => (
+                              <span
+                                key={serviceName}
+                                className="inline-flex max-w-full items-center rounded-xl border border-teal-ink/15 bg-background-soft px-3 py-1.5 text-xs font-semibold text-emerald-ink"
+                              >
+                                {serviceName}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-1.5 rounded-xl border border-dashed border-teal-ink/25 bg-butter/40 px-3 py-2 text-xs font-medium text-foreground/75">
+                            {t('landing.examples.grundsicherung.relatedPlaceholder')}
+                          </p>
+                        )}
+                      </div>
+
+                      {example.noteKey && (
+                        <p className="text-xs leading-relaxed text-foreground/65">
+                          {t(example.noteKey)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`lg:col-span-7 ${
+                      example.imageFirstOnDesktop ? 'lg:order-1' : 'lg:order-2'
+                    }`}
+                  >
+                    <div className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-teal-ink/25 bg-background-soft p-6 text-center">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-surface text-teal-ink">
+                        <GitBranch size={22} aria-hidden="true" />
+                      </div>
+                      <p className="mt-3 max-w-md text-xs font-bold text-emerald-ink sm:text-sm">
+                        {t(`landing.examples.${example.key}.placeholderTitle`)}
+                      </p>
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ───────────── Block 6: Why DKompass (2x2 Grid) ───────────── */}
+        <section
+          id="why-dkompass"
+          className="border-t border-teal-ink/10 bg-cream px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+        >
+          <div className="mx-auto max-w-6xl">
+            <motion.div {...revealMotion} className="mx-auto max-w-3xl text-center">
+              <span className="inline-flex items-center rounded-full border border-teal-ink/15 bg-mint-soft/75 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-teal-ink">
+                {t('landing.why.eyebrow')}
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-emerald-ink sm:text-4xl">
+                {t('landing.why.title')}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+                {t('landing.why.description')}
+              </p>
+            </motion.div>
+
+            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {WHY_CARDS.map((card) => {
+                const Icon = card.icon;
+                const rawBullets = t(`landing.why.cards.${card.key}.bullets`, {
+                  returnObjects: true,
+                });
+                const bullets = Array.isArray(rawBullets)
+                  ? (rawBullets as string[])
+                  : [];
+
+                return (
+                  <motion.article
+                    key={card.key}
+                    {...revealMotion}
+                    className="flex flex-col rounded-3xl border border-teal-ink/15 bg-surface p-6 shadow-[0_6px_24px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)] transition-transform duration-200 hover:-translate-y-0.5 sm:p-8"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <span
+                        className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${card.iconBgClass}`}
+                      >
+                        <Icon size={22} aria-hidden="true" />
+                      </span>
+                      <span className="rounded-full border border-teal-ink/10 bg-background-soft px-3 py-1 text-[11px] font-semibold text-foreground/70">
+                        DKompass
+                      </span>
+                    </div>
+
+                    {/* Visual / illustration placeholder strip */}
+                    <div
+                      className={`mt-5 flex h-28 items-center justify-center rounded-2xl border border-dashed border-teal-ink/20 px-4 text-center ${card.previewBgClass}`}
+                    >
+                      <span className="text-xs font-semibold text-foreground/70">
+                        {t('landing.why.visualSlotLabel')}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-6 text-xl font-extrabold tracking-tight text-emerald-ink">
+                      {t(`landing.why.cards.${card.key}.title`)}
+                    </h3>
+                    <p className="mt-1.5 text-sm font-bold text-teal-ink">
+                      {t(`landing.why.cards.${card.key}.tagline`)}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-foreground/80">
+                      {t(`landing.why.cards.${card.key}.description`)}
+                    </p>
+
+                    <ul className="mt-5 space-y-2 border-t border-teal-ink/10 pt-4">
+                      {bullets.map((bullet) => (
+                        <li
+                          key={bullet}
+                          className="flex items-start gap-2.5 text-sm text-emerald-ink"
+                        >
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-mint-soft text-teal-ink">
+                            <Check size={12} aria-hidden="true" />
+                          </span>
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ───────────── Block 7: Final CTA ───────────── */}
+        <section
+          id="get-started"
+          className="bg-background-soft px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+        >
+          <motion.div
+            {...revealMotion}
+            className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-teal-ink px-6 py-14 text-center text-surface shadow-[0_20px_50px_color-mix(in_srgb,var(--emerald-ink)_18%,transparent)] sm:px-12 sm:py-20"
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -left-16 h-64 w-64 rounded-full bg-background/20 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-16 -bottom-20 h-64 w-64 rounded-full bg-sky-pill/15 blur-3xl"
+            />
+
+            <div className="relative mx-auto max-w-2xl">
+              <h2 className="text-3xl font-extrabold tracking-tight text-surface sm:text-4xl lg:text-5xl">
+                {t('landing.cta.title')}
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-surface/85 sm:text-lg">
+                {t('landing.cta.description')}
+              </p>
+              <div className="mt-8 flex justify-center">
+                <Link
+                  to="/map"
+                  className="press-ink-sm inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-emerald-ink bg-background px-8 text-sm font-bold text-emerald-ink hover:bg-acid-yellow focus-ink"
+                  style={{ ['--ink-shadow' as string]: 'var(--emerald-ink)' }}
+                >
+                  <span>{t('landing.cta.button')}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* ───────────── Block 8: News ───────────── */}
+        <section
+          id="news"
+          className="border-t border-teal-ink/10 bg-cream px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+        >
+          <div className="mx-auto max-w-6xl">
+            <motion.div {...revealMotion} className="mx-auto max-w-2xl text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-ink/15 bg-amber-soft/75 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-ink">
+                <Newspaper size={13} aria-hidden="true" className="text-teal-ink" />
+                {t('landing.news.eyebrow')}
+              </span>
+              <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-emerald-ink sm:text-4xl">
+                {t('landing.news.title')}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-foreground/75 sm:text-base">
+                {t('landing.news.description')}
+              </p>
+            </motion.div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {(['card1', 'card2'] as const).map((cardKey, index) => (
+                <motion.article
+                  key={cardKey}
+                  {...revealMotion}
+                  className="flex flex-col overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_6px_22px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)]"
+                >
+                  <div className="flex aspect-[16/9] w-full flex-col items-center justify-center border-b border-teal-ink/10 bg-mint-soft/35 p-6 text-center">
+                    <ImageIcon size={24} aria-hidden="true" className="text-teal-ink" />
+                    <span className="mt-2 text-xs font-bold text-emerald-ink">
+                      {t('landing.news.coverPlaceholder')}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-emerald-ink sm:text-xl">
+                        {t(`landing.news.${cardKey}.title`)}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-foreground/75">
+                        {t(`landing.news.${cardKey}.description`)}
+                      </p>
+                    </div>
+
+                    <div className="mt-5">
+                      <a
+                        href={`#news-${index + 1}`}
+                        onClick={(event) => event.preventDefault()}
+                        className="inline-flex items-center gap-1.5 rounded-full text-sm font-bold text-teal-ink transition-colors hover:text-emerald-ink focus-ink"
+                      >
+                        <span>{t('landing.news.readMore')}</span>
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ───────────── Block 9: Footer ───────────── */}
+      <footer className="border-t border-teal-ink/10 bg-surface px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-2">
+            <Link
+              to="/"
+              onClick={() =>
+                window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' })
+              }
+              aria-label={t('landing.nav.homeAria')}
+              className="group inline-flex items-center rounded-full focus-ink"
+            >
+              <BrandLogo />
+            </Link>
+            <p className="max-w-sm text-xs leading-relaxed text-foreground/70 sm:text-sm">
+              {t('landing.footer.tagline')}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 md:items-end">
+            <nav
+              aria-label="Footer navigation"
+              className="flex flex-wrap items-center gap-4 text-sm font-semibold text-emerald-ink"
+            >
+              <a
+                href="#why-dkompass"
+                className="rounded-full py-1 transition-colors hover:text-teal-ink focus-ink"
+              >
+                {t('landing.footer.about')}
+              </a>
+              <a
+                href="#datenschutz"
+                onClick={(event) => event.preventDefault()}
+                className="rounded-full py-1 transition-colors hover:text-teal-ink focus-ink"
+              >
+                {t('landing.footer.datenschutz')}
+              </a>
+              <a
+                href="#impressum"
+                onClick={(event) => event.preventDefault()}
+                className="rounded-full py-1 transition-colors hover:text-teal-ink focus-ink"
+              >
+                {t('landing.footer.impressum')}
+              </a>
+            </nav>
+            <p className="text-xs text-foreground/55">
+              {t('landing.footer.placeholderNote')}
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}

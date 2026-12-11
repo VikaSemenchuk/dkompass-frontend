@@ -366,5 +366,153 @@
       "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)",
       "resizeHeight": "Fensterhöhe anpassen (Doppelklick zum Zurücksetzen)"
     }
+  },
+  "landing": {
+    "nav": {
+      "homeAria": "DKompass Startseite",
+      "primaryAria": "Hauptnavigation",
+      "about": "Über das Projekt",
+      "login": "Anmelden",
+      "register": "Registrieren",
+      "startFree": "Kostenlos starten",
+      "openMenu": "Menü öffnen",
+      "closeMenu": "Menü schließen"
+    },
+    "hero": {
+      "eyebrow": "Hallo, ich bin Kompi · dein Wegweiser",
+      "badge": "Bürokratie einfach erklärt",
+      "title": "Dein digitaler Begleiter für Integration und Leben in Deutschland",
+      "description": "Vergiss die endlose Suche auf Dutzenden Websites. DKompass hilft dir, die deutsche Bürokratie zu verstehen, die passenden Leistungen zu finden und zu wissen, was als Nächstes ansteht. Alles Wichtige an einem Ort – einfach und verständlich.",
+      "primaryCta": "Kostenlos starten",
+      "secondaryCta": "So funktioniert es"
+    },
+    "showcase": {
+      "eyebrow": "Einblick in die App",
+      "title": "Deine Leistungen auf einen Blick – im Zusammenhang",
+      "subtitle": "Sieh direkt, wie deine Lebenssituation mit passenden Verwaltungsleistungen zusammenhängt.",
+      "windowLabel": "dkompass · Dienstegraf",
+      "appPlaceholderTitle": "[PLACEHOLDER: Screenshot der React-App mit Dienstegraf]",
+      "appPlaceholderNote": "Hier erscheint der echte Screenshot der DKompass-App mit Dienstegraf und Oberfläche.",
+      "kompiBadge": "Kompi",
+      "kompiPlaceholderTitle": "[PLACEHOLDER: Kompi-Illustration]",
+      "kompiPlaceholderNote": "Kompi zeigt auf den Dienstegraf und lenkt den Blick auf die App."
+    },
+    "facts": {
+      "title": "Alles Wichtige für verschiedene Lebenssituationen",
+      "description": "DKompass bündelt Verwaltungsleistungen rund um echte Lebenssituationen – damit du schneller findest, was zu deiner Aufgabe passt, und Zusammenhänge sofort erkennst.",
+      "items": {
+        "situations": "Lebenssituationen",
+        "categories": "Kategorien",
+        "services": "Leistungen",
+        "languages": "Sprachen"
+      }
+    },
+    "examples": {
+      "eyebrow": "Konkrete Beispiele",
+      "title": "Schau dir an, wie Leistungen zusammenhängen",
+      "description": "Eine Lebenssituation kann gleich mehrere Verwaltungsfragen betreffen. DKompass hilft dir, Zusammenhänge zwischen Leistungen zu erkennen und herauszufinden, welche davon in deinem Fall relevant sein können.",
+      "mainServiceLabel": "Hauptleistung",
+      "relatedServicesLabel": "Verknüpfte Leistungen",
+      "servicesInContextLabel": "Leistungen im Überblick",
+      "placeholderPrefix": "PLACEHOLDER",
+      "wohnsitz": {
+        "badge": "Wohnen & Umzug",
+        "title": "Wohnsitz anmelden",
+        "description": "Rund um den Wohnort entstehen je nach Situation ganz unterschiedliche Fragen – vom Anmelden einer neuen Wohnung über das Ändern der gemeldeten Adresse bis hin zur Abmeldung. Der Graf zeigt dir diese Leistungen im Zusammenhang, damit du leichter erkennst, welche zu deiner aktuellen Lage passt.",
+        "note": "Je nach Situation kann eine dieser Leistungen relevant sein – sie bilden keine verpflichtende Reihenfolge.",
+        "placeholderTitle": "[PLACEHOLDER: Dienstegraf Wohnsitz anmelden / Wohnsitz ändern / Wohnsitz Abmeldung]"
+      },
+      "grundsicherung": {
+        "badge": "Finanzielle Unterstützung",
+        "title": "Grundsicherungsgeld beantragen",
+        "description": "Am Beispiel von Grundsicherungsgeld beantragen zeigt DKompass, wie du eine konkrete Leistung im Kontext angrenzender Themen und möglicher nächster Schritte erkunden kannst – ohne den Überblick zu verlieren.",
+        "relatedPlaceholder": "[PLACEHOLDER: Verknüpfte Leistungen werden auf Basis der Dienstdaten ergänzt]",
+        "placeholderTitle": "[PLACEHOLDER: Dienstegraf Grundsicherungsgeld beantragen]"
+      },
+      "rundfunk": {
+        "badge": "Alltag & Haushalt",
+        "title": "Rundfunkbeitrag im Überblick",
+        "description": "Fragen zum Rundfunkbeitrag tauchen in verschiedenen Lebenslagen auf – wenn ein Haushalt angemeldet werden muss, ein Antrag auf Befreiung in Frage kommt oder eine Abmeldung bei entsprechenden Voraussetzungen möglich ist. DKompass stellt diese Leistungen gemeinsam dar, damit du schnell erkennst, was auf deine Situation zutreffen kann.",
+        "note": "Ob eine Befreiung oder Abmeldung möglich ist, hängt immer von den jeweiligen Voraussetzungen ab.",
+        "placeholderTitle": "[PLACEHOLDER: Dienstegraf Rundfunkbeitrag Anmeldung / Befreiung / Abmeldung]"
+      }
+    },
+    "why": {
+      "eyebrow": "Deine Vorteile",
+      "title": "Warum DKompass?",
+      "description": "Statt dich selbst durch Dutzende Websites zu kämpfen und deutsche Verwaltungssprache zu entschlüsseln, bekommst du einen persönlichen Begleiter, der Ordnung in deine Aufgaben bringt.",
+      "visualSlotLabel": "[PLACEHOLDER: Illustration / UI-Ausschnitt]",
+      "cards": {
+        "graph": {
+          "title": "Persönlicher Dienstegraf",
+          "tagline": "Du siehst nicht nur eine Liste, sondern Zusammenhänge.",
+          "description": "DKompass verbindet deine Lebenssituation mit passenden Leistungen und zeigt, welche Themen zusammenhängen können. So bewegst du dich vom großen Überblick zu konkreten Leistungen, ohne dein Ziel aus den Augen zu verlieren.",
+          "bullets": [
+            "Überblick über das große Ganze",
+            "Verknüpfte Leistungen an einem Ort",
+            "Mögliche nächste Schritte",
+            "Einfache Navigation zwischen Leistungen"
+          ]
+        },
+        "ai": {
+          "title": "Persönlicher KI-Assistent",
+          "tagline": "Du musst nicht jedes Mal alles von vorn erklären.",
+          "description": "Der KI-Assistent hilft dir, Verwaltungsfragen einzuordnen, und erklärt Leistungen in einfacher Sprache. Er nutzt den Kontext deiner gewählten Lebenssituation und verknüpfter Leistungen – als Orientierungshilfe, ohne eine behördliche Beratung zu ersetzen.",
+          "bullets": [
+            "Fragen in normaler Alltagssprache",
+            "Hilfe beim Verstehen von Fachbegriffen",
+            "Antworten im Kontext deiner Situation",
+            "Unterstützung beim Entdecken verknüpfter Leistungen"
+          ]
+        },
+        "favorites": {
+          "title": "Alles Wichtige griffbereit",
+          "tagline": "Speichere Leistungen, zu denen du zurückkehren möchtest.",
+          "description": "Eine hilfreiche Leistung gefunden? Füge sie zu deinen Favoriten hinzu, um später schnell wieder darauf zuzugreifen. Stelle dir deine eigene Sammlung an Informationen zusammen, die für dich wirklich zählen.",
+          "bullets": [
+            "Wichtige Leistungen an einem Ort",
+            "Kein doppeltes Suchen derselben Infos",
+            "Schnell wieder zur passenden Leistung zurück"
+          ]
+        },
+        "language": {
+          "title": "In deiner Sprache",
+          "tagline": "Deutsche Bürokratie. Verständlich erklärt.",
+          "description": "Du musst nicht jedes Mal einen Übersetzer öffnen, um Wörter wie „Weiterbewilligungsantrag“ zu entschlüsseln. DKompass hilft dir zu verstehen, worum es geht und was als Nächstes wichtig sein kann.",
+          "bullets": [
+            "Verständliche Erklärungen schwieriger Begriffe",
+            "Weniger Sprachbarrieren im Alltag",
+            "Leichter in Verwaltungsinfos zurechtfinden"
+          ]
+        }
+      }
+    },
+    "cta": {
+      "title": "In Deutschland ankommen ist einfacher, als es wirkt.",
+      "description": "Starte mit dem, was gerade für dich wichtig ist. DKompass hilft dir, passende Leistungen zu finden, Unterlagen besser zu verstehen und den nächsten Schritt im Blick zu behalten.",
+      "button": "Kostenlos starten"
+    },
+    "news": {
+      "eyebrow": "Updates",
+      "title": "Neuigkeiten und hilfreiche Beiträge",
+      "description": "Verfolge die Entwicklung von DKompass und entdecke mehr über das Leben und Möglichkeiten in Deutschland.",
+      "readMore": "Weiterlesen",
+      "coverPlaceholder": "[PLACEHOLDER: Titelbild]",
+      "card1": {
+        "title": "[Artikelüberschrift]",
+        "description": "[Kurzbeschreibung des Artikels]"
+      },
+      "card2": {
+        "title": "[Artikelüberschrift]",
+        "description": "[Kurzbeschreibung des Artikels]"
+      }
+    },
+    "footer": {
+      "tagline": "Dein digitaler Begleiter für Integration und Leben in Deutschland.",
+      "about": "Über das Projekt",
+      "datenschutz": "Datenschutz",
+      "impressum": "Impressum",
+      "placeholderNote": "Rechtliche Angaben werden ergänzt."
+    }
   }
 }
