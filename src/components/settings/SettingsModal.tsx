@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Eraser, KeyRound, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { requestPasswordReset } from '../../api/authApi';
+import { useAuth } from '../../auth/useAuth';
 import { LANGUAGE_NAMES, LANGUAGES, type AppLanguage } from '../../i18n';
 import { CitySelect } from './CitySelect';
 import { KompiAvatar } from './KompiAvatar';
@@ -28,7 +30,7 @@ const FIELD_CLASS =
   'min-h-10 w-full rounded-xl border border-teal-ink/15 bg-background-soft px-3.5 text-sm font-normal text-foreground transition-colors duration-150 hover:border-teal-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
 
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-sky-pill/40 px-4 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
+  'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-teal-ink/20 bg-sky-pill/40 px-4 text-sm font-semibold text-emerald-ink transition-colors duration-150 hover:bg-sky-pill/70 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink';
 
 const DANGER_BUTTON_CLASS =
   'inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-surface px-4 text-sm font-semibold text-red-800 transition-colors duration-150 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700';
@@ -99,6 +101,7 @@ export function SettingsModal({
   onClose,
 }: SettingsModalProps) {
   const { t, i18n } = useTranslation();
+  const { token } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -112,7 +115,7 @@ export function SettingsModal({
   const [isPasswordMailSent, setIsPasswordMailSent] = useState(false);
   
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<'save' | 'clear' | null>(null);
+  const [error, setError] = useState<'save' | 'clear' | 'password' | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -155,9 +158,20 @@ export function SettingsModal({
     closeDialog();
   }
 
-  function handleResetPassword() {
-    // TODO (password reset step): ask the auth service to send the email.
-    setIsPasswordMailSent(true);
+  async function handleResetPassword() {
+    if (!token) return;
+
+    setIsBusy(true);
+    setError(null);
+    try {
+      await requestPasswordReset(token);
+      setIsPasswordMailSent(true);
+    } catch (resetError) {
+      console.error('Could not request the password reset', resetError);
+      setError('password');
+    } finally {
+      setIsBusy(false);
+    }
   }
 
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -328,7 +342,8 @@ export function SettingsModal({
           <div>
             <button
               type="button"
-              onClick={handleResetPassword}
+              onClick={() => void handleResetPassword()}
+              disabled={isBusy || isPasswordMailSent}
               aria-describedby="kompi-hint"
               className={SECONDARY_BUTTON_CLASS}
             >
@@ -336,6 +351,11 @@ export function SettingsModal({
               {t('settings.account.resetPassword')}
             </button>
           </div>
+          {error === 'password' && (
+            <p role="alert" className="text-sm font-medium text-red-800">
+              {t('settings.error')}
+            </p>
+          )}
           {isPasswordMailSent && (
             <p
               role="status"

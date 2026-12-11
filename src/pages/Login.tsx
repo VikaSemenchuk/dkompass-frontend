@@ -72,6 +72,13 @@ export function Login() {
           autoComplete="current-password"
         />
 
+        <Link
+          to="/forgot-password"
+          className="-mt-3 self-end text-xs font-semibold text-teal-ink underline underline-offset-2"
+        >
+          {t('auth.login.forgot')}
+        </Link>
+
         {formError && <FormAlert type="error">{t(formError)}</FormAlert>}
 
         <SubmitButton

@@ -21,14 +21,21 @@ export interface VerifyEmailResponse extends TokenResponse {
 
 //---------requestAuth--------
 
-async function requestAuth<T>(path: string, body: unknown): Promise<T> {
+async function requestAuth<T>(
+  path: string,
+  body: unknown,
+  accessToken?: string,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
   const response = await fetch(`${AUTH_BASE_URL}${path}`, {
     method: 'POST',
     credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(body),
   });
 
@@ -53,6 +60,30 @@ export function requestRegister(
 
 export function requestVerifyEmail(token: string): Promise<VerifyEmailResponse> {
   return requestAuth<VerifyEmailResponse>('/auth/verify-email', { token });
+}
+
+//---------password reset--------
+
+export function requestForgotPassword(email: string): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>('/auth/forgot-password', { email });
+}
+
+export function requestPasswordReset(accessToken: string): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>(
+    '/auth/request-password-reset',
+    {},
+    accessToken,
+  );
+}
+
+export function requestResetPassword(
+  token: string,
+  password: string,
+): Promise<RegisterResponse> {
+  return requestAuth<RegisterResponse>('/auth/reset-password', {
+    token,
+    password,
+  });
 }
 
 //---------requestLogin--------

@@ -72,6 +72,7 @@
     "fields": {
       "email": "Email address",
       "password": "Password",
+      "newPassword": "New password",
       "passwordRepeat": "Repeat password",
       "showPassword": "Show password",
       "hidePassword": "Hide password"
@@ -96,7 +97,25 @@
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "No account yet?",
+      "forgot": "Forgot your password?",
       "toRegister": "Sign up now"
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "text": "Enter your email address. We will send you a link to choose a new password.",
+      "submit": "Send link",
+      "submitting": "Sending…",
+      "sent": "If an account exists for {{email}}, we have sent you an email with a link. Please also check your spam folder.",
+      "toLogin": "Back to login"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "submit": "Save password",
+      "submitting": "Saving…",
+      "success": "Your password has been changed. You can now log in with the new password.",
+      "toLogin": "Go to login",
+      "missingToken": "The link is incomplete. Please open the link from the email again.",
+      "toForgot": "Request a new link"
     },
     "verifyEmail": {
       "title": "Confirm email address",
