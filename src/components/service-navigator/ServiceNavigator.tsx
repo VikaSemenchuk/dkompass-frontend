@@ -1203,7 +1203,7 @@ function LandingPage({
           {t('map.sidebar.heading')}
         </h1>
         <p className="mt-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
-          Wobei können wir Ihnen helfen? Finden Sie passende Behördendienste für Ihre aktuelle Situation.
+          {t('map.sidebar.intro')}
         </p>
       </div>
 
@@ -1217,7 +1217,7 @@ function LandingPage({
           <div className="absolute left-1/2 top-1/2 z-10 flex h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center">
             <img
               src="/kompi-search.webp"
-              alt="Kompi mit einer Lupe"
+              alt={t('settings.kompi.alt')}
               className="h-[28rem] w-[28rem] object-contain drop-shadow-[0_18px_18px_color-mix(in_srgb,var(--emerald-ink)_15%,transparent)]"
             />
           </div>

@@ -642,7 +642,10 @@ export function DesktopSidebar({
             onMouseEnter={(event) => {
               if (!isExpanded) {
                 showTooltip(
-                  `Fortschritt: ${overallCompleted}/${totalServiceCount}`,
+                  t('map.details.progressCount', {
+                    done: overallCompleted,
+                    total: totalServiceCount,
+                  }),
                   event.currentTarget,
                 );
               }
@@ -651,7 +654,10 @@ export function DesktopSidebar({
             onFocus={(event) => {
               if (!isExpanded) {
                 showTooltip(
-                  `Fortschritt: ${overallCompleted}/${totalServiceCount}`,
+                  t('map.details.progressCount', {
+                    done: overallCompleted,
+                    total: totalServiceCount,
+                  }),
                   event.currentTarget,
                 );
               }
