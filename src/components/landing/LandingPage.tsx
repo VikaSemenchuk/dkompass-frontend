@@ -6,6 +6,7 @@ import {
   useInView,
   useMotionValue,
   useReducedMotion,
+  useScroll,
   useSpring,
   useTransform,
 } from 'framer-motion';
@@ -412,6 +413,154 @@ function ExampleSlideBody({
   );
 }
 
+interface MobileScreenItem {
+  key: 'map' | 'details' | 'profile';
+  icon: typeof Compass;
+  badgeClass: string;
+  zIndexClass: string;
+}
+
+const MOBILE_SCREENS: readonly MobileScreenItem[] = [
+  {
+    key: 'map',
+    icon: Compass,
+    badgeClass: 'bg-mint-soft text-teal-ink',
+    zIndexClass: 'z-30',
+  },
+  {
+    key: 'details',
+    icon: FileText,
+    badgeClass: 'bg-sky-pill/65 text-emerald-ink',
+    zIndexClass: 'z-20',
+  },
+  {
+    key: 'profile',
+    icon: Layers,
+    badgeClass: 'bg-amber-soft/80 text-emerald-ink',
+    zIndexClass: 'z-10',
+  },
+];
+
+function MobilePhonesShowcase() {
+  const { t } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start 88%', 'center center'],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 24,
+    mass: 0.35,
+  });
+
+  const leftX = useTransform(smoothProgress, [0, 1], ['-6%', '-105%']);
+  const leftY = useTransform(smoothProgress, [0, 1], [0, -10]);
+  const leftRotate = useTransform(smoothProgress, [0, 1], [-3, -3.5]);
+
+  const centerX = useTransform(smoothProgress, [0, 1], ['14%', '0%']);
+  const centerY = useTransform(smoothProgress, [0, 1], [18, 14]);
+  const centerRotate = useTransform(smoothProgress, [0, 1], [0.5, 0]);
+  const centerScale = useTransform(smoothProgress, [0, 1], [0.95, 0.96]);
+
+  const rightX = useTransform(smoothProgress, [0, 1], ['30%', '105%']);
+  const rightY = useTransform(smoothProgress, [0, 1], [34, 26]);
+  const rightRotate = useTransform(smoothProgress, [0, 1], [3, 3.5]);
+  const rightScale = useTransform(smoothProgress, [0, 1], [0.88, 0.92]);
+
+  const motionStyles = [
+    shouldReduceMotion
+      ? { x: '-105%', y: -10, rotate: -3.5, scale: 1.04 }
+      : { x: leftX, y: leftY, rotate: leftRotate, scale: 1.04 },
+    shouldReduceMotion
+      ? { x: '0%', y: 14, rotate: 0, scale: 0.96 }
+      : { x: centerX, y: centerY, rotate: centerRotate, scale: centerScale },
+    shouldReduceMotion
+      ? { x: '105%', y: 26, rotate: 3.5, scale: 0.92 }
+      : { x: rightX, y: rightY, rotate: rightRotate, scale: rightScale },
+  ];
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-label={t('landing.mobileShowcase.ariaLabel')}
+      className="relative overflow-x-clip bg-background-soft px-3 pt-2 pb-14 sm:px-6 sm:pt-4 sm:pb-20 lg:px-8"
+    >
+      <div className="relative mx-auto max-w-6xl">
+        {/* Soft mint rounded backdrop starting below the top of the phones */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-14 bottom-0 rounded-[2rem] border border-teal-ink/10 bg-mint-soft/75 sm:top-24 sm:rounded-[2.75rem]"
+        />
+
+        {/* Phone fan-out stage */}
+        <div className="relative flex min-h-[290px] items-center justify-center pt-4 pb-10 sm:min-h-[430px] sm:pb-14 md:min-h-[520px] lg:min-h-[600px] xl:min-h-[640px]">
+          {MOBILE_SCREENS.map((screen, index) => {
+            const Icon = screen.icon;
+            return (
+              <motion.div
+                key={screen.key}
+                style={motionStyles[index]}
+                className={`absolute aspect-[9/19] w-[110px] sm:w-44 md:w-56 lg:w-64 xl:w-[276px] ${screen.zIndexClass}`}
+              >
+                <div
+                  className="shadow-ink flex h-full w-full flex-col overflow-hidden rounded-[1.5rem] border-2 border-emerald-ink bg-surface p-1.5 sm:rounded-[2.2rem] sm:p-2 lg:rounded-[2.5rem]"
+                  style={{ ['--ink-shadow' as string]: 'var(--emerald-ink)' }}
+                >
+                  {/* Top status bar + Dynamic Island */}
+                  <div className="flex items-center justify-between px-2 pt-0.5 pb-1 sm:px-3 sm:pt-1 sm:pb-1.5">
+                    <span className="hidden text-[10px] font-bold text-emerald-ink sm:inline">
+                      9:41
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto h-2.5 w-10 rounded-full bg-emerald-ink sm:mx-0 sm:h-3.5 sm:w-14"
+                    />
+                    <span className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-ink/65" />
+                      <span className="h-1.5 w-3 rounded-full bg-emerald-ink" />
+                    </span>
+                  </div>
+
+                  {/* Screen placeholder body */}
+                  <div className="flex flex-1 flex-col items-center justify-center rounded-[1.1rem] border border-dashed border-teal-ink/25 bg-background-soft p-2 text-center sm:rounded-[1.6rem] sm:p-4">
+                    <span
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl ${screen.badgeClass}`}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+
+                    <span className="mt-2 hidden rounded-full border border-teal-ink/15 bg-surface px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-teal-ink uppercase sm:inline-flex">
+                      {t('landing.mobileShowcase.placeholderTag')}
+                    </span>
+
+                    <p className="mt-2 text-[10px] leading-tight font-extrabold text-emerald-ink sm:text-xs md:text-sm">
+                      {t(`landing.mobileShowcase.screens.${screen.key}.title`)}
+                    </p>
+
+                    <p className="mt-1 hidden text-[11px] leading-snug text-foreground/70 md:block">
+                      {t(`landing.mobileShowcase.screens.${screen.key}.note`)}
+                    </p>
+                  </div>
+
+                  {/* Bottom home indicator */}
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-1.5 h-1 w-1/3 rounded-full bg-emerald-ink/20"
+                  />
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LandingPage() {
   const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
@@ -676,6 +825,9 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* ───────────── Block 2.5: Mobile Phones Fan-Out Showcase ───────────── */}
+        <MobilePhonesShowcase />
 
         {/* ───────────── Block 3: Product Showcase & Kompi ───────────── */}
         <section

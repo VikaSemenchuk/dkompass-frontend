@@ -391,6 +391,24 @@
         "languages": "4 мови"
       }
     },
+    "mobileShowcase": {
+      "ariaLabel": "Мобільний огляд застосунку",
+      "placeholderTag": "PLACEHOLDER",
+      "screens": {
+        "map": {
+          "title": "Карта послуг (/map)",
+          "note": "Мобільний граф послуг"
+        },
+        "details": {
+          "title": "Деталі послуги",
+          "note": "Кроки та інформація поруч"
+        },
+        "profile": {
+          "title": "Особистий прогрес (/profile)",
+          "note": "Персональний кабінет"
+        }
+      }
+    },
     "showcase": {
       "eyebrow": "Огляд застосунку",
       "title": "Послуги на одному екрані — у взаємозв'язку",

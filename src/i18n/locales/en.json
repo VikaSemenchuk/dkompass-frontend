@@ -391,6 +391,24 @@
         "languages": "4 languages"
       }
     },
+    "mobileShowcase": {
+      "ariaLabel": "Mobile app preview",
+      "placeholderTag": "PLACEHOLDER",
+      "screens": {
+        "map": {
+          "title": "Service map (/map)",
+          "note": "Mobile service graph"
+        },
+        "details": {
+          "title": "Service details",
+          "note": "Steps & details at a glance"
+        },
+        "profile": {
+          "title": "Personal progress (/profile)",
+          "note": "Personal workspace"
+        }
+      }
+    },
     "showcase": {
       "eyebrow": "Inside the app",
       "title": "Your services at a glance – connected in context",

@@ -391,6 +391,24 @@
         "languages": "4 Sprachen"
       }
     },
+    "mobileShowcase": {
+      "ariaLabel": "Mobile App-Vorschau",
+      "placeholderTag": "PLACEHOLDER",
+      "screens": {
+        "map": {
+          "title": "Dienstekarte (/map)",
+          "note": "Mobiler Dienstegraf"
+        },
+        "details": {
+          "title": "Dienst-Details",
+          "note": "Schritte & Infos im Überblick"
+        },
+        "profile": {
+          "title": "Mein Fortschritt (/profile)",
+          "note": "Persönlicher Bereich"
+        }
+      }
+    },
     "showcase": {
       "eyebrow": "Einblick in die App",
       "title": "Deine Leistungen auf einen Blick – im Zusammenhang",
