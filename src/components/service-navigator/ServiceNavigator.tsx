@@ -263,10 +263,6 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
     return () => controller.abort();
   }, [token]);
 
-  const totalServiceCount = useMemo(
-    () => categories.reduce((sum, category) => sum + category.serviceCount, 0),
-    [categories],
-  );
   const selectedCategory =
     categories.find((category) => category.id === selectedCategoryId) ?? null;
   const selectedSubcategory =
@@ -588,11 +584,6 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
     );
   };
 
-  const overallCompleted = categories.reduce(
-    (sum, category) => sum + categoryCompleteCount(category.id),
-    0,
-  );
-
   const sectionMotion = {
     initial: prefersReducedMotion ? (false as const) : { opacity: 0, y: 12 },
     animate: { opacity: 1, y: 0 },
@@ -796,26 +787,23 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
           {/* ───────────── Desktop: full-bleed split workspace ───────────── */}
           <div className="hidden w-full flex-col md:flex md:px-6 md:py-6 lg:px-8">
             {selectedSubcategory && treeLayout && (
-              <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div className="min-w-0 max-w-3xl">
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/55">
-                    <span>{selectedCategory?.title}</span>
-                    <ChevronRight size={14} {...ICON_STROKE} aria-hidden="true" className="text-foreground/35" />
-                    <span className="tabular-nums text-teal-ink">
-                      {t('map.navigator.servicesCount', { value: selectedSubcategory.serviceCount })}
-                    </span>
-                  </p>
-                  <h1
-                    id="desktop-pathway-heading"
-                    className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance"
-                  >
-                    {selectedSubcategory.title}
-                  </h1>
-                  <p className="mt-2 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
-                    {selectedSubcategory.description}
-                  </p>
-                </div>
-                <StatusLegend counts={pathwayStatusCounts} className="xl:justify-end" />
+              <div className="mb-5 min-w-0 max-w-3xl">
+                <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-foreground/55">
+                  <span>{selectedCategory?.title}</span>
+                  <ChevronRight size={14} {...ICON_STROKE} aria-hidden="true" className="text-foreground/35" />
+                  <span className="tabular-nums text-teal-ink">
+                    {t('map.navigator.servicesCount', { value: selectedSubcategory.serviceCount })}
+                  </span>
+                </p>
+                <h1
+                  id="desktop-pathway-heading"
+                  className="mt-1.5 text-[clamp(1.5rem,2.1vw,2rem)] font-bold leading-tight tracking-tight text-emerald-ink text-balance"
+                >
+                  {selectedSubcategory.title}
+                </h1>
+                <p className="mt-2 line-clamp-2 max-w-[66ch] text-sm font-normal leading-relaxed text-foreground/65">
+                  {selectedSubcategory.description}
+                </p>
               </div>
             )}
 
@@ -825,8 +813,6 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
                 selectedCategoryId={selectedCategoryId}
                 selectedSubcategoryId={selectedSubcategoryId}
                 isHomeActive={isHomeView}
-                overallCompleted={overallCompleted}
-                totalServiceCount={totalServiceCount}
                 isPinned={isSidebarPinned}
                 onTogglePin={handleToggleLeftSidebar}
                 onSelectHome={selectHome}

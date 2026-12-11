@@ -190,7 +190,7 @@
       "onlineServicesCount": "Онлайн-послуги ({{amount}})",
       "extraAndQuestions": "Додаткові поради та запитання",
       "areaProgress": "Прогрес у розділі",
-      "progressCount": "Прогрес: {{done}}/{{total}}",
+      "progressPercent": "Прогрес: {{percent}}% ({{done}}/{{total}})",
       "restoreWindow": "Відновити розмір вікна",
       "expandWindow": "Збільшити вікно",
       "loading": "Завантажуємо деталі та документи…",
@@ -224,8 +224,7 @@
       "categories": "Категорії",
       "comingSoonTooltip": "{{title}} · Незабаром",
       "soon": "Незабаром",
-      "categoryPosition": "{{title}} — категорія {{index}} з {{total}}",
-      "overallProgress": "Загальний прогрес"
+      "categoryPosition": "{{title}} — категорія {{index}} з {{total}}"
     },
     "navigator": {
       "home": "dkompass — головна",
