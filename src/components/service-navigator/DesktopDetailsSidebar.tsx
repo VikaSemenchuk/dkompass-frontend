@@ -326,8 +326,11 @@ export function DesktopDetailsSidebar({
     node?.icon ?? subcategory?.icon ?? category?.icon ?? FileText;
 
   const subTotal = subcategory?.serviceCount ?? 0;
+  // Progress counts only the cards the user saved (done + in progress),
+  // not every card in the section.
+  const savedTotal = subcategoryCompletedCount + pathwayStatusCounts.in_progress;
   const subRatio =
-    subTotal > 0 ? Math.min(1, Math.max(0, subcategoryCompletedCount / subTotal)) : 0;
+    savedTotal > 0 ? Math.min(1, subcategoryCompletedCount / savedTotal) : 0;
   const ringOffset = RING_CIRCUMFERENCE * (1 - subRatio);
   const subPercent = Math.round(subRatio * 100);
   // Section progress is shown only to a signed-in user who has already saved
@@ -866,7 +869,7 @@ export function DesktopDetailsSidebar({
                         <span className="flex items-baseline gap-1.5 tabular-nums">
                           <span className="font-bold text-teal-ink">{subPercent}%</span>
                           <span className="text-[11px] font-medium text-foreground/50">
-                            ({subcategoryCompletedCount}/{subcategory.serviceCount})
+                            ({subcategoryCompletedCount}/{savedTotal})
                           </span>
                         </span>
                       </div>
@@ -879,7 +882,7 @@ export function DesktopDetailsSidebar({
                         aria-valuetext={t('map.details.progressPercent', {
                           percent: subPercent,
                           done: subcategoryCompletedCount,
-                          total: subcategory.serviceCount,
+                          total: savedTotal,
                         })}
                         className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-teal-ink/10"
                       >
@@ -889,7 +892,7 @@ export function DesktopDetailsSidebar({
                         />
                       </div>
                       <ul className="mt-3 flex flex-wrap gap-1.5">
-                        {OVERVIEW_STATUS_ORDER.map((itemStatus) => {
+                        {OVERVIEW_STATUS_ORDER.filter((itemStatus) => itemStatus !== 'pending').map((itemStatus) => {
                           const style = SERVICE_STATUS_STYLES[itemStatus];
                           const markerClass =
                             itemStatus === 'completed'
@@ -1169,7 +1172,7 @@ export function DesktopDetailsSidebar({
               aria-valuetext={t('map.details.progressPercent', {
                 percent: subPercent,
                 done: subcategoryCompletedCount,
-                total: subTotal,
+                total: savedTotal,
               })}
               tabIndex={isExpanded ? -1 : 0}
               onMouseEnter={(event) => {
@@ -1178,7 +1181,7 @@ export function DesktopDetailsSidebar({
                     t('map.details.progressPercent', {
                       percent: subPercent,
                       done: subcategoryCompletedCount,
-                      total: subTotal,
+                      total: savedTotal,
                     }),
                     event.currentTarget,
                   );
@@ -1191,7 +1194,7 @@ export function DesktopDetailsSidebar({
                     t('map.details.progressPercent', {
                       percent: subPercent,
                       done: subcategoryCompletedCount,
-                      total: subTotal,
+                      total: savedTotal,
                     }),
                     event.currentTarget,
                   );
@@ -1251,7 +1254,7 @@ export function DesktopDetailsSidebar({
                 <span className="whitespace-nowrap tabular-nums">
                   <span className="font-bold text-emerald-ink">{subPercent}%</span>
                   <span className="ml-1 font-medium text-foreground/45">
-                    ({subcategoryCompletedCount}/{subTotal})
+                    ({subcategoryCompletedCount}/{savedTotal})
                   </span>
                 </span>
               </div>
