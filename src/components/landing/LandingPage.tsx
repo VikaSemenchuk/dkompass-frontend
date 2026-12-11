@@ -448,13 +448,13 @@ function MobilePhonesShowcase() {
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 88%', 'center center'],
+    offset: ['start 88%', 'start 44%'],
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
+    stiffness: 170,
     damping: 24,
-    mass: 0.35,
+    mass: 0.25,
   });
 
   const leftX = useTransform(smoothProgress, [0, 1], ['-6%', '-105%']);
