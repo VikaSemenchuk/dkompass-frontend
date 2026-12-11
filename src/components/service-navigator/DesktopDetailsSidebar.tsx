@@ -27,6 +27,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { UserStepStatus } from '../../api/progressApi';
+import { HighlightedText } from './HighlightedText';
+import { NO_HIGHLIGHT } from './searchText';
 import type {
   ServiceCategory,
   ServiceNode,
@@ -95,6 +97,8 @@ const OVERVIEW_STATUS_ORDER: readonly ServiceStatus[] = [
 type ScrollSectionTarget = 'top' | 'links' | 'documents' | 'extra';
 
 export interface DesktopDetailsSidebarProps {
+  /** Words to mark in the card text (set when it was opened from search). */
+  highlightWords?: readonly string[];
   category: ServiceCategory | null;
   subcategory: ServiceSubcategory | null;
   pathwayStatusCounts: Readonly<Record<ServiceStatus, number>>;
@@ -113,6 +117,7 @@ export interface DesktopDetailsSidebarProps {
 }
 
 export function DesktopDetailsSidebar({
+  highlightWords = NO_HIGHLIGHT,
   category,
   subcategory,
   pathwayStatusCounts,
@@ -584,12 +589,12 @@ export function DesktopDetailsSidebar({
                   </div>
 
                   <h3 className="mt-3 text-lg font-bold leading-snug tracking-[-0.02em] text-emerald-ink [text-wrap:balance]">
-                    {node.title}
+                    <HighlightedText text={node.title} words={highlightWords} />
                   </h3>
 
                   {node.details && (
                     <p className="mt-2.5 text-sm font-normal leading-relaxed text-foreground/80">
-                      {node.details}
+                      <HighlightedText text={node.details} words={highlightWords} />
                     </p>
                   )}
 
@@ -680,7 +685,7 @@ export function DesktopDetailsSidebar({
                               className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-ink/50"
                               aria-hidden="true"
                             />
-                            <span>{doc}</span>
+                            <span><HighlightedText text={doc} words={highlightWords} /></span>
                           </li>
                         ))}
                       </ul>
@@ -695,10 +700,10 @@ export function DesktopDetailsSidebar({
                       {node.extraSections.map((section) => (
                         <div key={section.title}>
                           <h4 className="text-xs font-semibold tracking-[0.02em] text-emerald-ink">
-                            {section.title}
+                            <HighlightedText text={section.title} words={highlightWords} />
                           </h4>
                           <p className="mt-1.5 text-sm font-normal leading-relaxed text-foreground/75">
-                            {section.content}
+                            <HighlightedText text={section.content} words={highlightWords} />
                           </p>
                         </div>
                       ))}

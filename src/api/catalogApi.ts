@@ -136,3 +136,28 @@ export function fetchServiceDetails(
     signal,
   );
 }
+
+export interface ApiSearchHit {
+  _id: string;
+  name: string;
+  matchedIn: 'title' | 'teaser' | 'text';
+  snippet?: string;
+}
+
+export interface ApiSearchResponse {
+  lang: CatalogLang;
+  query: string;
+  results: ApiSearchHit[];
+}
+
+/** Deep search over the full card texts, done on the server. */
+export function searchCatalog(
+  query: string,
+  lang: CatalogLang = 'de',
+  signal?: AbortSignal,
+): Promise<ApiSearchResponse> {
+  return requestJson<ApiSearchResponse>(
+    `/api/search?q=${encodeURIComponent(query)}&lang=${encodeURIComponent(lang)}`,
+    signal,
+  );
+}

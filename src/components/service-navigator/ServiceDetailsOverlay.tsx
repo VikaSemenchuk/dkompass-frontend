@@ -31,6 +31,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { UserStepStatus } from '../../api/progressApi';
+import { HighlightedText } from './HighlightedText';
+import { NO_HIGHLIGHT } from './searchText';
 import type { ServiceNode, ServiceStatus } from './serviceData';
 import {
   getServiceDocuments,
@@ -40,6 +42,8 @@ import {
 } from './servicePresentation';
 
 interface ServiceDetailsOverlayProps {
+  /** Words to mark in the card text (set when it was opened from search). */
+  highlightWords?: readonly string[];
   categoryTitle: string;
   categoryDocuments?: readonly string[];
   contained?: boolean;
@@ -69,6 +73,7 @@ const MOBILE_SWIPE_CLOSE_VELOCITY = 500;
 const MOBILE_SWIPE_VELOCITY_MIN_OFFSET = 24;
 
 export function ServiceDetailsOverlay({
+  highlightWords = NO_HIGHLIGHT,
   categoryTitle,
   categoryDocuments,
   contained = false,
@@ -620,12 +625,12 @@ export function ServiceDetailsOverlay({
                     node.kind === 'service' ? 'mt-3.5' : ''
                   } text-xl font-bold leading-snug tracking-[-0.02em] text-emerald-ink text-balance sm:text-2xl`}
                 >
-                  {node.title}
+                  <HighlightedText text={node.title} words={highlightWords} />
                 </h2>
 
                 {node.details && (
                   <p className="mt-3 text-[15px] font-normal leading-relaxed text-foreground/80">
-                    {node.details}
+                    <HighlightedText text={node.details} words={highlightWords} />
                   </p>
                 )}
 
@@ -710,7 +715,7 @@ export function ServiceDetailsOverlay({
                             className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-ink/50"
                             aria-hidden="true"
                           />
-                          <span>{document}</span>
+                          <span><HighlightedText text={document} words={highlightWords} /></span>
                         </li>
                       ))}
                     </ul>
@@ -722,10 +727,10 @@ export function ServiceDetailsOverlay({
                     {node.extraSections.map((section) => (
                       <div key={section.title}>
                         <h3 className="text-xs font-semibold tracking-[0.02em] text-emerald-ink">
-                          {section.title}
+                          <HighlightedText text={section.title} words={highlightWords} />
                         </h3>
                         <p className="mt-1.5 text-sm font-normal leading-relaxed text-foreground/75">
-                          {section.content}
+                          <HighlightedText text={section.content} words={highlightWords} />
                         </p>
                       </div>
                     ))}
