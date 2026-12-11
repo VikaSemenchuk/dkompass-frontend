@@ -77,11 +77,11 @@ function useExpandedDetailsWidth(): number {
   );
 }
 
-function formatFetchedAt(value?: string): string | null {
+function formatFetchedAt(value: string | undefined, locale: string): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' }).format(date);
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
 }
 
 const RING_RADIUS = 16.5;
@@ -129,7 +129,7 @@ export function DesktopDetailsSidebar({
   onRetryDetails,
   onChangeStepStatus,
 }: DesktopDetailsSidebarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const expandedWidth = useExpandedDetailsWidth();
   const asideRef = useRef<HTMLElement>(null);
@@ -264,7 +264,7 @@ export function DesktopDetailsSidebar({
       : subcategory?.intentExamples?.length,
   );
   const fetchedAtLabel =
-    node?.kind === 'service' ? formatFetchedAt(node.fetchedAt) : null;
+    node?.kind === 'service' ? formatFetchedAt(node.fetchedAt, i18n.language) : null;
 
   const ActiveIcon =
     node?.icon ?? subcategory?.icon ?? category?.icon ?? FileText;
@@ -288,21 +288,23 @@ export function DesktopDetailsSidebar({
 
   const headerSubtitle = node
     ? (subcategory?.title ?? category?.title ?? '')
-    : (category?.title ?? 'Lebenssituation');
+    : (category?.title ?? t('map.details.lifeSituation'));
   const headerTitle = node
     ? node.kind === 'service'
-      ? 'Service details'
-      : 'Bereichsdetails'
-    : (subcategory?.title ?? category?.title ?? 'Übersicht');
+      ? t('map.details.title')
+      : t('map.details.areaDetails')
+    : (subcategory?.title ?? category?.title ?? t('map.details.overview'));
 
   const overviewIconLabel = node
     ? node.title
-    : `Übersicht: ${subcategory?.title ?? category?.title ?? ''}`;
+    : t('map.details.overviewOf', {
+        title: subcategory?.title ?? category?.title ?? '',
+      });
 
   return (
     <motion.aside
       ref={asideRef}
-      aria-label="Service details"
+      aria-label={t('map.details.title')}
       initial={false}
       animate={{ width: isExpanded ? expandedWidth : COLLAPSED_WIDTH }}
       transition={sidebarTransition}
@@ -313,8 +315,16 @@ export function DesktopDetailsSidebar({
         type="button"
         onClick={handleToggle}
         aria-expanded={isExpanded}
-        aria-label={isExpanded ? 'Collapse details sidebar' : 'Expand details sidebar'}
-        title={isExpanded ? 'Details einklappen' : 'Details ausklappen'}
+        aria-label={
+          isExpanded
+            ? t('map.details.collapseSidebar')
+            : t('map.details.expandSidebar')
+        }
+        title={
+          isExpanded
+            ? t('map.details.collapseSidebar')
+            : t('map.details.expandSidebar')
+        }
         className="absolute -left-3.5 top-5 z-30 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-teal-ink/15 bg-surface text-teal-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] transition-all duration-150 hover:border-teal-ink/35 hover:bg-background-soft hover:text-emerald-ink active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
       >
         {isExpanded ? (
@@ -430,8 +440,8 @@ export function DesktopDetailsSidebar({
                 onMouseEnter={(event) =>
                   showTooltip(
                     documents.length > 0
-                      ? `Erforderliche Unterlagen (${documents.length})`
-                      : 'Unterlagen werden geladen…',
+                      ? t('map.details.documentsCount', { amount: documents.length })
+                      : t('map.details.documentsLoadingShort'),
                     event.currentTarget,
                   )
                 }
@@ -439,13 +449,13 @@ export function DesktopDetailsSidebar({
                 onFocus={(event) =>
                   showTooltip(
                     documents.length > 0
-                      ? `Erforderliche Unterlagen (${documents.length})`
-                      : 'Unterlagen werden geladen…',
+                      ? t('map.details.documentsCount', { amount: documents.length })
+                      : t('map.details.documentsLoadingShort'),
                     event.currentTarget,
                   )
                 }
                 onBlur={() => setHoveredTooltip(null)}
-                aria-label={`Erforderliche Unterlagen (${documents.length})`}
+                aria-label={t('map.details.documentsCount', { amount: documents.length })}
                 className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-transparent text-foreground/75 transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
               >
                 <Files size={19} strokeWidth={1.75} aria-hidden="true" />
@@ -463,19 +473,19 @@ export function DesktopDetailsSidebar({
                 onClick={() => expandToSection('links')}
                 onMouseEnter={(event) =>
                   showTooltip(
-                    `Online-Dienste (${onlineLinksCount})`,
+                    t('map.details.onlineServicesCount', { amount: onlineLinksCount }),
                     event.currentTarget,
                   )
                 }
                 onMouseLeave={() => setHoveredTooltip(null)}
                 onFocus={(event) =>
                   showTooltip(
-                    `Online-Dienste (${onlineLinksCount})`,
+                    t('map.details.onlineServicesCount', { amount: onlineLinksCount }),
                     event.currentTarget,
                   )
                 }
                 onBlur={() => setHoveredTooltip(null)}
-                aria-label={`Online-Dienste (${onlineLinksCount})`}
+                aria-label={t('map.details.onlineServicesCount', { amount: onlineLinksCount })}
                 className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-transparent text-foreground/75 transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
               >
                 <ExternalLink size={19} strokeWidth={1.75} aria-hidden="true" />
@@ -492,8 +502,8 @@ export function DesktopDetailsSidebar({
                 onMouseEnter={(event) =>
                   showTooltip(
                     node?.extraSections?.length
-                      ? 'Weitere Hinweise & Fragen'
-                      : 'Typische Fragen',
+                      ? t('map.details.extraAndQuestions')
+                      : t('map.details.questions'),
                     event.currentTarget,
                   )
                 }
@@ -501,16 +511,16 @@ export function DesktopDetailsSidebar({
                 onFocus={(event) =>
                   showTooltip(
                     node?.extraSections?.length
-                      ? 'Weitere Hinweise & Fragen'
-                      : 'Typische Fragen',
+                      ? t('map.details.extraAndQuestions')
+                      : t('map.details.questions'),
                     event.currentTarget,
                   )
                 }
                 onBlur={() => setHoveredTooltip(null)}
                 aria-label={
                   node?.extraSections?.length
-                    ? 'Weitere Hinweise & Fragen'
-                    : 'Typische Fragen'
+                    ? t('map.details.extraAndQuestions')
+                    : t('map.details.questions')
                 }
                 className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-transparent text-foreground/75 transition-colors duration-150 hover:bg-background-soft hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
               >
@@ -556,7 +566,7 @@ export function DesktopDetailsSidebar({
                       </span>
                     ) : (
                       <span className="text-xs font-semibold text-teal-ink">
-                        Startpunkt
+                        {t('map.details.startPoint')}
                       </span>
                     )}
 
@@ -566,7 +576,7 @@ export function DesktopDetailsSidebar({
                       className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-teal-ink/15 bg-background-soft px-2.5 py-1 text-[11px] font-semibold text-teal-ink transition-colors duration-150 hover:border-teal-ink/30 hover:text-emerald-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                     >
                       <ArrowLeft size={13} {...ICON_STROKE} aria-hidden="true" />
-                      Übersicht
+                      {t('map.details.overview')}
                     </button>
                   </div>
 
@@ -587,7 +597,7 @@ export function DesktopDetailsSidebar({
                       className="mt-5 space-y-3 rounded-2xl border border-teal-ink/15 bg-background-soft p-4"
                     >
                       <p className="text-xs font-semibold text-teal-ink">
-                        Details & Unterlagen werden geladen…
+                        {t('map.details.loading')}
                       </p>
                       <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-teal-ink/10" />
                       <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-teal-ink/10" />
@@ -600,7 +610,7 @@ export function DesktopDetailsSidebar({
                       className="mt-5 rounded-2xl border border-teal-ink/15 bg-amber-soft/40 p-4"
                     >
                       <p className="text-sm font-semibold text-emerald-ink">
-                        Vollständige Details konnten nicht geladen werden.
+                        {t('map.details.loadError')}
                       </p>
                       <p className="mt-1 text-xs font-normal text-foreground/75">
                         {detailsError}
@@ -611,7 +621,7 @@ export function DesktopDetailsSidebar({
                         className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-teal-ink/20 bg-surface px-3.5 py-1.5 text-xs font-semibold text-emerald-ink transition-colors duration-150 hover:bg-background-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-ink"
                       >
                         <RotateCcw size={14} {...ICON_STROKE} aria-hidden="true" />
-                        Erneut laden
+                        {t('map.details.retry')}
                       </button>
                     </div>
                   )}
@@ -651,7 +661,7 @@ export function DesktopDetailsSidebar({
                             className="text-teal-ink"
                             aria-hidden="true"
                           />
-                          Erforderliche Unterlagen
+                          {t('map.details.documents')}
                         </h4>
                         <span className="rounded-full border border-teal-ink/15 bg-surface px-2.5 py-0.5 text-xs font-semibold tabular-nums text-teal-ink">
                           {documents.length}
@@ -700,7 +710,7 @@ export function DesktopDetailsSidebar({
                       className="mt-5 border-t border-teal-ink/10 pt-4"
                     >
                       <h4 className="mb-3 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
-                        Typische Fragen
+                        {t('map.details.questions')}
                       </h4>
                       <ul className="space-y-2">
                         {node.intentExamples.map((example) => (
@@ -731,7 +741,7 @@ export function DesktopDetailsSidebar({
                   )}
 
                   <h3 className="mt-2 text-lg font-bold leading-snug tracking-[-0.02em] text-emerald-ink [text-wrap:balance]">
-                    {subcategory?.title ?? category?.title ?? 'Übersicht'}
+                    {subcategory?.title ?? category?.title ?? t('map.details.overview')}
                   </h3>
 
                   {subcategory?.description && (
@@ -751,7 +761,7 @@ export function DesktopDetailsSidebar({
                     <div className="mt-5 rounded-2xl border border-teal-ink/10 bg-background-soft/80 p-4">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-emerald-ink">
-                          Fortschritt im Bereich
+                          {t('map.details.areaProgress')}
                         </span>
                         <span className="font-bold tabular-nums text-teal-ink">
                           {subcategoryCompletedCount}/{subcategory.serviceCount}
@@ -812,7 +822,7 @@ export function DesktopDetailsSidebar({
                             className="text-teal-ink"
                             aria-hidden="true"
                           />
-                          Erforderliche Unterlagen
+                          {t('map.details.documents')}
                         </h4>
                         <span className="rounded-full border border-teal-ink/15 bg-surface px-2.5 py-0.5 text-xs font-semibold tabular-nums text-teal-ink">
                           {category.documents.length}
@@ -842,7 +852,7 @@ export function DesktopDetailsSidebar({
                         className="mt-5 border-t border-teal-ink/10 pt-4"
                       >
                         <h4 className="mb-3 text-xs font-semibold tracking-[0.02em] text-emerald-ink">
-                          Typische Fragen
+                          {t('map.details.questions')}
                         </h4>
                         <ul className="space-y-2">
                           {subcategory.intentExamples.map((example) => (
@@ -865,7 +875,7 @@ export function DesktopDetailsSidebar({
                       className="mt-0.5 shrink-0 text-teal-ink"
                     />
                     <span>
-                      Wählen Sie einen Schritt auf der Karte aus, um erforderliche Unterlagen und Online-Dienste anzuzeigen.
+                      {t('map.navigator.selectStepHint')}
                     </span>
                   </div>
                 </>
@@ -1034,7 +1044,7 @@ export function DesktopDetailsSidebar({
           <div className="flex shrink-0 items-center gap-3 px-[15px] py-3.5">
             <div
               role="progressbar"
-              aria-label="Pathway progress"
+              aria-label={t('map.details.areaProgress')}
               aria-valuemin={0}
               aria-valuemax={subTotal}
               aria-valuenow={subcategoryCompletedCount}
@@ -1042,7 +1052,10 @@ export function DesktopDetailsSidebar({
               onMouseEnter={(event) => {
                 if (!isExpanded) {
                   showTooltip(
-                    `Fortschritt: ${subcategoryCompletedCount}/${subTotal}`,
+                    t('map.details.progressCount', {
+                      done: subcategoryCompletedCount,
+                      total: subTotal,
+                    }),
                     event.currentTarget,
                   );
                 }
@@ -1051,7 +1064,10 @@ export function DesktopDetailsSidebar({
               onFocus={(event) => {
                 if (!isExpanded) {
                   showTooltip(
-                    `Fortschritt: ${subcategoryCompletedCount}/${subTotal}`,
+                    t('map.details.progressCount', {
+                      done: subcategoryCompletedCount,
+                      total: subTotal,
+                    }),
                     event.currentTarget,
                   );
                 }
@@ -1105,7 +1121,7 @@ export function DesktopDetailsSidebar({
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="whitespace-nowrap font-semibold text-foreground/75">
-                  Bereichsfortschritt
+                  {t('map.details.areaProgress')}
                 </span>
                 <span className="whitespace-nowrap font-bold tabular-nums text-emerald-ink">
                   {subcategoryCompletedCount}
