@@ -1,0 +1,371 @@
+{
+  "common": {
+    "languageSwitcher": "Select language"
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Open settings",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "optional": "optional",
+    "greeting": "Hello, {{name}}",
+    "greetingAnonymous": "Hello!",
+    "kompi": {
+      "alt": "Kompi, your assistant"
+    },
+    "hints": {
+      "default": "Hi, I'm Kompi! Everything here is optional. You can change or delete it at any time.",
+      "name": "What should I call you? A first name or nickname is enough.",
+      "city": "I need your city to find the services that are available to you.",
+      "language": "This language is saved in your profile and applies on all your devices.",
+      "password": "I'll send you an email with a link where you can set a new password.",
+      "danger": "Here you can delete your data. Deleting only your profile data keeps your progress."
+    },
+    "profile": {
+      "legend": "About you",
+      "name": {
+        "label": "What should we call you?",
+        "placeholder": "First name or nickname"
+      },
+      "city": {
+        "label": "City",
+        "placeholder": "Please choose",
+        "none": "Not specified"
+      }
+    },
+    "language": {
+      "legend": "Language"
+    },
+    "account": {
+      "title": "Account",
+      "resetPassword": "Reset password",
+      "passwordSent": "We have sent you an email with a link."
+    },
+    "danger": {
+      "title": "Danger zone",
+      "clearProfile": {
+        "button": "Delete profile data",
+        "confirm": "Your name, city and saved language will be deleted. Your progress is kept.",
+        "yes": "Yes, delete profile data"
+      },
+      "deleteAccount": {
+        "password": "Password to confirm",
+        "wrongPassword": "The password is not correct.",
+        "button": "Delete account",
+        "confirm": "Your account and all your data, including your progress, will be permanently deleted. This cannot be undone.",
+        "yes": "Yes, delete account permanently"
+      }
+    },
+    "error": "That did not work. Please try again.",
+    "nudge": {
+      "text": "Shall we get to know each other?",
+      "yes": "Sure",
+      "later": "Later"
+    }
+  },
+  "auth": {
+    "nav": {
+      "login": "Log in",
+      "register": "Sign up",
+      "logout": "Log out",
+      "profile": "Your profile"
+    },
+    "fields": {
+      "email": "Email address",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordRepeat": "Repeat password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "register": {
+      "title": "Create account",
+      "submit": "Sign up",
+      "submitting": "Sending…",
+      "hasAccount": "Already have an account?",
+      "toLogin": "Go to log in"
+    },
+    "registerSent": {
+      "title": "Please check your inbox",
+      "text": "We have sent an email to {{email}}. Open the link in it to complete your registration. Check your spam folder too. If you already have an account, just log in.",
+      "resend": "Resend email",
+      "resending": "Sending…",
+      "resent": "The email has been sent again.",
+      "toLogin": "Go to log in"
+    },
+    "login": {
+      "title": "Log in",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account yet?",
+      "forgot": "Forgot your password?",
+      "toRegister": "Sign up now"
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "text": "Enter your email address. We will send you a link to choose a new password.",
+      "submit": "Send link",
+      "submitting": "Sending…",
+      "sent": "If an account exists for {{email}}, we have sent you an email with a link. Please also check your spam folder.",
+      "toLogin": "Back to login"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "submit": "Save password",
+      "submitting": "Saving…",
+      "success": "Your password has been changed. You can now log in with the new password.",
+      "toLogin": "Go to login",
+      "missingToken": "The link is incomplete. Please open the link from the email again.",
+      "toForgot": "Request a new link"
+    },
+    "verifyEmail": {
+      "title": "Confirm email address",
+      "verifying": "Confirming your email address…",
+      "missingToken": "The confirmation link is incomplete. Please open the link from the email again.",
+      "toRegister": "Go to sign up"
+    },
+    "validation": {
+      "emailRequired": "Please enter an email address.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Please enter a password.",
+      "passwordTooShort": "The password must be at least 8 characters long.",
+      "passwordTooLong": "The password must be at most 72 characters long.",
+      "passwordMismatch": "The passwords do not match."
+    },
+    "errors": {
+      "invalidCredentials": "Email address or password is incorrect.",
+      "emailNotVerified": "Please confirm your email address first.",
+      "tooManyRequests": "Too many attempts. Please try again later.",
+      "invalidRequest": "The request is invalid or the link has expired. Please try again.",
+      "network": "The server cannot be reached. Please check your internet connection.",
+      "sessionExpired": "Your session has expired. Please log in again.",
+      "unknown": "Something went wrong. Please try again later."
+    }
+  },
+  "map": {
+    "status": {
+      "completed": "Completed",
+      "inProgress": "In progress",
+      "attentionRequired": "Action needed",
+      "pending": "Up next"
+    },
+    "legend": {
+      "pathStatus": "Path status"
+    },
+    "tree": {
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "fit": "Fit",
+      "start": "Start",
+      "next": "Next",
+      "mobileMapLabel": "{{title}} – interactive service map",
+      "mapZoomControls": "Map zoom controls",
+      "resetZoom": "Reset zoom",
+      "mobileHint": "Pinch · drag to explore",
+      "desktopTreeLabel": "{{title}} service tree",
+      "treeZoomControls": "Tree zoom controls",
+      "zoomOutTitle": "Zoom out (Ctrl + scroll)",
+      "zoomInTitle": "Zoom in (Ctrl + scroll)",
+      "resetZoomFrom": "Reset zoom from {{percent}}% to 100%",
+      "resetZoomTitle": "Reset to 100%",
+      "fitAria": "Fit entire tree to screen",
+      "fitTitle": "Fit tree to view",
+      "expandGroup": "Expand {{title}}. {{completed}} of {{total}} complete",
+      "collapseGroup": "Collapse {{title}}. {{completed}} of {{total}} complete",
+      "viewService": "View {{title}}. Status: {{status}}"
+    },
+    "details": {
+      "title": "Service details",
+      "close": "Close service details",
+      "overview": "Overview",
+      "startPoint": "Starting point",
+      "areaDetails": "Area details",
+      "lifeSituation": "Life situation",
+      "collapseSidebar": "Collapse details",
+      "expandSidebar": "Expand details",
+      "overviewOf": "Overview: {{title}}",
+      "documentsCount": "Required documents ({{amount}})",
+      "documentsLoadingShort": "Loading documents…",
+      "onlineServicesCount": "Online services ({{amount}})",
+      "extraAndQuestions": "More notes & questions",
+      "areaProgress": "Progress in this area",
+      "progressCount": "Progress: {{done}}/{{total}}",
+      "restoreWindow": "Restore window size",
+      "expandWindow": "Expand window size",
+      "loading": "Loading details & documents…",
+      "loadError": "Full details could not be loaded.",
+      "retry": "Reload",
+      "documents": "Required documents",
+      "questions": "Typical questions",
+      "dataAsOf": "Data as of: {{date}}",
+      "markNotCompleted": "Mark as not completed",
+      "markCompleted": "Mark as completed",
+      "startWorking": "Start working",
+      "removeFromInProgress": "Remove from in progress",
+      "openInCabinet": "Go to my workspace",
+      "moveToInProgress": "Move back to in progress",
+      "loginToSaveProgress": "Log in to save progress",
+      "resizeWindow": "Resize service details window",
+      "sections": {
+        "09": "Requirements",
+        "98": "Costs & fees",
+        "97": "Deadlines"
+      },
+      "openOnlineService": "Open online service"
+    },
+    "sidebar": {
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "heading": "Life situations",
+      "intro": "What can we help you with? Find the government services that fit your current situation.",
+      "subheading": "Service roadmap",
+      "categoriesAria": "Service categories",
+      "categories": "Categories",
+      "comingSoonTooltip": "{{title}} · Coming soon",
+      "soon": "Soon",
+      "categoryPosition": "{{title}} — Category {{index}} of {{total}}",
+      "overallProgress": "Overall progress"
+    },
+    "navigator": {
+      "home": "dkompass home",
+      "serviceMap": "Service map",
+      "stepsCompletedAria": "{{completed}} of {{total}} steps completed",
+      "stepsDone": "steps done",
+      "closeError": "Close error message",
+      "loadingLabel": "Loading roadmap",
+      "loadingTitle": "Loading services…",
+      "loadingText": "We are fetching the current life situations and official steps from the database.",
+      "connectionError": "Connection error",
+      "mapLoadError": "The service map could not be loaded",
+      "retry": "Try again",
+      "servicesCount": "{{value}} services",
+      "selectStepHint": "Select a step to see required documents and online services.",
+      "tapStepHint": "Tap a step to see required documents and details.",
+      "srMapTitle": "Service map",
+      "exploreByCategory": "Explore by category",
+      "categoryPosition": "Category {{index}} of {{total}}",
+      "comingSoonSr": ", coming soon",
+      "areasAria": "{{title}} areas",
+      "hideInfo": "Hide category and pathway description",
+      "showInfo": "Show category and pathway description",
+      "emptyTitle": "Coming soon",
+      "emptyText": "No services are available for “{{title}}” yet.",
+      "subtitle": "{{areas}} areas · {{services}} services",
+      "situationFallback": "Life situation"
+    },
+    "errors": {
+      "servicesLoadFailed": "The services could not be loaded.",
+      "detailsLoadFailed": "Details could not be loaded.",
+      "progressSaveFailed": "Progress could not be saved. Please try again."
+    },
+    "groups": {
+      "finanzen": {
+        "title": "Finances & subsidies",
+        "description": "One-time benefits, care allowances and tax-based housing support."
+      },
+      "immobilien": {
+        "title": "Household & property",
+        "description": "Household help on a mini-job basis, property tax and mine survey map."
+      },
+      "abfall": {
+        "title": "Waste & disposal",
+        "description": "Hand in packaging waste and request waste advice."
+      },
+      "eu": {
+        "title": "EU & consumer rights",
+        "description": "Moving within EU countries, equal treatment body and geo-blocking."
+      }
+    },
+    "aiNotice": "AI translation – may contain errors. The official sources are authoritative.",
+    "translationMissing": "No translation is available for this language yet. German is shown.",
+    "closeNotice": "Close notice"
+  },
+  "progress": {
+    "header": {
+      "title": "Dashboard"
+    },
+    "guest": {
+      "badge": "Personal overview",
+      "title": "Keep track of your bureaucracy steps",
+      "description": "Log in to mark services as in progress, save completed steps, and track your journey across all life situations.",
+      "loginCta": "Log in now",
+      "exploreMapCta": "Explore service map"
+    },
+    "loading": {
+      "label": "Loading progress",
+      "title": "Preparing your overview…"
+    },
+    "errors": {
+      "loadFailed": "Your progress could not be loaded.",
+      "loadFailedTitle": "Progress could not be loaded"
+    },
+    "hero": {
+      "eyebrow": "Personal dashboard",
+      "title": "Your progress at a glance",
+      "description": "Review all services you are currently working on or have already completed across every life situation."
+    },
+    "categories": {
+      "aria": "Progress by life situation",
+      "heading": "Progress by life situation",
+      "inProgressBadge": "{{count}} in progress",
+      "completedLabel": "{{completed}} of {{total}} done"
+    },
+    "filters": {
+      "aria": "Filter by status",
+      "all": "All",
+      "allCategories": "All life situations",
+      "filteredBy": "Filtered by: {{category}}",
+      "resetFilters": "Reset filters"
+    },
+    "sections": {
+      "inProgress": "In progress",
+      "completed": "Completed"
+    },
+    "card": {
+      "updatedAt": "Updated {{date}}"
+    },
+    "actions": {
+      "remove": "Remove",
+      "removeAria": "Remove “{{title}}” from in progress",
+      "reset": "Reset",
+      "resetAria": "Reset status for “{{title}}”",
+      "openOnMap": "On map",
+      "openOnMapAria": "Open “{{title}}” on the service map"
+    },
+    "empty": {
+      "title": "No steps started yet",
+      "description": "Open the service map to start working on your first step or mark one as completed.",
+      "filteredTitle": "No matching steps",
+      "filteredDescription": "There are no in-progress or completed services matching your current filter.",
+      "subcategoryTitle": "No tracked steps in “{{title}}”",
+      "subcategoryDescription": "Pick another area on the left or start a service on the service map.",
+      "openMap": "Open service map"
+    },
+    "tree": {
+      "heading": "Your progress branch",
+      "activeCount": "{{active}} of {{total}} active or done",
+      "emptyTitle": "No steps tracked in this area yet",
+      "emptyDescription": "Open the service map to start or complete a step so your personal branch appears here.",
+      "selectHint": "Select a card or tree node to highlight it."
+    },
+    "mobile": {
+      "cardsTab": "Cards",
+      "treeTab": "Tree"
+    },
+    "cabinet": {
+      "title": "My workspace",
+      "servicesTab": "My services",
+      "checklistsTab": "My checklists",
+      "checklistsSoonTitle": "Checklists coming soon",
+      "checklistsSoonDescription": "Soon you will be able to check off required documents and custom tasks for each service here.",
+      "selectServiceHint": "Select a service on the left or a tree node to view full details."
+    },
+    "details": {
+      "close": "Close details",
+      "backToList": "Back to overview",
+      "resizePanels": "Resize panels (double-click to reset)",
+      "resizeHeight": "Resize details height (double-click to reset)"
+    }
+  }
+}

@@ -1,0 +1,371 @@
+{
+  "common": {
+    "languageSwitcher": "Sprache wählen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "open": "Einstellungen öffnen",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "optional": "freiwillig",
+    "greeting": "Hallo, {{name}}",
+    "greetingAnonymous": "Hallo!",
+    "kompi": {
+      "alt": "Kompi, Ihr Assistent"
+    },
+    "hints": {
+      "default": "Hallo, ich bin Kompi! Alle Angaben hier sind freiwillig. Sie können sie jederzeit ändern oder löschen.",
+      "name": "Wie darf ich Sie nennen? Ein Vorname oder Spitzname reicht.",
+      "city": "Ihre Stadt brauche ich, um die Dienste zu finden, die für Sie verfügbar sind.",
+      "language": "Diese Sprache wird in Ihrem Profil gespeichert und gilt auf allen Ihren Geräten.",
+      "password": "Ich schicke Ihnen eine E-Mail mit einem Link, über den Sie ein neues Passwort festlegen.",
+      "danger": "Hier können Sie Ihre Daten löschen. Beim Löschen der Profildaten bleibt Ihr Fortschritt erhalten."
+    },
+    "profile": {
+      "legend": "Über Sie",
+      "name": {
+        "label": "Wie dürfen wir Sie nennen?",
+        "placeholder": "Vorname oder Spitzname"
+      },
+      "city": {
+        "label": "Stadt",
+        "placeholder": "Bitte wählen",
+        "none": "Keine Angabe"
+      }
+    },
+    "language": {
+      "legend": "Sprache"
+    },
+    "account": {
+      "title": "Konto",
+      "resetPassword": "Passwort zurücksetzen",
+      "passwordSent": "Wir haben Ihnen eine E-Mail mit einem Link geschickt."
+    },
+    "danger": {
+      "title": "Gefahrenzone",
+      "clearProfile": {
+        "button": "Profildaten löschen",
+        "confirm": "Name, Stadt und die gespeicherte Sprache werden gelöscht. Ihr Fortschritt bleibt erhalten.",
+        "yes": "Ja, Profildaten löschen"
+      },
+      "deleteAccount": {
+        "password": "Passwort zur Bestätigung",
+        "wrongPassword": "Das Passwort ist nicht korrekt.",
+        "button": "Konto löschen",
+        "confirm": "Ihr Konto und alle Ihre Daten, auch Ihr Fortschritt, werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+        "yes": "Ja, Konto endgültig löschen"
+      }
+    },
+    "error": "Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "nudge": {
+      "text": "Wollen wir uns kennenlernen?",
+      "yes": "Gerne",
+      "later": "Später"
+    }
+  },
+  "auth": {
+    "nav": {
+      "login": "Anmelden",
+      "register": "Registrieren",
+      "logout": "Abmelden",
+      "profile": "Ihr Profil"
+    },
+    "fields": {
+      "email": "E-Mail-Adresse",
+      "password": "Passwort",
+      "newPassword": "Neues Passwort",
+      "passwordRepeat": "Passwort wiederholen",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen"
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "submit": "Registrieren",
+      "submitting": "Wird gesendet …",
+      "hasAccount": "Schon ein Konto?",
+      "toLogin": "Zur Anmeldung"
+    },
+    "registerSent": {
+      "title": "Bitte prüfen Sie Ihr Postfach",
+      "text": "Wir haben eine E-Mail an {{email}} gesendet. Öffnen Sie den Link darin, um die Registrierung abzuschließen. Schauen Sie auch im Spam-Ordner nach. Wenn Sie bereits ein Konto haben, melden Sie sich einfach an.",
+      "resend": "E-Mail erneut senden",
+      "resending": "Wird gesendet …",
+      "resent": "Die E-Mail wurde erneut gesendet.",
+      "toLogin": "Zur Anmeldung"
+    },
+    "login": {
+      "title": "Anmelden",
+      "submit": "Anmelden",
+      "submitting": "Wird angemeldet …",
+      "noAccount": "Noch kein Konto?",
+      "forgot": "Passwort vergessen?",
+      "toRegister": "Jetzt registrieren"
+    },
+    "forgotPassword": {
+      "title": "Passwort zurücksetzen",
+      "text": "Geben Sie Ihre E-Mail-Adresse ein. Wir senden Ihnen einen Link, mit dem Sie ein neues Passwort wählen können.",
+      "submit": "Link senden",
+      "submitting": "Wird gesendet…",
+      "sent": "Wenn für {{email}} ein Konto existiert, haben wir Ihnen eine E-Mail mit einem Link geschickt. Prüfen Sie auch den Spam-Ordner.",
+      "toLogin": "Zurück zur Anmeldung"
+    },
+    "resetPassword": {
+      "title": "Neues Passwort wählen",
+      "submit": "Passwort speichern",
+      "submitting": "Wird gespeichert…",
+      "success": "Ihr Passwort wurde geändert. Sie können sich jetzt mit dem neuen Passwort anmelden.",
+      "toLogin": "Zur Anmeldung",
+      "missingToken": "Der Link ist unvollständig. Öffnen Sie den Link aus der E-Mail noch einmal.",
+      "toForgot": "Neuen Link anfordern"
+    },
+    "verifyEmail": {
+      "title": "E-Mail-Adresse bestätigen",
+      "verifying": "E-Mail-Adresse wird bestätigt …",
+      "missingToken": "Der Bestätigungslink ist unvollständig. Bitte öffnen Sie den Link aus der E-Mail erneut.",
+      "toRegister": "Zur Registrierung"
+    },
+    "validation": {
+      "emailRequired": "Bitte geben Sie eine E-Mail-Adresse ein.",
+      "emailInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "passwordRequired": "Bitte geben Sie ein Passwort ein.",
+      "passwordTooShort": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+      "passwordTooLong": "Das Passwort darf höchstens 72 Zeichen lang sein.",
+      "passwordMismatch": "Die Passwörter stimmen nicht überein."
+    },
+    "errors": {
+      "invalidCredentials": "E-Mail-Adresse oder Passwort ist falsch.",
+      "emailNotVerified": "Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.",
+      "tooManyRequests": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+      "invalidRequest": "Die Anfrage ist ungültig oder der Link ist abgelaufen. Bitte versuchen Sie es erneut.",
+      "network": "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Internetverbindung.",
+      "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es später erneut."
+    }
+  },
+  "map": {
+    "status": {
+      "completed": "Abgeschlossen",
+      "inProgress": "In Bearbeitung",
+      "attentionRequired": "Handlung erforderlich",
+      "pending": "Als Nächstes"
+    },
+    "legend": {
+      "pathStatus": "Status des Pfads"
+    },
+    "tree": {
+      "zoomOut": "Verkleinern",
+      "zoomIn": "Vergrößern",
+      "fit": "Einpassen",
+      "start": "Start",
+      "next": "Weiter",
+      "mobileMapLabel": "{{title}} – interaktive Dienstekarte",
+      "mapZoomControls": "Kartenzoom",
+      "resetZoom": "Zoom zurücksetzen",
+      "mobileHint": "Zoomen · Ziehen zum Erkunden",
+      "desktopTreeLabel": "{{title}} – Dienstebaum",
+      "treeZoomControls": "Baum-Zoom",
+      "zoomOutTitle": "Verkleinern (Strg + Scrollen)",
+      "zoomInTitle": "Vergrößern (Strg + Scrollen)",
+      "resetZoomFrom": "Zoom von {{percent}} % auf 100 % zurücksetzen",
+      "resetZoomTitle": "Auf 100 % zurücksetzen",
+      "fitAria": "Gesamten Baum an den Bildschirm anpassen",
+      "fitTitle": "Baum einpassen",
+      "expandGroup": "{{title}} aufklappen. {{completed}} von {{total}} abgeschlossen",
+      "collapseGroup": "{{title}} zuklappen. {{completed}} von {{total}} abgeschlossen",
+      "viewService": "{{title}} ansehen. Status: {{status}}"
+    },
+    "details": {
+      "title": "Dienstdetails",
+      "close": "Dienstdetails schließen",
+      "overview": "Übersicht",
+      "startPoint": "Startpunkt",
+      "areaDetails": "Bereichsdetails",
+      "lifeSituation": "Lebenssituation",
+      "collapseSidebar": "Details einklappen",
+      "expandSidebar": "Details ausklappen",
+      "overviewOf": "Übersicht: {{title}}",
+      "documentsCount": "Erforderliche Unterlagen ({{amount}})",
+      "documentsLoadingShort": "Unterlagen werden geladen…",
+      "onlineServicesCount": "Online-Dienste ({{amount}})",
+      "extraAndQuestions": "Weitere Hinweise & Fragen",
+      "areaProgress": "Fortschritt im Bereich",
+      "progressCount": "Fortschritt: {{done}}/{{total}}",
+      "restoreWindow": "Fenstergröße zurücksetzen",
+      "expandWindow": "Fenster vergrößern",
+      "loading": "Details & Unterlagen werden geladen…",
+      "loadError": "Vollständige Details konnten nicht geladen werden.",
+      "retry": "Erneut laden",
+      "documents": "Erforderliche Unterlagen",
+      "questions": "Typische Fragen",
+      "dataAsOf": "Datenstand: {{date}}",
+      "markNotCompleted": "Als nicht erledigt markieren",
+      "markCompleted": "Als erledigt markieren",
+      "startWorking": "In Bearbeitung nehmen",
+      "removeFromInProgress": "Aus Bearbeitung entfernen",
+      "openInCabinet": "Zu meinem Bereich",
+      "moveToInProgress": "Zurück in Bearbeitung",
+      "loginToSaveProgress": "Anmelden, um Fortschritt zu speichern",
+      "resizeWindow": "Fenstergröße ändern",
+      "sections": {
+        "09": "Voraussetzungen",
+        "98": "Kosten & Gebühren",
+        "97": "Fristen"
+      },
+      "openOnlineService": "Online-Dienst öffnen"
+    },
+    "sidebar": {
+      "collapse": "Seitenleiste einklappen",
+      "expand": "Seitenleiste ausklappen",
+      "heading": "Lebenssituationen",
+      "intro": "Wobei können wir Ihnen helfen? Finden Sie passende Behördendienste für Ihre aktuelle Situation.",
+      "subheading": "Service-Roadmap",
+      "categoriesAria": "Dienstekategorien",
+      "categories": "Kategorien",
+      "comingSoonTooltip": "{{title}} · Bald verfügbar",
+      "soon": "Bald",
+      "categoryPosition": "{{title}} — Kategorie {{index}} von {{total}}",
+      "overallProgress": "Gesamtfortschritt"
+    },
+    "navigator": {
+      "home": "dkompass Startseite",
+      "serviceMap": "Dienstekarte",
+      "stepsCompletedAria": "{{completed}} von {{total}} Schritten erledigt",
+      "stepsDone": "Schritte erledigt",
+      "closeError": "Fehlermeldung schließen",
+      "loadingLabel": "Roadmap wird geladen",
+      "loadingTitle": "Dienste werden geladen…",
+      "loadingText": "Wir holen die aktuellen Lebenssituationen und Behördenschritte aus der Datenbank.",
+      "connectionError": "Verbindungsfehler",
+      "mapLoadError": "Dienstekarte konnte nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "servicesCount": "{{value}} Dienste",
+      "selectStepHint": "Schritt auswählen, um erforderliche Unterlagen und Online-Dienste zu sehen.",
+      "tapStepHint": "Schritt antippen, um erforderliche Unterlagen und Details zu sehen.",
+      "srMapTitle": "Dienstekarte",
+      "exploreByCategory": "Nach Kategorie entdecken",
+      "categoryPosition": "Kategorie {{index}} von {{total}}",
+      "comingSoonSr": ", bald verfügbar",
+      "areasAria": "{{title}} Bereiche",
+      "hideInfo": "Beschreibung von Kategorie und Pfad ausblenden",
+      "showInfo": "Beschreibung von Kategorie und Pfad anzeigen",
+      "emptyTitle": "Bald verfügbar",
+      "emptyText": "Für „{{title}}“ sind derzeit noch keine Dienste hinterlegt.",
+      "subtitle": "{{areas}} Bereiche · {{services}} Dienste",
+      "situationFallback": "Lebenssituation"
+    },
+    "errors": {
+      "servicesLoadFailed": "Die Dienste konnten nicht geladen werden.",
+      "detailsLoadFailed": "Details konnten nicht geladen werden.",
+      "progressSaveFailed": "Fortschritt konnte nicht gespeichert werden. Bitte erneut versuchen."
+    },
+    "groups": {
+      "finanzen": {
+        "title": "Finanzen & Zuschüsse",
+        "description": "Einmalige Leistungen, Pflegezuschüsse und steuerliche Wohnförderung."
+      },
+      "immobilien": {
+        "title": "Haushalt & Immobilien",
+        "description": "Haushaltshilfe auf Minijob-Basis, Grundsteuer und Grubenbild."
+      },
+      "abfall": {
+        "title": "Abfall & Entsorgung",
+        "description": "Verpackungsabfälle abgeben und Abfallberatung anfragen."
+      },
+      "eu": {
+        "title": "EU & Verbraucherrechte",
+        "description": "Umzug in EU-Staaten, Gleichbehandlungsstelle und Geoblocking."
+      }
+    },
+    "aiNotice": "Übersetzung durch KI – kann Fehler enthalten. Maßgeblich sind die offiziellen Quellen.",
+    "translationMissing": "Für diese Sprache liegt noch keine Übersetzung vor. Es wird Deutsch angezeigt.",
+    "closeNotice": "Hinweis schließen"
+  },
+  "progress": {
+    "header": {
+      "title": "Mein Bereich"
+    },
+    "guest": {
+      "badge": "Persönliche Übersicht",
+      "title": "Behalten Sie Ihre Behördengänge im Blick",
+      "description": "Melden Sie sich an, um Dienste in Bearbeitung zu markieren, erledigte Schritte zu speichern und Ihren Fortschritt über alle Lebenssituationen zu verfolgen.",
+      "loginCta": "Jetzt anmelden",
+      "exploreMapCta": "Dienstekarte ansehen"
+    },
+    "loading": {
+      "label": "Fortschritt wird geladen",
+      "title": "Ihre Übersicht wird vorbereitet…"
+    },
+    "errors": {
+      "loadFailed": "Der Fortschritt konnte nicht geladen werden.",
+      "loadFailedTitle": "Fortschritt konnte nicht geladen werden"
+    },
+    "hero": {
+      "eyebrow": "Persönliches Dashboard",
+      "title": "Ihr Fortschritt im Überblick",
+      "description": "Hier sehen Sie alle Dienste, die Sie aktuell bearbeiten oder bereits abgeschlossen haben – gebündelt über alle Lebenssituationen."
+    },
+    "categories": {
+      "aria": "Fortschritt nach Lebenssituationen",
+      "heading": "Fortschritt nach Lebenssituationen",
+      "inProgressBadge": "{{count}} in Bearbeitung",
+      "completedLabel": "{{completed}} von {{total}} erledigt"
+    },
+    "filters": {
+      "aria": "Nach Status filtern",
+      "all": "Alle",
+      "allCategories": "Alle Lebenssituationen",
+      "filteredBy": "Gefiltert nach: {{category}}",
+      "resetFilters": "Filter zurücksetzen"
+    },
+    "sections": {
+      "inProgress": "In Bearbeitung",
+      "completed": "Abgeschlossen"
+    },
+    "card": {
+      "updatedAt": "Aktualisiert am {{date}}"
+    },
+    "actions": {
+      "remove": "Entfernen",
+      "removeAria": "„{{title}}“ aus Bearbeitung entfernen",
+      "reset": "Zurücksetzen",
+      "resetAria": "Status für „{{title}}“ zurücksetzen",
+      "openOnMap": "Auf Karte",
+      "openOnMapAria": "„{{title}}“ auf der Dienstekarte öffnen"
+    },
+    "empty": {
+      "title": "Noch keine Schritte gestartet",
+      "description": "Öffnen Sie die Dienstekarte und nehmen Sie einen ersten Schritt in Bearbeitung oder markieren Sie ihn als erledigt.",
+      "filteredTitle": "Keine Einträge für diesen Filter",
+      "filteredDescription": "Für die aktuelle Auswahl gibt es noch keine Dienste in Bearbeitung oder abgeschlossene Schritte.",
+      "subcategoryTitle": "Noch keine Schritte in „{{title}}“",
+      "subcategoryDescription": "Wählen Sie links einen anderen Bereich aus oder starten Sie einen Dienst auf der Dienstekarte.",
+      "openMap": "Dienstekarte öffnen"
+    },
+    "tree": {
+      "heading": "Dein Fortschrittspfad",
+      "activeCount": "{{active}} von {{total}} aktiv oder erledigt",
+      "emptyTitle": "Noch keine Schritte in diesem Bereich",
+      "emptyDescription": "Öffnen Sie die Dienstekarte und nehmen Sie einen Schritt in Bearbeitung oder schließen Sie ihn ab, damit hier Ihr persönlicher Pfad erscheint.",
+      "selectHint": "Klicken Sie auf eine Karte oder einen Knoten im Baum, um sie hervorzuheben."
+    },
+    "mobile": {
+      "cardsTab": "Karten",
+      "treeTab": "Baum"
+    },
+    "cabinet": {
+      "title": "Mein Bereich",
+      "servicesTab": "Meine Dienste",
+      "checklistsTab": "Meine Checklisten",
+      "checklistsSoonTitle": "Checklisten kommen bald",
+      "checklistsSoonDescription": "Hier können Sie bald Dokumente und eigene Aufgaben pro Dienst abhaken.",
+      "selectServiceHint": "Wählen Sie links einen Dienst oder einen Knoten im Baum aus, um alle Details zu sehen."
+    },
+    "details": {
+      "close": "Details schließen",
+      "backToList": "Zurück zur Übersicht",
+      "resizePanels": "Bereichsbreite anpassen (Doppelklick zum Zurücksetzen)",
+      "resizeHeight": "Fensterhöhe anpassen (Doppelklick zum Zurücksetzen)"
+    }
+  }
+}
