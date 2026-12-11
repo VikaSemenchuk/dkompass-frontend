@@ -384,7 +384,12 @@
       "title": "Your digital companion for integration and life in Germany",
       "description": "Forget endless searching across dozens of websites. DKompass helps you navigate German bureaucracy, find the right services, and see what comes next. Everything important in one place – simple and clear.",
       "primaryCta": "Start for free",
-      "secondaryCta": "See how it works"
+      "secondaryCta": "See how it works",
+      "chips": {
+        "graph": "Service graph",
+        "services": "471 services",
+        "languages": "4 languages"
+      }
     },
     "showcase": {
       "eyebrow": "Inside the app",

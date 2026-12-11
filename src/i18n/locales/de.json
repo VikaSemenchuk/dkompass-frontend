@@ -384,7 +384,12 @@
       "title": "Dein digitaler Begleiter für Integration und Leben in Deutschland",
       "description": "Vergiss die endlose Suche auf Dutzenden Websites. DKompass hilft dir, die deutsche Bürokratie zu verstehen, die passenden Leistungen zu finden und zu wissen, was als Nächstes ansteht. Alles Wichtige an einem Ort – einfach und verständlich.",
       "primaryCta": "Kostenlos starten",
-      "secondaryCta": "So funktioniert es"
+      "secondaryCta": "So funktioniert es",
+      "chips": {
+        "graph": "Dienstegraf",
+        "services": "471 Leistungen",
+        "languages": "4 Sprachen"
+      }
     },
     "showcase": {
       "eyebrow": "Einblick in die App",

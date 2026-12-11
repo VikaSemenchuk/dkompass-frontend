@@ -4,7 +4,10 @@ import {
   motion,
   type PanInfo,
   useInView,
+  useMotionValue,
   useReducedMotion,
+  useSpring,
+  useTransform,
 } from 'framer-motion';
 import {
   ArrowLeft,
@@ -29,6 +32,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -171,6 +175,240 @@ function AnimatedCounter({ target }: { target: number }) {
     <span ref={ref} className="tabular-nums">
       {shownValue}
     </span>
+  );
+}
+
+function HeroKompiStage() {
+  const { t } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+
+  const springX = useSpring(rawX, { stiffness: 180, damping: 18, mass: 0.6 });
+  const springY = useSpring(rawY, { stiffness: 180, damping: 18, mass: 0.6 });
+
+  const kompiX = useTransform(springX, [-1, 1], [-12, 12]);
+  const kompiY = useTransform(springY, [-1, 1], [-10, 10]);
+  const rotateX = useTransform(springY, [-1, 1], [6, -6]);
+  const rotateY = useTransform(springX, [-1, 1], [-8, 8]);
+  const tiltZ = useTransform(springX, [-1, 1], [-3, 3]);
+
+  const chipBackX = useTransform(springX, [-1, 1], [10, -10]);
+  const chipBackY = useTransform(springY, [-1, 1], [8, -8]);
+  const chipFrontX = useTransform(springX, [-1, 1], [-8, 8]);
+  const chipFrontY = useTransform(springY, [-1, 1], [-6, 6]);
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (shouldReduceMotion || event.pointerType === 'touch') return;
+    const element = stageRef.current;
+    if (!element) return;
+
+    const rect = element.getBoundingClientRect();
+    const normalizedX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const normalizedY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+
+    rawX.set(Math.max(-1, Math.min(1, normalizedX)));
+    rawY.set(Math.max(-1, Math.min(1, normalizedY)));
+  }
+
+  function handlePointerLeave() {
+    rawX.set(0);
+    rawY.set(0);
+  }
+
+  return (
+    <motion.div
+      ref={stageRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      initial={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.94, y: 16 }}
+      animate={shouldReduceMotion ? undefined : { opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.55, delay: 0.15, ease: EASE_OUT }}
+      className="relative flex h-80 w-full max-w-[24rem] items-center justify-center sm:h-[25rem] sm:max-w-[29rem] lg:h-[29rem] lg:max-w-[32rem] xl:h-[32rem] xl:max-w-[35rem]"
+    >
+      {/* Organic pastel backdrop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute h-64 w-64 rounded-full border border-teal-ink/10 bg-mint-soft/85 sm:h-80 sm:w-80 lg:h-[22rem] lg:w-[22rem] xl:h-[25rem] xl:w-[25rem]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-6 right-6 h-36 w-36 rounded-full bg-sky-pill/45 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-6 left-6 h-32 w-32 rounded-full bg-butter/60 blur-2xl"
+      />
+
+      {/* Floating chip: Top-left */}
+      <motion.div
+        aria-hidden="true"
+        style={shouldReduceMotion ? undefined : { x: chipBackX, y: chipBackY }}
+        className="shadow-ink-sm pointer-events-none absolute top-4 left-0 z-20 inline-flex -rotate-3 items-center gap-1.5 rounded-full border border-teal-ink/20 bg-surface px-3.5 py-1.5 text-xs font-bold text-emerald-ink select-none sm:top-6 sm:left-2 sm:text-sm"
+      >
+        <GitBranch size={14} className="text-teal-ink" />
+        <span>{t('landing.hero.chips.graph')}</span>
+      </motion.div>
+
+      {/* Floating chip: Top-right */}
+      <motion.div
+        aria-hidden="true"
+        style={shouldReduceMotion ? undefined : { x: chipFrontX, y: chipBackY }}
+        className="shadow-ink-sm pointer-events-none absolute top-14 right-0 z-20 inline-flex rotate-3 items-center gap-1.5 rounded-full border border-teal-ink/20 bg-acid-yellow/90 px-3.5 py-1.5 text-xs font-bold text-emerald-ink select-none sm:top-16 sm:right-1 sm:text-sm"
+      >
+        <FileText size={14} className="text-teal-ink" />
+        <span>{t('landing.hero.chips.services')}</span>
+      </motion.div>
+
+      {/* Floating chip: Bottom-left */}
+      <motion.div
+        aria-hidden="true"
+        style={shouldReduceMotion ? undefined : { x: chipFrontX, y: chipFrontY }}
+        className="shadow-ink-sm pointer-events-none absolute bottom-5 left-2 z-20 inline-flex rotate-2 items-center gap-1.5 rounded-full border border-teal-ink/20 bg-sky-pill/85 px-3.5 py-1.5 text-xs font-bold text-emerald-ink select-none sm:bottom-6 sm:left-4 sm:text-sm"
+      >
+        <Globe size={14} className="text-teal-ink" />
+        <span>{t('landing.hero.chips.languages')}</span>
+      </motion.div>
+
+      {/* Interactive Kompi mascot */}
+      <div className="relative z-10 perspective-[900px]">
+        {/* Layer 1: magnetic cursor tilt */}
+        <motion.div
+          style={
+            shouldReduceMotion
+              ? undefined
+              : {
+                  x: kompiX,
+                  y: kompiY,
+                  rotateX,
+                  rotateY,
+                  rotate: tiltZ,
+                }
+          }
+        >
+          {/* Layer 2: seamless idle sway & breathing */}
+          <motion.div
+            initial={shouldReduceMotion ? undefined : { y: 0, scale: 1, rotate: -1.8 }}
+            animate={shouldReduceMotion ? undefined : { y: -8, scale: 0.965, rotate: 1.8 }}
+            transition={
+              shouldReduceMotion
+                ? undefined
+                : {
+                    duration: 2.2,
+                    repeat: Infinity,
+                    repeatType: 'mirror',
+                    ease: 'easeInOut',
+                  }
+            }
+          >
+            {/* Layer 3: interactive hover & tap spring */}
+            <motion.img
+              src="/kompi-search.webp"
+              alt={t('settings.kompi.alt')}
+              draggable={false}
+              transition={
+                shouldReduceMotion
+                  ? undefined
+                  : { type: 'spring', stiffness: 280, damping: 20 }
+              }
+              whileHover={shouldReduceMotion ? undefined : { scale: 1.06, rotate: -3 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.96, rotate: 2 }}
+              className="w-64 cursor-pointer object-contain drop-shadow-[0_18px_28px_color-mix(in_srgb,var(--emerald-ink)_16%,transparent)] select-none sm:w-80 lg:w-[23rem] xl:w-[27rem]"
+            />
+          </motion.div>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}
+
+function ExampleSlideBody({
+  example,
+  isSizer = false,
+}: {
+  example: ExampleItem;
+  isSizer?: boolean;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <div className="lg:col-span-5">
+        <span
+          className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${example.badgeClass}`}
+        >
+          {t(`landing.examples.${example.key}.badge`)}
+        </span>
+
+        {isSizer ? (
+          <p className="mt-4 text-xl font-extrabold tracking-tight text-emerald-ink sm:text-2xl">
+            {t(`landing.examples.${example.key}.title`)}
+          </p>
+        ) : (
+          <h3 className="mt-4 text-xl font-extrabold tracking-tight text-emerald-ink sm:text-2xl">
+            {t(`landing.examples.${example.key}.title`)}
+          </h3>
+        )}
+
+        <p className="mt-3 text-sm leading-relaxed text-foreground/85 sm:text-base">
+          {t(`landing.examples.${example.key}.description`)}
+        </p>
+
+        <div className="mt-5 space-y-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-teal-ink">
+              {t('landing.examples.mainServiceLabel')}
+            </p>
+            <div className="mt-1.5 inline-flex max-w-full items-center rounded-xl border border-teal-ink/20 bg-surface px-3 py-1.5 text-xs font-bold text-emerald-ink shadow-sm sm:text-sm">
+              <span className="leading-snug">{example.mainService}</span>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-foreground/70">
+              {t('landing.examples.relatedServicesLabel')}
+            </p>
+            {example.relatedServices.length > 0 ? (
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {example.relatedServices.map((serviceName) => (
+                  <span
+                    key={serviceName}
+                    className="inline-flex max-w-full items-center rounded-xl border border-teal-ink/15 bg-surface/85 px-3 py-1.5 text-xs font-semibold text-emerald-ink"
+                  >
+                    {serviceName}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1.5 rounded-xl border border-dashed border-teal-ink/25 bg-surface/85 px-3 py-2 text-xs font-medium text-foreground/80">
+                {t('landing.examples.grundsicherung.relatedPlaceholder')}
+              </p>
+            )}
+          </div>
+
+          {example.noteKey && (
+            <p className="text-xs leading-relaxed text-foreground/70">
+              {t(example.noteKey)}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="lg:col-span-7">
+        <div className="rounded-2xl border border-teal-ink/15 bg-surface p-3 shadow-sm sm:p-4">
+          <div className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-teal-ink/25 bg-background-soft p-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-surface text-teal-ink">
+              <GitBranch size={22} aria-hidden="true" />
+            </div>
+            <p className="mt-3 max-w-md text-xs font-bold text-emerald-ink sm:text-sm">
+              {t(`landing.examples.${example.key}.placeholderTitle`)}
+            </p>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -369,7 +607,7 @@ export function LandingPage() {
 
       <main>
         {/* ───────────── Block 2: Hero ───────────── */}
-        <section className="relative overflow-hidden bg-background-soft pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+        <section className="relative overflow-hidden bg-background-soft pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-24">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-[120%] rounded-full bg-mint-soft/80 blur-3xl"
@@ -383,53 +621,59 @@ export function LandingPage() {
             className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-peach/25 blur-3xl"
           />
 
-          <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-            <motion.div
-              {...heroMotion(0)}
-              className="mb-4 flex flex-wrap items-center justify-center gap-3"
-            >
-              <span className="font-script-brutal -rotate-2 text-2xl font-bold text-teal-ink sm:text-3xl">
-                {t('landing.hero.eyebrow')}
-              </span>
-              <span className="shadow-ink-sm inline-flex items-center gap-1.5 rounded-full border border-teal-ink/20 bg-acid-yellow/80 px-3.5 py-1 text-xs font-bold text-emerald-ink">
-                <Compass size={14} aria-hidden="true" className="text-teal-ink" />
-                {t('landing.hero.badge')}
-              </span>
-            </motion.div>
-
-            <motion.h1
-              {...heroMotion(0.08)}
-              className="text-3xl font-extrabold tracking-tight text-emerald-ink sm:text-5xl lg:text-6xl lg:leading-[1.08]"
-            >
-              {t('landing.hero.title')}
-            </motion.h1>
-
-            <motion.p
-              {...heroMotion(0.16)}
-              className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-foreground/80 sm:text-lg"
-            >
-              {t('landing.hero.description')}
-            </motion.p>
-
-            <motion.div
-              {...heroMotion(0.24)}
-              className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4"
-            >
-              <Link
-                to="/map"
-                className="press-ink-sm inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink bg-teal-ink px-7 text-sm font-semibold text-surface hover:bg-emerald-ink focus-ink sm:w-auto"
+          <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+            <div className="text-center lg:col-span-6 lg:text-left">
+              <motion.div
+                {...heroMotion(0)}
+                className="mb-4 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
               >
-                <span>{t('landing.hero.primaryCta')}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link>
+                <span className="font-script-brutal -rotate-2 text-2xl font-bold text-teal-ink sm:text-3xl">
+                  {t('landing.hero.eyebrow')}
+                </span>
+                <span className="shadow-ink-sm inline-flex items-center gap-1.5 rounded-full border border-teal-ink/20 bg-acid-yellow/80 px-3.5 py-1 text-xs font-bold text-emerald-ink">
+                  <Compass size={14} aria-hidden="true" className="text-teal-ink" />
+                  {t('landing.hero.badge')}
+                </span>
+              </motion.div>
 
-              <a
-                href="#product-showcase"
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-7 text-sm font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)] transition-colors duration-150 hover:bg-mint-soft/50 focus-ink sm:w-auto"
+              <motion.h1
+                {...heroMotion(0.08)}
+                className="text-3xl font-extrabold tracking-tight text-emerald-ink sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]"
               >
-                <span>{t('landing.hero.secondaryCta')}</span>
-              </a>
-            </motion.div>
+                {t('landing.hero.title')}
+              </motion.h1>
+
+              <motion.p
+                {...heroMotion(0.16)}
+                className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-foreground/80 sm:text-lg lg:mx-0"
+              >
+                {t('landing.hero.description')}
+              </motion.p>
+
+              <motion.div
+                {...heroMotion(0.24)}
+                className="mt-8 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4 lg:justify-start"
+              >
+                <Link
+                  to="/map"
+                  className="press-ink-sm inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink bg-teal-ink px-7 text-sm font-semibold text-surface hover:bg-emerald-ink focus-ink sm:w-auto"
+                >
+                  <span>{t('landing.hero.primaryCta')}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+
+                <a
+                  href="#product-showcase"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-teal-ink/15 bg-surface px-7 text-sm font-semibold text-emerald-ink shadow-[0_2px_8px_color-mix(in_srgb,var(--emerald-ink)_5%,transparent)] transition-colors duration-150 hover:bg-mint-soft/50 focus-ink sm:w-auto"
+                >
+                  <span>{t('landing.hero.secondaryCta')}</span>
+                </a>
+              </motion.div>
+            </div>
+
+            <div className="flex justify-center lg:col-span-6">
+              <HeroKompiStage />
+            </div>
           </div>
         </section>
 
@@ -583,146 +827,95 @@ export function LandingPage() {
             aria-label={t('landing.examples.title')}
             tabIndex={0}
             onKeyDown={handleCarouselKeyDown}
-            className="relative mt-10 overflow-x-clip py-4 focus-ink sm:mt-14"
+            className="mt-10 focus-ink sm:mt-14"
           >
-            {/* Left peeking tilted card */}
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={t('landing.examples.prevSlide')}
-              className={`absolute top-6 bottom-6 -left-24 z-0 hidden w-40 -rotate-3 cursor-pointer rounded-[2rem] border border-teal-ink/20 p-5 text-left opacity-85 shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] transition-all duration-300 hover:-translate-y-1 hover:opacity-100 focus-ink md:block lg:-left-16 lg:w-48 xl:-left-10 xl:w-56 ${prevExample.peekBgClass}`}
-            >
-              <span className="sr-only">{t('landing.examples.prevSlide')}</span>
-            </button>
+            {/* Card stage: arrows stay vertically centered to the card height */}
+            <div className="relative overflow-x-clip py-4">
+              {/* Left peeking tilted card */}
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={t('landing.examples.prevSlide')}
+                className={`absolute top-6 bottom-6 -left-28 z-0 hidden w-40 -rotate-3 cursor-pointer rounded-[2rem] border border-teal-ink/20 p-5 text-left opacity-85 shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] transition-all duration-300 hover:-translate-y-1 hover:opacity-100 focus-ink md:block lg:-left-20 lg:w-44 xl:-left-14 xl:w-48 ${prevExample.peekBgClass}`}
+              >
+                <span className="sr-only">{t('landing.examples.prevSlide')}</span>
+              </button>
 
-            {/* Right peeking tilted card */}
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={t('landing.examples.nextSlide')}
-              className={`absolute top-6 -right-24 bottom-6 z-0 hidden w-40 rotate-3 cursor-pointer rounded-[2rem] border border-teal-ink/20 p-5 text-right opacity-85 shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] transition-all duration-300 hover:-translate-y-1 hover:opacity-100 focus-ink md:block lg:-right-16 lg:w-48 xl:-right-10 xl:w-56 ${nextExample.peekBgClass}`}
-            >
-              <span className="sr-only">{t('landing.examples.nextSlide')}</span>
-            </button>
+              {/* Right peeking tilted card */}
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={t('landing.examples.nextSlide')}
+                className={`absolute top-6 -right-28 bottom-6 z-0 hidden w-40 rotate-3 cursor-pointer rounded-[2rem] border border-teal-ink/20 p-5 text-right opacity-85 shadow-[0_8px_24px_color-mix(in_srgb,var(--emerald-ink)_6%,transparent)] transition-all duration-300 hover:-translate-y-1 hover:opacity-100 focus-ink md:block lg:-right-20 lg:w-44 xl:-right-14 xl:w-48 ${nextExample.peekBgClass}`}
+              >
+                <span className="sr-only">{t('landing.examples.nextSlide')}</span>
+              </button>
 
-            {/* Desktop circular navigation arrows */}
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label={t('landing.examples.prevSlide')}
-              className="press-ink-sm absolute top-1/2 left-3 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-teal-ink/25 bg-surface text-emerald-ink hover:bg-acid-yellow/85 focus-ink md:inline-flex lg:left-6 lg:h-12 lg:w-12"
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </button>
+              {/* Desktop circular navigation arrows */}
+              <button
+                type="button"
+                onClick={goPrev}
+                aria-label={t('landing.examples.prevSlide')}
+                className="press-ink-sm absolute top-1/2 left-3 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-teal-ink/25 bg-surface text-emerald-ink hover:bg-acid-yellow/85 focus-ink md:inline-flex lg:left-6 lg:h-12 lg:w-12"
+              >
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
 
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label={t('landing.examples.nextSlide')}
-              className="press-ink-sm absolute top-1/2 right-3 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-teal-ink/25 bg-surface text-emerald-ink hover:bg-acid-yellow/85 focus-ink md:inline-flex lg:right-6 lg:h-12 lg:w-12"
-            >
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={goNext}
+                aria-label={t('landing.examples.nextSlide')}
+                className="press-ink-sm absolute top-1/2 right-3 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-teal-ink/25 bg-surface text-emerald-ink hover:bg-acid-yellow/85 focus-ink md:inline-flex lg:right-6 lg:h-12 lg:w-12"
+              >
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
 
-            {/* Center active slide */}
-            <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6 md:px-16 lg:px-20">
-              <AnimatePresence mode="wait" custom={slideDirection}>
-                <motion.article
-                  key={activeExample.key}
-                  custom={slideDirection}
-                  initial={
-                    shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, x: slideDirection * 48 }
-                  }
-                  animate={
-                    shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }
-                  }
-                  exit={
-                    shouldReduceMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, x: slideDirection * -48 }
-                  }
-                  transition={{
-                    duration: shouldReduceMotion ? 0.15 : 0.3,
-                    ease: EASE_OUT,
-                  }}
-                  drag={shouldReduceMotion ? false : 'x'}
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.18}
-                  onDragEnd={handleDragEnd}
-                  style={{ touchAction: 'pan-y' }}
-                  className={`grid items-center gap-6 rounded-[2rem] border border-teal-ink/20 p-5 shadow-[0_18px_46px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10 ${activeExample.cardBgClass}`}
-                >
-                  <div className="lg:col-span-5">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${activeExample.badgeClass}`}
+              {/* Center active slide with CSS Grid height lock across all 3 slides */}
+              <div className="relative z-10 mx-auto max-w-[76rem] px-4 sm:px-6 md:px-14 lg:px-16 xl:px-20">
+                <div className="grid">
+                  {EXAMPLE_ITEMS.map((item) => (
+                    <div
+                      key={item.key}
+                      aria-hidden="true"
+                      className="pointer-events-none invisible col-start-1 row-start-1 grid items-center gap-6 rounded-[2rem] border border-teal-ink/20 p-5 select-none sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10"
                     >
-                      {t(`landing.examples.${activeExample.key}.badge`)}
-                    </span>
-
-                    <h3 className="mt-4 text-xl font-extrabold tracking-tight text-emerald-ink sm:text-2xl">
-                      {t(`landing.examples.${activeExample.key}.title`)}
-                    </h3>
-
-                    <p className="mt-3 text-sm leading-relaxed text-foreground/85 sm:text-base">
-                      {t(`landing.examples.${activeExample.key}.description`)}
-                    </p>
-
-                    <div className="mt-5 space-y-3">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-teal-ink">
-                          {t('landing.examples.mainServiceLabel')}
-                        </p>
-                        <div className="mt-1.5 inline-flex max-w-full items-center rounded-xl border border-teal-ink/20 bg-surface px-3 py-1.5 text-xs font-bold text-emerald-ink shadow-sm sm:text-sm">
-                          <span className="truncate">{activeExample.mainService}</span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-foreground/70">
-                          {t('landing.examples.relatedServicesLabel')}
-                        </p>
-                        {activeExample.relatedServices.length > 0 ? (
-                          <div className="mt-1.5 flex flex-wrap gap-2">
-                            {activeExample.relatedServices.map((serviceName) => (
-                              <span
-                                key={serviceName}
-                                className="inline-flex max-w-full items-center rounded-xl border border-teal-ink/15 bg-surface/85 px-3 py-1.5 text-xs font-semibold text-emerald-ink"
-                              >
-                                {serviceName}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="mt-1.5 rounded-xl border border-dashed border-teal-ink/25 bg-surface/85 px-3 py-2 text-xs font-medium text-foreground/80">
-                            {t('landing.examples.grundsicherung.relatedPlaceholder')}
-                          </p>
-                        )}
-                      </div>
-
-                      {activeExample.noteKey && (
-                        <p className="text-xs leading-relaxed text-foreground/70">
-                          {t(activeExample.noteKey)}
-                        </p>
-                      )}
+                      <ExampleSlideBody example={item} isSizer />
                     </div>
-                  </div>
+                  ))}
 
-                  <div className="lg:col-span-7">
-                    <div className="rounded-2xl border border-teal-ink/15 bg-surface p-3 shadow-sm sm:p-4">
-                      <div className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-teal-ink/25 bg-background-soft p-6 text-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-teal-ink/15 bg-surface text-teal-ink">
-                          <GitBranch size={22} aria-hidden="true" />
-                        </div>
-                        <p className="mt-3 max-w-md text-xs font-bold text-emerald-ink sm:text-sm">
-                          {t(`landing.examples.${activeExample.key}.placeholderTitle`)}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </motion.article>
-              </AnimatePresence>
+                  <AnimatePresence mode="wait" custom={slideDirection}>
+                    <motion.article
+                      key={activeExample.key}
+                      custom={slideDirection}
+                      initial={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: slideDirection * 48 }
+                      }
+                      animate={
+                        shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }
+                      }
+                      exit={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: slideDirection * -48 }
+                      }
+                      transition={{
+                        duration: shouldReduceMotion ? 0.15 : 0.3,
+                        ease: EASE_OUT,
+                      }}
+                      drag={shouldReduceMotion ? false : 'x'}
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.18}
+                      onDragEnd={handleDragEnd}
+                      style={{ touchAction: 'pan-y' }}
+                      className={`col-start-1 row-start-1 grid h-full items-center gap-6 rounded-[2rem] border border-teal-ink/20 p-5 shadow-[0_18px_46px_color-mix(in_srgb,var(--emerald-ink)_10%,transparent)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10 ${activeExample.cardBgClass}`}
+                    >
+                      <ExampleSlideBody example={activeExample} />
+                    </motion.article>
+                  </AnimatePresence>
+                </div>
+              </div>
             </div>
 
             {/* Bottom pagination & mobile arrow controls */}
