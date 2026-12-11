@@ -31,6 +31,8 @@ import {
   TREE_TOP_PADDING,
 } from '../service-navigator/treeLayout';
 
+import { getDescriptionClamp } from '../service-navigator/treeCardText';
+
 const CARD_WIDTH = 276;
 const COLUMN_WIDTH = 304;
 const FIT_MIN_SCALE = 0.35;
@@ -328,6 +330,7 @@ export function ProgressServiceTree({
                     >
                       <button
                         type="button"
+                        title={node.title}
                         onClick={() => {
                           if (didPanRef.current) {
                             didPanRef.current = false;
@@ -387,7 +390,7 @@ export function ProgressServiceTree({
                               </span>
                             )}
                             <span
-                              className={`line-clamp-2 font-semibold tracking-[-0.01em] ${statusStyle.cardTitle} ${
+                              className={`line-clamp-3 break-words font-semibold tracking-[-0.01em] ${statusStyle.cardTitle} ${
                                 isDenseTree
                                   ? 'text-[13px] leading-snug'
                                   : 'text-[14.5px] leading-snug'
@@ -400,7 +403,7 @@ export function ProgressServiceTree({
 
                         <span
                           className={`mt-1.5 font-normal leading-relaxed ${
-                            isRoot ? 'line-clamp-1' : 'line-clamp-2'
+                            getDescriptionClamp(node.title, isDenseTree, isRoot)
                           } ${statusStyle.cardDescription} ${
                             isDenseTree ? 'text-xs' : 'text-[12.5px]'
                           }`}

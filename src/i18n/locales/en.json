@@ -183,6 +183,8 @@
       "areaDetails": "Area details",
       "lifeSituation": "Life situation",
       "collapseSidebar": "Collapse details",
+      "resizeSidebar": "Resize details panel",
+      "noServicesInCategory": "There are no services for “{{title}}” yet.",
       "expandSidebar": "Expand details",
       "overviewOf": "Overview: {{title}}",
       "documentsCount": "Required documents ({{amount}})",
