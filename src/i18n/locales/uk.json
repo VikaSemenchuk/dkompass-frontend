@@ -183,6 +183,8 @@
       "areaDetails": "Деталі розділу",
       "lifeSituation": "Життєва ситуація",
       "collapseSidebar": "Згорнути деталі",
+      "resizeSidebar": "Змінити ширину панелі деталей",
+      "noServicesInCategory": "Для «{{title}}» поки що немає послуг.",
       "expandSidebar": "Розгорнути деталі",
       "overviewOf": "Огляд: {{title}}",
       "documentsCount": "Потрібні документи ({{amount}})",

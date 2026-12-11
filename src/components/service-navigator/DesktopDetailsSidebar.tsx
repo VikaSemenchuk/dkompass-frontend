@@ -43,6 +43,9 @@ import {
 } from './servicePresentation';
 
 const COLLAPSED_WIDTH = 72;
+const MIN_PANEL_WIDTH = 320;
+const MAX_PANEL_WIDTH = 760;
+const WIDTH_KEY_STEP = 24;
 const SIDEBAR_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const MQ_2XL = '(min-width: 1536px)';
@@ -136,7 +139,55 @@ export function DesktopDetailsSidebar({
 }: DesktopDetailsSidebarProps) {
   const { t, i18n } = useTranslation();
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const expandedWidth = useExpandedDetailsWidth();
+  const defaultWidth = useExpandedDetailsWidth();
+  // Width chosen by dragging the handle; null = default width for the screen.
+  const [customWidth, setCustomWidth] = useState<number | null>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(
+    null,
+  );
+  const expandedWidth = customWidth ?? defaultWidth;
+
+  const clampPanelWidth = (value: number) => {
+    // Never wider than 60% of the window, so the tree keeps some room.
+    const maxWidth = Math.min(MAX_PANEL_WIDTH, Math.round(window.innerWidth * 0.6));
+    return Math.round(Math.min(maxWidth, Math.max(MIN_PANEL_WIDTH, value)));
+  };
+
+  const handleResizePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    resizeDragRef.current = { startX: event.clientX, startWidth: expandedWidth };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsResizing(true);
+  };
+
+  const handleResizePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    // The panel is on the right: dragging left makes it wider.
+    setCustomWidth(clampPanelWidth(drag.startWidth + (drag.startX - event.clientX)));
+  };
+
+  const handleResizePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    resizeDragRef.current = null;
+    setIsResizing(false);
+  };
+
+  const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setCustomWidth(clampPanelWidth(expandedWidth + WIDTH_KEY_STEP));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setCustomWidth(clampPanelWidth(expandedWidth - WIDTH_KEY_STEP));
+    } else if (event.key === 'Home' || event.key === 'Enter') {
+      event.preventDefault();
+      setCustomWidth(null);
+    }
+  };
   const asideRef = useRef<HTMLElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const scrollBodyRef = useRef<HTMLDivElement>(null);
@@ -279,9 +330,16 @@ export function DesktopDetailsSidebar({
     subTotal > 0 ? Math.min(1, Math.max(0, subcategoryCompletedCount / subTotal)) : 0;
   const ringOffset = RING_CIRCUMFERENCE * (1 - subRatio);
   const subPercent = Math.round(subRatio * 100);
+  // Section progress is shown only to a signed-in user who has already saved
+  // something in this section; otherwise it would just say 0%.
+  const hasSavedProgress =
+    isAuthenticated &&
+    (subcategoryCompletedCount > 0 || pathwayStatusCounts.in_progress > 0);
   const showServiceFooter = Boolean(node?.kind === 'service' && status);
   const showAreaProgressFooter =
-    !showServiceFooter && Boolean(subcategory && subcategory.serviceCount > 0);
+    !showServiceFooter &&
+    hasSavedProgress &&
+    Boolean(subcategory && subcategory.serviceCount > 0);
 
   let headerDotClass = 'bg-teal-ink/25';
   if (node?.kind === 'service' && status) {
@@ -315,9 +373,42 @@ export function DesktopDetailsSidebar({
       aria-label={t('map.details.title')}
       initial={false}
       animate={{ width: isExpanded ? expandedWidth : COLLAPSED_WIDTH }}
-      transition={sidebarTransition}
-      className="sticky top-[88px] z-[35] shrink-0 self-start"
+      transition={isResizing ? { duration: 0 } : sidebarTransition}
+      className={`sticky top-[88px] z-[35] shrink-0 self-start ${
+        isResizing ? 'select-none' : ''
+      }`}
     >
+      {/* Drag handle: change the panel width (double click or Home = default) */}
+      {isExpanded && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('map.details.resizeSidebar')}
+          title={t('map.details.resizeSidebar')}
+          aria-valuenow={expandedWidth}
+          aria-valuemin={MIN_PANEL_WIDTH}
+          aria-valuemax={MAX_PANEL_WIDTH}
+          tabIndex={0}
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={handleResizePointerEnd}
+          onPointerCancel={handleResizePointerEnd}
+          onDoubleClick={() => setCustomWidth(null)}
+          onKeyDown={handleResizeKeyDown}
+          style={{ touchAction: 'none' }}
+          className="group absolute -left-6 bottom-4 top-20 z-20 flex w-5 cursor-col-resize items-center justify-center focus-visible:outline-none"
+        >
+          <span
+            aria-hidden="true"
+            className={`h-14 w-1.5 rounded-full transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-teal-ink group-focus-visible:ring-offset-2 ${
+              isResizing
+                ? 'bg-teal-ink'
+                : 'bg-teal-ink/20 group-hover:bg-teal-ink/55'
+            }`}
+          />
+        </div>
+      )}
+
       {/* Protruding circular toggle button */}
       <button
         type="button"
@@ -766,6 +857,7 @@ export function DesktopDetailsSidebar({
                     )}
 
                   {subcategory && subcategory.serviceCount > 0 ? (
+                    hasSavedProgress ? (
                     <div className="mt-5 rounded-2xl border border-teal-ink/10 bg-background-soft/80 p-4">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-emerald-ink">
@@ -824,10 +916,11 @@ export function DesktopDetailsSidebar({
                         })}
                       </ul>
                     </div>
+                    ) : null
                   ) : (
                     category && (
                       <div className="mt-5 rounded-2xl border border-teal-ink/10 bg-background-soft/80 p-4 text-sm leading-relaxed text-foreground/75">
-                        Für „{category.title}“ sind derzeit noch keine Dienste hinterlegt.
+                        {t('map.details.noServicesInCategory', { title: category.title })}
                       </div>
                     )
                   )}

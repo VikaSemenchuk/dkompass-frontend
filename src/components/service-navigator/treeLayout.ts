@@ -13,8 +13,9 @@ export interface ServiceTreeLayout {
   maxDepth: number;
 }
 
-export const TREE_CARD_HEIGHT = 152;
-export const TREE_LEVEL_GAP = 216;
+// Fits a 3-line title, a 2-line description and the status row.
+export const TREE_CARD_HEIGHT = 184;
+export const TREE_LEVEL_GAP = 248;
 export const TREE_COLUMN_WIDTH = 300;
 export const TREE_TOP_PADDING = 40;
 

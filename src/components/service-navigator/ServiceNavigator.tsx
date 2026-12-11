@@ -869,7 +869,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
               >
                 {selectedSubcategory && treeLayout ? (
                   <div className="flex flex-col">
-                    <div className="relative rounded-3xl border border-teal-ink/15 bg-surface px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)] lg:px-6">
+                    <div className="relative overflow-hidden rounded-3xl border border-teal-ink/15 bg-surface shadow-[0_1px_2px_color-mix(in_srgb,var(--emerald-ink)_4%,transparent),0_12px_32px_-12px_color-mix(in_srgb,var(--emerald-ink)_8%,transparent)]">
                       <DesktopServiceTree
                         category={selectedSubcategory}
                         layout={treeLayout}

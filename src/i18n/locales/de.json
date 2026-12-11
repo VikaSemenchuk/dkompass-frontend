@@ -183,6 +183,8 @@
       "areaDetails": "Bereichsdetails",
       "lifeSituation": "Lebenssituation",
       "collapseSidebar": "Details einklappen",
+      "resizeSidebar": "Breite der Detailansicht ändern",
+      "noServicesInCategory": "Für „{{title}}“ sind derzeit noch keine Dienste hinterlegt.",
       "expandSidebar": "Details ausklappen",
       "overviewOf": "Übersicht: {{title}}",
       "documentsCount": "Erforderliche Unterlagen ({{amount}})",
