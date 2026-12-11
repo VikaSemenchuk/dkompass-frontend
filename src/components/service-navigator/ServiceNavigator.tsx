@@ -64,6 +64,33 @@ export interface ServiceNavigatorProps {
   className?: string;
 }
 
+const SELECTION_STORAGE_KEY = 'dkompass.map.selection';
+
+interface SavedSelection {
+  categoryId: string | null;
+  subcategoryId: string | null;
+  groupPath: string[];
+  nodeId: string | null;
+}
+
+function readSavedSelection(): SavedSelection | null {
+  try {
+    const raw = sessionStorage.getItem(SELECTION_STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<SavedSelection>;
+    return {
+      categoryId: typeof value.categoryId === 'string' ? value.categoryId : null,
+      subcategoryId: typeof value.subcategoryId === 'string' ? value.subcategoryId : null,
+      groupPath: Array.isArray(value.groupPath)
+        ? value.groupPath.filter((id): id is string => typeof id === 'string')
+        : [],
+      nodeId: typeof value.nodeId === 'string' ? value.nodeId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 const EMPTY_STEP_SET: ReadonlySet<string> = new Set();
 
 function isWideDesktop(): boolean {
@@ -148,6 +175,7 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
   const logoutRef = useRef(logout);
   const isMobileRef = useRef(isMobile);
   const serviceParamRef = useRef(serviceParam);
+  const hasRestoredSelectionRef = useRef(false);
 
   useEffect(() => {
     tokenRef.current = token;
@@ -180,6 +208,21 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
         : EMPTY_STEP_SET,
     [token, progressState],
   );
+
+  useEffect(() => {
+    if (!hasRestoredSelectionRef.current) return;
+    try {
+      const selection: SavedSelection = {
+        categoryId: selectedCategoryId,
+        subcategoryId: selectedSubcategoryId,
+        groupPath: expandedGroupIds,
+        nodeId: selectedNodeId,
+      };
+      sessionStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(selection));
+    } catch {
+      // storage can be unavailable (private mode); the map still works
+    }
+  }, [selectedCategoryId, selectedSubcategoryId, expandedGroupIds, selectedNodeId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -223,7 +266,24 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
             },
             { replace: true },
           );
+        } else if (!hasRestoredSelectionRef.current) {
+          // Page was reloaded: bring back the branch the user had open.
+          const saved = readSavedSelection();
+          const savedCategory = saved
+            ? nextCategories.find((category) => category.id === saved.categoryId)
+            : undefined;
+          const savedSubcategory = savedCategory?.subcategories.find(
+            (subcategory) => subcategory.id === saved?.subcategoryId,
+          );
+
+          if (saved && savedCategory && savedSubcategory) {
+            setSelectedCategoryId(savedCategory.id);
+            setSelectedSubcategoryId(savedSubcategory.id);
+            setExpandedGroupIds(saved.groupPath);
+            setSelectedNodeId(saved.nodeId);
+          }
         }
+        hasRestoredSelectionRef.current = true;
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -463,6 +523,11 @@ export function ServiceNavigator({ className }: ServiceNavigatorProps) {
     setExpandedGroupIds([]);
     setSelectedNodeId(null);
     setIsMobileInfoOpen(false);
+    // Keep the category list visible, so the user can see other categories exist.
+    setIsSidebarPinned(true);
+    if (!isWideDesktop()) {
+      setIsDetailsSidebarOpen(false);
+    }
     if (isAuthenticated && token) {
       void saveNavigationSelection(token, categoryId, nextSubcategoryId).catch(
         (error: unknown) => {
